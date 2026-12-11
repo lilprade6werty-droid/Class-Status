@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Stamp Points</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f5;--card:#fff;--ink:#1c2321;--mute:#68726e;--line:#e1e5e2;--acc:#0f766e;--acc-ink:#fff;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#121715;--card:#1b2220;--ink:#e8eeeb;--mute:#9aa7a2;--line:#2b3532;--acc:#2dd4bf;--acc-ink:#06201c;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:420px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+button{width:100%;margin-top:16px;padding:12px;border-radius:10px;border:0;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+.mute{color:var(--mute);font-size:14px}
+.err{color:var(--bad);margin-top:12px;font-size:14px}
+.name{font-size:24px;font-weight:800;word-break:break-word}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:34px;line-height:1.1}
+[hidden]{display:none!important}
+.sub{font-weight:700;margin-top:16px}
+details.per{border:1px solid var(--line);border-radius:12px;margin-top:8px;padding:10px 12px;background:var(--bg)}
+details.per summary{cursor:pointer;font-weight:600}
+.chip{margin-left:8px;color:var(--mute);font-weight:400;font-size:14px}
+.crow{margin-top:10px;font-size:14px}
+.crow b{margin-right:8px}
+.items{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip2{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:13px}
+</style>
+
+<main>
+<h1>My Stamp Points</h1>
+<p class="mute">Enter your student ID, the code your instructor gave you, and your name.</p>
+<form id="f" class="card" autocomplete="off">
+<label for="sid">Student ID</label><input id="sid" required="" autocapitalize="characters">
+<label for="cd">Code</label><input id="cd" required="" autocapitalize="characters" autocomplete="off">
+<label for="nmi">Name</label><input id="nmi" required="" autocapitalize="words" autocomplete="off" placeholder="First name, last name or full name">
+<button id="go" type="submit" disabled="">Loading…</button>
+<div class="err" id="err" role="alert" hidden=""></div>
+</form>
+<div class="card" id="res" hidden="">
+<div class="mute">Student</div><div class="name" id="nm"></div>
+<div class="grid"><div class="stat"><b id="n"></b><span class="mute">Stamps</span></div><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden=""><b id="pc"></b><span class="mute" id="pl">Participation</span></div></div>
+<div id="hs"></div>
+<div id="ps"></div>
+<div id="sc"></div>
+<p class="mute" id="up"></p>
+<button id="back" type="button">Look up another</button>
+</div>
+</main>
+<script>
+(function(){
+var enc=new TextEncoder(), data=null;
+function $(i){return document.getElementById(i);}
+function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();}
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(v){return ('0'+v.toString(16)).slice(-2);}).join('');}
+function unb64(x){var r=atob(x),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
+function fail(m){var e=$('err');e.textContent=m;e.hidden=false;}
+function idle(){$('go').disabled=!data;$('go').textContent='Show my points';}
+fetch('student-data.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+.then(function(d){data=d;idle();})
+.catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
+var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quiz','Q'],['a','Activities','A'],['o','Oral / participation','O'],['j','Project','P']];
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function of(a,b){return b!=null?a+' / '+b:String(a);}
+var SZ={1:'Small',3:'Medium',5:'Large'};
+function hDay(n){if(!n)return 'No date'; var y=Math.floor(n/10000),m=Math.floor(n/100)%100,d=n%100; return new Date(y,m-1,d).toLocaleDateString([], {weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+function renderHist(h,bo){
+  var box=$('hs'); box.textContent=''; h=h||[];
+  var st=h.filter(function(e){return e[1]>0;}), us=h.filter(function(e){return e[1]<0;});
+  if(!st.length&&!us.length&&!bo)return;
+  var d=el('details','per'), sm=el('summary',null,'Stamps'), cnt={}, bits=[];
+  st.forEach(function(e){var k=SZ[e[1]]||(e[1]+' pts'); cnt[k]=(cnt[k]||0)+1;});
+  ['Large','Medium','Small'].concat(Object.keys(cnt).filter(function(k){return !/^(Large|Medium|Small)$/.test(k);})).forEach(function(k){if(cnt[k])bits.push(cnt[k]+' '+k);});
+  if(bits.length)sm.appendChild(el('span','chip',bits.join(' \u00b7 ')));
+  d.appendChild(sm);
+  h.forEach(function(e){
+    var row=el('div','crow'), v=e[1];
+    row.appendChild(el('b',null,v>0?((SZ[v]?SZ[v]+' stamp':'Stamp')+' +'+v):'Points used \u2212'+(-v)));
+    row.appendChild(el('span','mute',hDay(e[0])));
+    d.appendChild(row);
+  });
+  if(bo){var rb=el('div','crow'); rb.appendChild(el('b',null,'Bonus '+(bo>0?'+':'')+bo)); rb.appendChild(el('span','mute','added by your instructor')); d.appendChild(rb);}
+  box.appendChild(d);
+}
+function renderPart(pd,pb){
+  var box=$('ps'), tile=$('pt'); box.textContent=''; tile.hidden=true;
+  if(!pd||!pd.length||!pb)return;
+  var rows=pd.map(function(d,i){return [d,pb.charAt(i)==='1'];}).sort(function(a,b){return b[0]-a[0];});
+  var got=rows.filter(function(r){return r[1];}).length;
+  $('pc').textContent=got; $('pl').textContent='Participation (of '+rows.length+' class day'+(rows.length===1?'':'s')+')';
+  tile.hidden=false;
+  var d=el('details','per'), sm=el('summary',null,'Participation');
+  sm.appendChild(el('span','chip',got+' of '+rows.length+' days'));
+  d.appendChild(sm);
+  rows.forEach(function(r){var row=el('div','crow'); row.appendChild(el('b',null,r[1]?'Participated':'Missed')); row.appendChild(el('span','mute',hDay(r[0]))); d.appendChild(row);});
+  box.appendChild(d);
+}
+function renderSc(list){
+  var box=$('sc'); box.textContent='';
+  (list||[]).forEach(function(sub){
+    var keys=['p','m','s','f'].filter(function(k){return sub.p&&sub.p[k];});
+    if(!keys.length&&sub.fr==null)return;
+    box.appendChild(el('div','sub',(sub.c||'Subject')+(sub.d?' \u00b7 '+sub.d:'')));
+    keys.forEach(function(k){
+      var p=sub.p[k], d=el('details','per'), sm=el('summary',null,PN[k]), bits=[];
+      if(p.g!=null)bits.push('Score '+p.g); if(p.r!=null)bits.push('Grade '+p.r);
+      if(bits.length)sm.appendChild(el('span','chip',bits.join(' \u00b7 ')));
+      d.appendChild(sm);
+      CN.forEach(function(c){
+        var x=p[c[0]]; if(!x)return;
+        var row=el('div','crow'); row.appendChild(el('b',null,c[1]));
+        if(x.t!=null)row.appendChild(el('span','mute','Total '+of(x.t,x.tm)));
+        var it=el('div','items'); x.i.forEach(function(q){it.appendChild(el('span','chip2',c[2]+q[0]+': '+q[1]+(x.m!=null?'/'+x.m:'')));});
+        row.appendChild(it); d.appendChild(row);
+      });
+      if(p.at){var ra=el('div','crow'); ra.appendChild(el('b',null,'Attendance')); ra.appendChild(el('span','mute',p.at.s+(p.at.m!=null?' of '+p.at.m+' days':''))); d.appendChild(ra);}
+      if(p.e){var re=el('div','crow'); re.appendChild(el('b',null,'Exam')); re.appendChild(el('span','mute',of(p.e.s,p.e.m))); d.appendChild(re);}
+      box.appendChild(d);
+    });
+    if(sub.fr!=null){var rf=el('div','crow'); rf.appendChild(el('b',null,'Final rating')); rf.appendChild(el('span','mute',String(Math.round(sub.fr*100)/100))); box.appendChild(rf);}
+  });
+  if((list||[]).length)box.appendChild(el('p','mute','Grades use the 1.00-5.00 scale where 1.00 is the highest.'));
+}
+$('f').onsubmit=function(ev){
+  ev.preventDefault(); if(!data)return;
+  var id=norm($('sid').value), cd=norm($('cd').value), nn=norm($('nmi').value); $('err').hidden=true;
+  if(!id||!cd||!nn){fail('Enter your student ID, code and name.');return;}
+  $('go').disabled=true; $('go').textContent='Checking…';
+  crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']).then(function(k){
+    return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(data.salt),iterations:data.it,hash:'SHA-256'},k,384);
+  }).then(function(bits){
+    var rec=data.r[hex(bits.slice(0,16))]; if(!rec)throw new Error('nf');
+    var raw=unb64(rec);
+    return crypto.subtle.importKey('raw',bits.slice(16),'AES-GCM',false,['decrypt']).then(function(k){
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12));
+    });
+  }).then(function(pt){
+    var r=JSON.parse(new TextDecoder().decode(pt));
+    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
+    var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
+    $('f').hidden=true; $('res').hidden=false;
+  }).catch(function(){fail('Student ID, code or name not recognized. Check them and try again.');}).then(idle);
+};
+$('back').onclick=function(){$('sid').value='';$('cd').value='';$('nmi').value='';$('res').hidden=true;$('f').hidden=false;};
+})();
+</script>
+
+</html>
