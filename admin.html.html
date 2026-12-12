@@ -144,13 +144,20 @@ details.per summary{cursor:pointer;font-weight:600}
 <script>
 (function(){
 var enc=new TextEncoder(), data=null;
+var PUB=null;//PUBMARK
+function getJ(doc,file){
+  if(!PUB)return fetch(file,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.json();});
+  return fetch('https://firestore.googleapis.com/v1/projects/'+PUB.projectId+'/databases/(default)/documents/pub/'+doc+'?key='+encodeURIComponent(PUB.apiKey),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+    .then(function(d){return JSON.parse(d.fields.j.stringValue);});
+}
 function $(i){return document.getElementById(i);}
 function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();}
 function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(v){return ('0'+v.toString(16)).slice(-2);}).join('');}
 function unb64(x){var r=atob(x),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
 function fail(m){var e=$('err');e.textContent=m;e.hidden=false;}
 function idle(){$('go').disabled=!data;$('go').textContent='Show my points';}
-fetch('student-data.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+getJ('manifest','student-data.json')
 .then(function(d){data=d;idle();})
 .catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quiz','Q'],['a','Activities','A'],['o','Oral / participation','O'],['j','Project','P']];
@@ -222,8 +229,8 @@ $('f').onsubmit=function(ev){
   $('go').disabled=true; $('go').textContent='Checking…';
   var sh;
   (data.v===2&&data.n>1?crypto.subtle.digest('SHA-256',enc.encode('shard|'+id)).then(function(h){return new Uint8Array(h)[0]%data.n;}):Promise.resolve(0)).then(function(si){
-    return fetch('data-'+si+'.json',{cache:'no-store'});
-  }).then(function(r){if(!r.ok)throw new Error('http');return r.json();}).then(function(s){
+    return getJ('d'+si,'data-'+si+'.json');
+  }).then(function(s){
     sh=s; return crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']);
   }).then(function(k){
     return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(data.salt),iterations:data.it,hash:'SHA-256'},k,384);
@@ -664,14 +671,14 @@ function lkWrap(st,code,salt,key){
   });
 }
 function lkFail(e){if(e&&e.message==='noconfig'){toast('Still loading your saved settings. Try again in a moment.');return;} toast(e&&e.message==='nodb'?'Saving is not available in this view':(e&&e.message==='nocrypto'?'This browser cannot do the encryption needed':'Could not prepare the file'));}
-function exportStudents(){
+function exportStudents(pub){
   var list=students(); if(!list.length){toast('No students yet');return;}
   if(busy)return; busy=true; toast('Preparing '+list.length+' records…');
   var salt, t=totals(), at=Date.now(); lkBD=blockDays();
-  lkReady().then(lkSalt).then(function(sl){
+  (pub?pubAuth():Promise.resolve()).then(function(){return lkReady();}).then(lkSalt).then(function(sl){
     salt=sl; return lkCodes(list);
   }).then(function(codes){
-    if(typeof JSZip==='undefined'){toast('The zip tool did not load. Check your connection and reload.');return null;}
+    if(!pub&&typeof JSZip==='undefined'){toast('The zip tool did not load. Check your connection and reload.');return null;}
     var NS=list.length>60?Math.min(16,Math.ceil(list.length/40)):1, shards=[], k0, pos=0, CH=6;
     for(k0=0;k0<NS;k0++)shards.push({r:{},b:{}});
     function step(){
@@ -691,6 +698,7 @@ function exportStudents(){
     return step().then(function(){return {ns:NS,shards:shards};});
   }).then(function(o){
     if(!o)return;
+    if(pub)return pubWrite(o,salt,at);
     var zip=new JSZip();
     zip.file('student-data.json',JSON.stringify({v:2,n:o.ns,it:LK_IT,salt:salt,at:at}));
     o.shards.forEach(function(s,i){zip.file('data-'+i+'.json',JSON.stringify(s));});
@@ -698,7 +706,15 @@ function exportStudents(){
       toast('Ready. Confirm the download of student-data.zip.');
       save('student-data.zip',blob);
     });
-  }).catch(lkFail).then(function(){busy=false;});
+  }).catch(function(e){
+    var m=(e&&e.message)||'', c=(e&&e.code)||'';
+    if(m==='nopub')toast('Publishing is not set up yet. Add the public Firebase project values first.');
+    else if(m==='wrongacct')toast('Sign in with '+FB_EMAIL+' to publish.');
+    else if(m==='big')toast('A data file is too large to publish. Tell your assistant.');
+    else if(c==='permission-denied')toast('Publish was refused. Check the public project rules and the Google account.');
+    else if(/popup/.test(c))toast('The sign-in popup was blocked or closed. Allow pop-ups for this site and try again.');
+    else lkFail(e);
+  }).then(function(){busy=false;});
 }
 function exportCodes(){
   var list=students(); if(!list.length){toast('No students yet');return;}
@@ -708,7 +724,11 @@ function exportCodes(){
     save('student-codes.csv',rows.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n'));
   }).catch(lkFail);
 }
-function lookupHtml(){return '<!DOCTYPE html>\n<html lang="en">\n'+$('#lookup-tpl').innerHTML+'\n</html>\n';}
+function lookupHtml(){
+  var t=$('#lookup-tpl').innerHTML;
+  if(!/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId))t=t.replace('var PUB=null;//PUBMARK','var PUB='+JSON.stringify({apiKey:PUB_CONFIG.apiKey,projectId:PUB_CONFIG.projectId})+';');
+  return '<!DOCTYPE html>\n<html lang="en">\n'+t+'\n</html>\n';
+}
 
 /* ---------- QR ---------- */
 function qrSvg(text){
@@ -856,7 +876,7 @@ function viewTotals(){
     '</div>'+
     '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own stamps and total. After each Kobo import, tap <b>Export for students</b> and unzip the new <b>student-data.zip</b> and upload all of its files again.</p>'+
     (sc.at?'<div class="mute">Show class record to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-sv="'+o[0]+'" style="width:auto"'+((config.sv||{})[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>':'<p class="mute">To show quizzes, projects and grades, import your class record in the Import tab first.</p>')+
-    '<div class="flex"><button class="btn" id="lkexp">Export for students</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
+    '<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkexp">Export as files (GitHub)</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
     '<p class="mute">Unzip <b>student-data.zip</b>, then upload <b>index.html</b> and every file from the zip (student-data.json, data-0.json, data-1.json and so on) together to ONE GitHub Pages repository or Netlify Drop. One repository is enough, because each phone only downloads one small file. Give each student their own code from the codes file, and never upload that file.</p></div>';
 }
 
@@ -1293,7 +1313,8 @@ function bind(){
   Array.prototype.forEach.call(app.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rm');confirmThen('rm'+id,function(){ if(db)db.doc('roster/'+id).delete().catch(function(){toast('Could not remove');}); });};});
   var sc=$('#savecap'); if(sc)sc.onclick=function(){saveConfig({cap:Math.max(0,Number($('#cap').value)||0)});};
   var dc=$('#dlcsv'); if(dc)dc.onclick=function(){save('stamp-points.csv',csv());};
-  var le=$('#lkexp'); if(le)le.onclick=exportStudents;
+  var le=$('#lkexp'); if(le)le.onclick=function(){exportStudents(false);};
+  var lpb=$('#lkpub'); if(lpb)lpb.onclick=function(){exportStudents(true);};
   var bkd=$('#bkdl'); if(bkd)bkd.onclick=backupAll;
   var bkf=$('#bkfile'); if(bkf)bkf.onchange=function(){if(bkf.files&&bkf.files[0])pickRestore(bkf.files[0]);};
   var bkg=$('#bkgo'); if(bkg)bkg.onclick=function(){confirmThen('bkgo',doRestore);};
@@ -1360,6 +1381,32 @@ addEventListener('hashchange',readHash);
 /* ---------- Firebase connection (edit only the two lines below) ---------- */
 var FB_CONFIG={apiKey:'AIzaSyBg6PKuXvw3LNsp4LZADXdAV8-wYybv6-Y',authDomain:'class-status-9b74d.firebaseapp.com',projectId:'class-status-9b74d',appId:'1:2593531839:web:c75a3e43126e36618b230a'};
 var FB_EMAIL='lilprade6werty@gmail.com';
+/* Second, separate Firebase project that only holds the encrypted student lookup data (anyone may read it, only you may write). */
+var PUB_CONFIG={apiKey:'AIzaSyDgGSb6jUgfq-x8hZHnZaTyV43q5KQkEw8',authDomain:'look-up-page.firebaseapp.com',projectId:'look-up-page',appId:'1:670577146170:web:ae8ad8dc3dcc92c1273803'};
+var pubApp=null;
+function pubAuth(){
+  if(/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId))return Promise.reject(new Error('nopub'));
+  var app; try{app=firebase.app('pub');}catch(e){app=firebase.initializeApp(PUB_CONFIG,'pub');}
+  var auth=app.auth();
+  return new Promise(function(res,rej){
+    var un=auth.onAuthStateChanged(function(u){
+      un();
+      if(u&&String(u.email||'').toLowerCase()===String(FB_EMAIL).toLowerCase()){pubApp=app;return res();}
+      auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function(r){
+        if(String((r.user&&r.user.email)||'').toLowerCase()!==String(FB_EMAIL).toLowerCase())return rej(new Error('wrongacct'));
+        pubApp=app; res();
+      }).catch(rej);
+    });
+  });
+}
+function pubWrite(o,salt,at){
+  toast('Publishing to students…');
+  var fs=pubApp.firestore(), col=fs.collection('pub'), b=fs.batch(), k, js;
+  b.set(col.doc('manifest'),{j:JSON.stringify({v:2,n:o.ns,it:LK_IT,salt:salt,at:at})});
+  for(k=0;k<o.shards.length;k++){js=JSON.stringify(o.shards[k]); if(js.length>900000)throw new Error('big'); b.set(col.doc('d'+k),{j:js});}
+  for(k=o.ns;k<32;k++)b.delete(col.doc('d'+k));
+  return b.commit().then(function(){toast('Published. Students can now see the latest points.');});
+}
 var authScreen=false;
 /* Documents are saved as one JSON text field, so any data this app produces is accepted as is. */
 function wrapDb(fs){
