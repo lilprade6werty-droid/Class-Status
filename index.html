@@ -132,20 +132,31 @@ $('f').onsubmit=function(ev){
   var id=norm($('sid').value), cd=norm($('cd').value), nn=norm($('nmi').value); $('err').hidden=true;
   if(!id||!cd||!nn){fail('Enter your student ID, code and name.');return;}
   $('go').disabled=true; $('go').textContent='Checking…';
-  crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']).then(function(k){
+  var sh;
+  (data.v===2&&data.n>1?crypto.subtle.digest('SHA-256',enc.encode('shard|'+id)).then(function(h){return new Uint8Array(h)[0]%data.n;}):Promise.resolve(0)).then(function(si){
+    return fetch('data-'+si+'.json',{cache:'no-store'});
+  }).then(function(r){if(!r.ok)throw new Error('http');return r.json();}).then(function(s){
+    sh=s; return crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']);
+  }).then(function(k){
     return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(data.salt),iterations:data.it,hash:'SHA-256'},k,384);
   }).then(function(bits){
-    var rec=data.r[hex(bits.slice(0,16))]; if(!rec)throw new Error('nf');
+    var rec=sh.r[hex(bits.slice(0,16))]; if(!rec)throw new Error('nf');
     var raw=unb64(rec);
     return crypto.subtle.importKey('raw',bits.slice(16),'AES-GCM',false,['decrypt']).then(function(k){
       return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12));
+    });
+  }).then(function(pt){
+    var u=new Uint8Array(pt), bk=sh.b[hex(u.slice(0,16))]; if(!bk)throw new Error('nf');
+    var raw2=unb64(bk);
+    return crypto.subtle.importKey('raw',u.slice(16),'AES-GCM',false,['decrypt']).then(function(k){
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:raw2.slice(0,12)},k,raw2.slice(12));
     });
   }).then(function(pt){
     var r=JSON.parse(new TextDecoder().decode(pt));
     renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
     var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
     $('f').hidden=true; $('res').hidden=false;
-  }).catch(function(){fail('Student ID, code or name not recognized. Check them and try again.');}).then(idle);
+  }).catch(function(e){fail(e&&e.message==='http'?'Could not load the points data. Please try again later.':'Student ID, code or name not recognized. Check them and try again.');}).then(idle);
 };
 $('back').onclick=function(){$('sid').value='';$('cd').value='';$('nmi').value='';$('res').hidden=true;$('f').hidden=false;};
 })();
