@@ -56,13 +56,20 @@ details.per summary{cursor:pointer;font-weight:600}
 <script>
 (function(){
 var enc=new TextEncoder(), data=null;
+var PUB={"apiKey":"AIzaSyDgGSb6jUgfq-x8hZHnZaTyV43q5KQkEw8","projectId":"look-up-page"};
+function getJ(doc,file){
+  if(!PUB)return fetch(file,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.json();});
+  return fetch('https://firestore.googleapis.com/v1/projects/'+PUB.projectId+'/databases/(default)/documents/pub/'+doc+'?key='+encodeURIComponent(PUB.apiKey),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+    .then(function(d){return JSON.parse(d.fields.j.stringValue);});
+}
 function $(i){return document.getElementById(i);}
 function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();}
 function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(v){return ('0'+v.toString(16)).slice(-2);}).join('');}
 function unb64(x){var r=atob(x),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
 function fail(m){var e=$('err');e.textContent=m;e.hidden=false;}
 function idle(){$('go').disabled=!data;$('go').textContent='Show my points';}
-fetch('student-data.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+getJ('manifest','student-data.json')
 .then(function(d){data=d;idle();})
 .catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quiz','Q'],['a','Activities','A'],['o','Oral / participation','O'],['j','Project','P']];
@@ -134,8 +141,8 @@ $('f').onsubmit=function(ev){
   $('go').disabled=true; $('go').textContent='Checking…';
   var sh;
   (data.v===2&&data.n>1?crypto.subtle.digest('SHA-256',enc.encode('shard|'+id)).then(function(h){return new Uint8Array(h)[0]%data.n;}):Promise.resolve(0)).then(function(si){
-    return fetch('data-'+si+'.json',{cache:'no-store'});
-  }).then(function(r){if(!r.ok)throw new Error('http');return r.json();}).then(function(s){
+    return getJ('d'+si,'data-'+si+'.json');
+  }).then(function(s){
     sh=s; return crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']);
   }).then(function(k){
     return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(data.salt),iterations:data.it,hash:'SHA-256'},k,384);
