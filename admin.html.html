@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stamp Points</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#f6f7f5; --card:#ffffff; --ink:#1c2321; --mute:#68726e; --line:#e1e5e2;
+  --acc:#0f766e; --acc-ink:#ffffff; --s1:#e7f3f1; --s3:#cbe8e3; --s5:#0f766e; --warn:#b45309; --bad:#b91c1c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#121715; --card:#1b2220; --ink:#e8eeeb; --mute:#9aa7a2; --line:#2b3532;
+    --acc:#2dd4bf; --acc-ink:#06201c; --s1:#1f3531; --s3:#235048; --s5:#2dd4bf; --warn:#fbbf24; --bad:#f87171; }
+}
+:root[data-theme="dark"]{ --bg:#121715; --card:#1b2220; --ink:#e8eeeb; --mute:#9aa7a2; --line:#2b3532;
+  --acc:#2dd4bf; --acc-ink:#06201c; --s1:#1f3531; --s3:#235048; --s5:#2dd4bf; --warn:#fbbf24; --bad:#f87171; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:20px;margin:6px 0 10px}
+h2{font-size:17px;margin:0 0 8px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.tab{flex:1;min-width:max-content;padding:10px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.mute{color:var(--mute);font-size:14px}
+input[type=text],input[type=number],textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:140px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+button{font:inherit}
+.btn{padding:10px 16px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--acc-ink);font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tot{min-width:46px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.pts{display:flex;gap:6px}
+.panel{background:var(--bg);border-radius:10px;padding:8px 10px;margin:4px 0 6px;text-align:left}
+.chip{display:inline-block;margin:3px 4px 0 0;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--card)}
+.chip.miss{color:var(--bad);border-color:var(--bad)}
+.row .tin.ov{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.row .tin{width:84px;padding:8px 8px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.row .tin::placeholder{font-weight:500}
+.row .sub{font-size:12px;font-weight:400;white-space:normal}
+@media (max-width:520px){
+  .row.aw{flex-wrap:wrap;row-gap:8px}
+  .row.aw .nm{flex-basis:100%;white-space:normal}
+  .row.aw .tin{flex:1;width:auto;min-width:0;text-align:left}
+}
+.p{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);font-weight:700;font-size:16px;cursor:pointer;color:var(--ink)}
+.p.v1{background:var(--s1)} .p.v3{background:var(--s3)} .p.v5{background:var(--s5);color:var(--acc-ink);border-color:var(--s5)}
+.p:active{transform:scale(.95)}
+.p:disabled{opacity:.5}
+.bigname{font-size:28px;font-weight:800;margin:6px 0 2px;word-break:break-word}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 8px}
+.big button{padding:22px 6px;border-radius:16px;border:1px solid var(--line);font-weight:800;font-size:34px;cursor:pointer;color:var(--ink);line-height:1}
+.big button small{display:block;font-size:13px;font-weight:600;margin-top:8px;opacity:.8}
+.big .v1{background:var(--s1)} .big .v3{background:var(--s3)} .big .v5{background:var(--s5);color:var(--acc-ink);border-color:var(--s5)}
+.big button:active{transform:scale(.97)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 6px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);border-top:0}
+tr.clk{cursor:pointer}
+.hist{background:var(--bg);border-radius:10px;padding:6px 10px;margin:4px 0 8px;text-align:left}
+.hist div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qc{border:1px dashed var(--line);border-radius:12px;padding:10px;text-align:center;background:#fff;color:#111}
+.qc svg{width:100%;height:auto;display:block}
+.qc .n{font-weight:700;font-size:14px;margin-bottom:6px;word-break:break-word}
+.qc .i{font-size:11px;color:#666;margin-top:4px}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--bg);border-radius:6px;font-size:14px;margin:10px 0}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:none;gap:14px;align-items:center;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
+#toast button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:8px;padding:4px 10px;cursor:pointer}
+.empty{text-align:center;padding:26px 8px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app"><p class="mute">Loading…</p></div>
+<div id="toast"></div>
+<template id="lookup-tpl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Stamp Points</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f5;--card:#fff;--ink:#1c2321;--mute:#68726e;--line:#e1e5e2;--acc:#0f766e;--acc-ink:#fff;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#121715;--card:#1b2220;--ink:#e8eeeb;--mute:#9aa7a2;--line:#2b3532;--acc:#2dd4bf;--acc-ink:#06201c;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:420px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+button{width:100%;margin-top:16px;padding:12px;border-radius:10px;border:0;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+.mute{color:var(--mute);font-size:14px}
+.err{color:var(--bad);margin-top:12px;font-size:14px}
+.name{font-size:24px;font-weight:800;word-break:break-word}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:34px;line-height:1.1}
+[hidden]{display:none!important}
+.sub{font-weight:700;margin-top:16px}
+details.per{border:1px solid var(--line);border-radius:12px;margin-top:8px;padding:10px 12px;background:var(--bg)}
+details.per summary{cursor:pointer;font-weight:600}
+.chip{margin-left:8px;color:var(--mute);font-weight:400;font-size:14px}
+.crow{margin-top:10px;font-size:14px}
+.crow b{margin-right:8px}
+.items{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip2{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:13px}
+</style>
+</head><body>
+<main>
+<h1>My Stamp Points</h1>
+<p class="mute">Enter your student ID, the code your instructor gave you, and your name.</p>
+<form id="f" class="card" autocomplete="off">
+<label for="sid">Student ID</label><input id="sid" required autocapitalize="characters">
+<label for="cd">Code</label><input id="cd" required autocapitalize="characters" autocomplete="off">
+<label for="nmi">Name</label><input id="nmi" required autocapitalize="words" autocomplete="off" placeholder="First name, last name or full name">
+<button id="go" type="submit" disabled>Loading…</button>
+<div class="err" id="err" role="alert" hidden></div>
+</form>
+<div class="card" id="res" hidden>
+<div class="mute">Student</div><div class="name" id="nm"></div>
+<div class="grid"><div class="stat"><b id="n"></b><span class="mute">Stamps</span></div><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden><b id="pc"></b><span class="mute" id="pl">Participation</span></div></div>
+<div id="hs"></div>
+<div id="ps"></div>
+<div id="sc"></div>
+<p class="mute" id="up"></p>
+<button id="back" type="button">Look up another</button>
+</div>
+</main>
+<script>
+(function(){
+var enc=new TextEncoder(), data=null;
+function $(i){return document.getElementById(i);}
+function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();}
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(v){return ('0'+v.toString(16)).slice(-2);}).join('');}
+function unb64(x){var r=atob(x),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
+function fail(m){var e=$('err');e.textContent=m;e.hidden=false;}
+function idle(){$('go').disabled=!data;$('go').textContent='Show my points';}
+fetch('student-data.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.json();})
+.then(function(d){data=d;idle();})
+.catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
+var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quiz','Q'],['a','Activities','A'],['o','Oral / participation','O'],['j','Project','P']];
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function of(a,b){return b!=null?a+' / '+b:String(a);}
+var SZ={1:'Small',3:'Medium',5:'Large'};
+function hDay(n){if(!n)return 'No date'; var y=Math.floor(n/10000),m=Math.floor(n/100)%100,d=n%100; return new Date(y,m-1,d).toLocaleDateString([], {weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+function renderHist(h,bo){
+  var box=$('hs'); box.textContent=''; h=h||[];
+  var st=h.filter(function(e){return e[1]>0;}), us=h.filter(function(e){return e[1]<0;});
+  if(!st.length&&!us.length&&!bo)return;
+  var d=el('details','per'), sm=el('summary',null,'Stamps'), cnt={}, bits=[];
+  st.forEach(function(e){var k=SZ[e[1]]||(e[1]+' pts'); cnt[k]=(cnt[k]||0)+1;});
+  ['Large','Medium','Small'].concat(Object.keys(cnt).filter(function(k){return !/^(Large|Medium|Small)$/.test(k);})).forEach(function(k){if(cnt[k])bits.push(cnt[k]+' '+k);});
+  if(bits.length)sm.appendChild(el('span','chip',bits.join(' \u00b7 ')));
+  d.appendChild(sm);
+  h.forEach(function(e){
+    var row=el('div','crow'), v=e[1];
+    row.appendChild(el('b',null,v>0?((SZ[v]?SZ[v]+' stamp':'Stamp')+' +'+v):'Points used \u2212'+(-v)));
+    row.appendChild(el('span','mute',hDay(e[0])));
+    d.appendChild(row);
+  });
+  if(bo){var rb=el('div','crow'); rb.appendChild(el('b',null,'Bonus '+(bo>0?'+':'')+bo)); rb.appendChild(el('span','mute','added by your instructor')); d.appendChild(rb);}
+  box.appendChild(d);
+}
+function renderPart(pd,pb){
+  var box=$('ps'), tile=$('pt'); box.textContent=''; tile.hidden=true;
+  if(!pd||!pd.length||!pb)return;
+  var rows=pd.map(function(d,i){return [d,pb.charAt(i)==='1'];}).sort(function(a,b){return b[0]-a[0];});
+  var got=rows.filter(function(r){return r[1];}).length;
+  $('pc').textContent=got; $('pl').textContent='Participation (of '+rows.length+' class day'+(rows.length===1?'':'s')+')';
+  tile.hidden=false;
+  var d=el('details','per'), sm=el('summary',null,'Participation');
+  sm.appendChild(el('span','chip',got+' of '+rows.length+' days'));
+  d.appendChild(sm);
+  rows.forEach(function(r){var row=el('div','crow'); row.appendChild(el('b',null,r[1]?'Participated':'Missed')); row.appendChild(el('span','mute',hDay(r[0]))); d.appendChild(row);});
+  box.appendChild(d);
+}
+function renderSc(list){
+  var box=$('sc'); box.textContent='';
+  (list||[]).forEach(function(sub){
+    var keys=['p','m','s','f'].filter(function(k){return sub.p&&sub.p[k];});
+    if(!keys.length&&sub.fr==null)return;
+    box.appendChild(el('div','sub',(sub.c||'Subject')+(sub.d?' \u00b7 '+sub.d:'')));
+    keys.forEach(function(k){
+      var p=sub.p[k], d=el('details','per'), sm=el('summary',null,PN[k]), bits=[];
+      if(p.g!=null)bits.push('Score '+p.g); if(p.r!=null)bits.push('Grade '+p.r);
+      if(bits.length)sm.appendChild(el('span','chip',bits.join(' \u00b7 ')));
+      d.appendChild(sm);
+      CN.forEach(function(c){
+        var x=p[c[0]]; if(!x)return;
+        var row=el('div','crow'); row.appendChild(el('b',null,c[1]));
+        if(x.t!=null)row.appendChild(el('span','mute','Total '+of(x.t,x.tm)));
+        var it=el('div','items'); x.i.forEach(function(q){it.appendChild(el('span','chip2',c[2]+q[0]+': '+q[1]+(x.m!=null?'/'+x.m:'')));});
+        row.appendChild(it); d.appendChild(row);
+      });
+      if(p.at){var ra=el('div','crow'); ra.appendChild(el('b',null,'Attendance')); ra.appendChild(el('span','mute',p.at.s+(p.at.m!=null?' of '+p.at.m+' days':''))); d.appendChild(ra);}
+      if(p.e){var re=el('div','crow'); re.appendChild(el('b',null,'Exam')); re.appendChild(el('span','mute',of(p.e.s,p.e.m))); d.appendChild(re);}
+      box.appendChild(d);
+    });
+    if(sub.fr!=null){var rf=el('div','crow'); rf.appendChild(el('b',null,'Final rating')); rf.appendChild(el('span','mute',String(Math.round(sub.fr*100)/100))); box.appendChild(rf);}
+  });
+  if((list||[]).length)box.appendChild(el('p','mute','Grades use the 1.00-5.00 scale where 1.00 is the highest.'));
+}
+$('f').onsubmit=function(ev){
+  ev.preventDefault(); if(!data)return;
+  var id=norm($('sid').value), cd=norm($('cd').value), nn=norm($('nmi').value); $('err').hidden=true;
+  if(!id||!cd||!nn){fail('Enter your student ID, code and name.');return;}
+  $('go').disabled=true; $('go').textContent='Checking…';
+  var sh;
+  (data.v===2&&data.n>1?crypto.subtle.digest('SHA-256',enc.encode('shard|'+id)).then(function(h){return new Uint8Array(h)[0]%data.n;}):Promise.resolve(0)).then(function(si){
+    return fetch('data-'+si+'.json',{cache:'no-store'});
+  }).then(function(r){if(!r.ok)throw new Error('http');return r.json();}).then(function(s){
+    sh=s; return crypto.subtle.importKey('raw',enc.encode(id+'|'+cd+'|'+nn),'PBKDF2',false,['deriveBits']);
+  }).then(function(k){
+    return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(data.salt),iterations:data.it,hash:'SHA-256'},k,384);
+  }).then(function(bits){
+    var rec=sh.r[hex(bits.slice(0,16))]; if(!rec)throw new Error('nf');
+    var raw=unb64(rec);
+    return crypto.subtle.importKey('raw',bits.slice(16),'AES-GCM',false,['decrypt']).then(function(k){
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12));
+    });
+  }).then(function(pt){
+    var u=new Uint8Array(pt), bk=sh.b[hex(u.slice(0,16))]; if(!bk)throw new Error('nf');
+    var raw2=unb64(bk);
+    return crypto.subtle.importKey('raw',u.slice(16),'AES-GCM',false,['decrypt']).then(function(k){
+      return crypto.subtle.decrypt({name:'AES-GCM',iv:raw2.slice(0,12)},k,raw2.slice(12));
+    });
+  }).then(function(pt){
+    var r=JSON.parse(new TextDecoder().decode(pt));
+    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
+    var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
+    $('f').hidden=true; $('res').hidden=false;
+  }).catch(function(e){fail(e&&e.message==='http'?'Could not load the points data. Please try again later.':'Student ID, code or name not recognized. Check them and try again.');}).then(idle);
+};
+$('back').onclick=function(){$('sid').value='';$('cd').value='';$('nmi').value='';$('res').hidden=true;$('f').hidden=false;};
+})();
+</script>
+</body></template>
+<script>
+(function(){
+'use strict';
+var db=null, dl=null;
+var roster={}, awards=[], imp={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[],stampsRaw:{},usesRaw:{},partRaw:{},hc:0,hstale:0,hdoc:{}}, config={cap:0,mode:'app',link:'',form:'',hi:0}, sc={at:0,n:0,rows:0,un:[],fz:[],docs:[],by:{}};
+var tab='award', sid=null, q='', expanded=null, armed=null;
+var blk='', pv=null, tq='', tmode='summary';
+var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
+var draft={roster:'',rblk:null,link:null,form:null,csv:''};
+var busy=false, usedraft='', useBusy=false, lastAw={};
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(s){return document.querySelector(s);}
+function num(id){return parseInt(String(id).slice(1),10)||0;}
+function students(){
+  return Object.keys(roster).map(function(id){return {id:id,name:roster[id].name||id,sch:roster[id].sch||'',blk:roster[id].blk||'',bo:(roster[id].bo!=null?Number(roster[id].bo):null),n:num(id)};})
+    .sort(function(a,b){return a.n-b.n;});
+}
+function blocks(){
+  var m={}; students().forEach(function(x){if(x.blk)m[x.blk]=1;});
+  return Object.keys(m).sort();
+}
+function view(){return students().filter(function(x){return !blk||x.blk===blk;});}
+function blockBar(){
+  var b=blocks(); if(b.length<2)return '';
+  return '<div class="card"><label for="blk" style="margin-top:0">Block</label><select id="blk"><option value="">All blocks ('+students().length+')</option>'+
+    b.map(function(x){return '<option value="'+esc(x)+'"'+(x===blk?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select></div>';
+}
+var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function dayStr(n){
+  var y=Math.floor(n/10000), m=Math.floor(n/100)%100, d=n%100, w=new Date(y,m-1,d).getDay();
+  return DAYN[w]+' '+(d<10?'0'+d:d)+'/'+(m<10?'0'+m:m)+'/'+y;
+}
+function partOf(s){return (imp.part&&imp.part[s.id])||[];}
+function partRawOf(s){return (imp.partRaw&&imp.partRaw[s.id])||[];}
+function blockDays(){
+  var m={};
+  students().forEach(function(s){
+    var arr=partRawOf(s); if(!arr.length)return;
+    var o=m[s.blk||'']||(m[s.blk||'']={}); arr.forEach(function(d){o[d]=1;});
+  });
+  var out={}; Object.keys(m).forEach(function(k){out[k]=Object.keys(m[k]).map(Number).sort(function(a,b){return a-b;});});
+  return out;
+}
+function totals(){
+  var t={};
+  Object.keys(roster).forEach(function(id){t[id]={n:0,sum:0,used:0,list:[]};});
+  awards.forEach(function(a){ if(t[a.sid]){if(a.adj){t[a.sid].used+=Math.abs(a.pts);}else{t[a.sid].n++;t[a.sid].sum+=a.pts;}t[a.sid].list.push(a);} });
+  Object.keys(imp.tot||{}).forEach(function(k){ var v=imp.tot[k]; if(t[k]&&v){t[k].n+=v[0];t[k].sum+=v[1];t[k].kn=v[0];t[k].ks=v[1];} });
+  Object.keys(imp.used||{}).forEach(function(k){ var u=Number(imp.used[k])||0; if(t[k]&&u){t[k].used=Math.round((t[k].used+u)*100)/100;t[k].ku=u;} });
+  Object.keys(t).forEach(function(k){t[k].list.sort(function(a,b){return b.ts-a.ts;});});
+  return t;
+}
+/* ---------- removing wrong imported items (stamps, point uses, participation dates) ---------- */
+/* An imported stamp/use is identified by "date:points" plus its occurrence number among identical entries,
+   e.g. "20261201:3#1". The list lives in its own document (imports/hide), so a new import never erases it. */
+function keyed(arr){var seen={};return (arr||[]).map(function(e){e=String(e);var n=seen[e]||0;seen[e]=n+1;return {e:e,k:e+'#'+n};});}
+function applyHide(ni,h){
+  h=h||{}; var hs=h.s||{}, hu=h.u||{}, hm=h.m||{}, matched=0, total=0, tot={}, used={}, stamps={}, uses={}, part={};
+  [hs,hu,hm].forEach(function(o){Object.keys(o).forEach(function(k){total+=(o[k]||[]).length;});});
+  Object.keys(ni.tot).forEach(function(k){tot[k]=ni.tot[k];});
+  Object.keys(ni.used).forEach(function(k){used[k]=ni.used[k];});
+  Object.keys(ni.stamps).forEach(function(id){
+    var hid=hs[id]||[], keep=[];
+    keyed(ni.stamps[id]).forEach(function(x){if(hid.indexOf(x.k)>=0)matched++; else keep.push(x.e);});
+    stamps[id]=keep;
+    if(hid.length){var n=0,sum=0; keep.forEach(function(e){n++;sum+=Number(e.split(':')[1])||0;}); tot[id]=[n,Math.round(sum*100)/100];}
+  });
+  Object.keys(ni.uses).forEach(function(id){
+    var hid=hu[id]||[], keep=[];
+    keyed(ni.uses[id]).forEach(function(x){if(hid.indexOf(x.k)>=0)matched++; else keep.push(x.e);});
+    uses[id]=keep;
+    if(hid.length){var sum=0; keep.forEach(function(e){sum+=Number(e.split(':')[1])||0;}); used[id]=Math.round(sum*100)/100;}
+  });
+  Object.keys(ni.part).forEach(function(id){
+    var hid=hm[id]||[];
+    part[id]=(ni.part[id]||[]).filter(function(d){if(hid.indexOf(d)>=0){matched++;return false;}return true;});
+  });
+  ni.stampsRaw=ni.stamps; ni.usesRaw=ni.uses; ni.partRaw=ni.part;
+  ni.tot=tot; ni.used=used; ni.stamps=stamps; ni.uses=uses; ni.part=part;
+  ni.hc=matched; ni.hstale=Math.max(0,total-matched); ni.hdoc=h;
+  return ni;
+}
+function setHide(kind,id,key,on){
+  if(!db){toast('Saving is not available in this view');return;}
+  if(!loaded.imp){toast('Still loading. Try again in a moment.');return;}
+  var h=JSON.parse(JSON.stringify(imp.hdoc||{})); h[kind]=h[kind]||{};
+  var a=(h[kind][id]||[]).slice(), i=a.indexOf(key);
+  if(on&&i<0)a.push(key); if(!on&&i>=0)a.splice(i,1);
+  if(a.length)h[kind][id]=a; else delete h[kind][id];
+  ['s','u','m'].forEach(function(k){if(h[k]&&!Object.keys(h[k]).length)delete h[k];});
+  var w=Object.keys(h).length?db.doc('imports/hide').set(h):db.doc('imports/hide').delete();
+  w.then(function(){toast(on?'Removed. Tap Restore in the same list to bring it back.':'Restored');}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
+}
+function hideBtn(kind,id,key,off){
+  var k='h'+kind+id+key;
+  return '<button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-hide="'+kind+'|'+esc(id)+'|'+esc(key)+'|'+(off?0:1)+'">'+(off?'Restore':(armed===k?'Sure?':'Remove'))+'</button>';
+}
+function bonusOf(s){return s.bo!=null?s.bo:0;}
+function overall(s,sum,used){var o=Math.max(0,sum+bonusOf(s)); var c=Number(config.cap)||0; if(c>0)o=Math.min(o,c); return Math.max(0,Math.round((o-(Number(used)||0))*100)/100);}
+function bonus(sum){var c=Number(config.cap)||0; return c>0?Math.min(sum,c):sum;}
+function fmt(ts){try{return new Date(ts).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+
+/* ---------- toast ---------- */
+var toastTimer=null;
+function toast(msg, undoRef){
+  var t=$('#toast'); t.innerHTML='';
+  var s=document.createElement('span'); s.textContent=msg; t.appendChild(s);
+  if(undoRef){
+    var b=document.createElement('button'); b.textContent='Undo';
+    b.onclick=function(){ undoRef.delete().then(function(){toast('Undone');}).catch(function(){toast('Could not undo');}); };
+    t.appendChild(b);
+  }
+  t.style.display='flex';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.style.display='none';}, undoRef?8000:3000);
+}
+
+/* ---------- actions ---------- */
+function award(id, pts){
+  if(!db){toast('Saving is not available in this view');return;}
+  /* No global lock: quick taps on different students must all save. Only an accidental double-tap
+     (same student, same size, within 350 ms) is ignored. */
+  var now=Date.now(), key=id+'|'+pts; if(lastAw[key]&&now-lastAw[key]<350)return; lastAw[key]=now;
+  db.collection('awards').add({sid:id,pts:pts,ts:now}).then(function(ref){
+    var nm=roster[id]?roster[id].name:id;
+    toast('+'+pts+' for '+nm, ref);
+  }).catch(function(e){
+    toast('Not saved ('+((e&&e.code)||'error')+'). Only the owner can award points.');
+  });
+}
+function usePoints(id){
+  if(!db){toast('Saving is not available in this view');return;}
+  var s=roster[id]; if(!s)return;
+  var amt=Math.round(Number(usedraft)*100)/100;
+  if(!isFinite(amt)||amt<=0){toast('Enter the points to use');return;}
+  var x=totals()[id], av=overall(s,x.sum,x.used);
+  if(amt>av){toast('Only '+av+' points available');return;}
+  if(useBusy)return; useBusy=true;
+  db.collection('awards').add({sid:id,pts:-amt,ts:Date.now(),adj:true}).then(function(ref){
+    usedraft=''; toast('Used '+amt+' from '+(s.name||id),ref);
+  }).catch(function(e){
+    toast('Not saved ('+((e&&e.code)||'error')+'). Only the owner can use points.');
+  }).then(function(){useBusy=false;});
+}
+/* Highest student number ever used: roster, saved stamps, imports and a stored high-water mark,
+   so a removed student's number (and their old stamps / printed QR card) is never handed to someone new. */
+function nextNum(){
+  var n=Number(config.hi)||0, f=function(id){if(/^s\d+$/.test(id))n=Math.max(n,num(id));};
+  Object.keys(roster).forEach(f);
+  awards.forEach(function(a){f(String(a.sid));});
+  Object.keys(imp.tot||{}).forEach(f); Object.keys(imp.part||{}).forEach(f); Object.keys(imp.stamps||{}).forEach(f); Object.keys(imp.used||{}).forEach(f);
+  return n;
+}
+function sidOf(n){return 's'+(n<10?'0'+n:String(n));}
+function saveHi(n){
+  if(!db||!loaded.config||n<=(Number(config.hi)||0))return Promise.resolve();
+  config.hi=n; return db.doc('config/main').set(configDoc()).catch(function(){});
+}
+function configDoc(){return {cap:Number(config.cap)||0,mode:config.mode,link:config.link||'',form:config.form||'',hi:Number(config.hi)||0,sec:config.sec||'',sv:config.sv||{}};}
+function addNames(){
+  if(!db){toast('Saving is not available in this view');return;}
+  var names=draft.roster.split('\n').map(function(s){return s.trim();}).filter(Boolean).map(function(l){var m=/^(\d{2}-\d{4,7})\s*[|,\t]\s*(.+)$/.exec(l);return m?{sch:m[1],name:m[2].trim()}:{sch:'',name:l};});
+  if(!names.length)return;
+  var b=(draft.rblk!==null?draft.rblk:blk).trim();
+  var bySch={}, byName={};
+  Object.keys(roster).forEach(function(k){var r=roster[k]; if(r.sch)bySch[r.sch]=1; byName[(r.blk||'')+'|'+String(r.name||'').toLowerCase()]=1;});
+  var add=[], skip=[];
+  names.forEach(function(pp){
+    var nk=b+'|'+pp.name.toLowerCase();
+    if((pp.sch&&bySch[pp.sch])||(!pp.sch&&byName[nk])){skip.push(pp.name);return;}
+    if(pp.sch)bySch[pp.sch]=1; byName[nk]=1; add.push(pp);
+  });
+  if(!add.length){toast('Already in the class list: '+skip.join(', '));return;}
+  var n=nextNum(), chain=Promise.resolve();
+  add.forEach(function(pp){
+    n++; var id=sidOf(n);
+    chain=chain.then(function(){return db.collection('roster').doc(id).set({name:pp.name,sch:pp.sch,blk:b});});
+  });
+  chain.then(function(){return saveHi(n);}).then(function(){
+    draft.roster='';
+    toast('Added '+add.length+' student'+(add.length>1?'s':'')+(b?' to '+b:'')+(skip.length?'; skipped '+skip.length+' already listed':''));
+    render();
+  }).catch(function(e){toast('Could not add ('+((e&&e.code)||'error')+')');});
+}
+function saveConfig(patch){
+  if(db&&!loaded.config){toast('Still loading your saved settings. Try again in a moment.');return;}
+  config=Object.assign({},config,patch);
+  if(!db)return;
+  db.doc('config/main').set(configDoc())
+    .then(function(){toast('Saved');}).catch(function(e){toast('Could not save ('+((e&&e.code)||'error')+')');});
+}
+function confirmThen(key, fn){
+  if(armed===key){armed=null;fn();}
+  else{armed=key;render();setTimeout(function(){if(armed===key){armed=null;render();}},4000);}
+}
+
+/* ---------- class record (quizzes, projects, grades) ---------- */
+var SC_PER=[['p',/^PRELIM$/],['m',/^MIDTERM$/],['s',/^SEMI-?\s?FINAL$/],['f',/^FINAL$/]];
+function scNum(v){if(v===''||v==null)return null; var n=Number(v); return isFinite(n)?Math.round(n*100)/100:null;}
+function scUp(v){return String(v==null?'':v).replace(/\s+/g,' ').trim().toUpperCase();}
+function scKey(t){return String(t==null?'':t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');}
+function scLev(a,b){
+  if(a===b)return 0; if(Math.abs(a.length-b.length)>3)return 9;
+  var prev=[],cur=[],i,j; for(j=0;j<=b.length;j++)prev[j]=j;
+  for(i=1;i<=a.length;i++){cur=[i]; for(j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));} prev=cur;}
+  return prev[b.length];
+}
+function parseRecordSheet(name,aoa){
+  var r1=aoa[0]||[], r2=aoa[1]||[], r3=aoa[2]||[], mx=aoa[7]||[], starts=[], c, k;
+  for(c=0;c<r1.length;c++){var t=scUp(r1[c]); if(!t)continue; for(k=0;k<SC_PER.length;k++){if(SC_PER[k][1].test(t)){starts.push({k:SC_PER[k][0],c:c});break;}}}
+  if(!starts.length)return null;
+  var layouts=starts.map(function(st,i){
+    var end=(i+1<starts.length?starts[i+1].c:Math.max(r1.length,r2.length,r3.length))-1, cats=[], L={};
+    for(c=st.c;c<=end;c++){var tt=scUp(r2[c]); if(tt)cats.push({t:tt,c:c});}
+    cats.forEach(function(ct,j){
+      var cend=(j+1<cats.length?cats[j+1].c:end+1)-1, key=null, t=ct.t;
+      if(/^QUIZ/.test(t))key='q'; else if(/^ACTIV/.test(t))key='a'; else if(/^ORAL/.test(t))key='o'; else if(/^PROJECT/.test(t))key='j';
+      else if(/^ATTEND/.test(t))key='at'; else if(/^EXAM/.test(t))key='e'; else if(t==='GRADE')key='g'; else if(/^FINAL RATING/.test(t))key='fr'; else if(/GRADE$/.test(t))key='r';
+      if(!key)return;
+      if(key==='g'||key==='r'||key==='fr'){L[key]=ct.c;return;}
+      if(key==='at'||key==='e'){L[key]={s:ct.c,w:ct.c+1};return;}
+      var o={items:[],tot:-1,w:-1};
+      for(var cc=ct.c;cc<=cend;cc++){
+        var lab=scUp(r3[cc]), m=/^(?:QUIZ|ACTIVITY|ORAL|PROJECT)\s*(\d+)$/.exec(lab);
+        if(m)o.items.push({n:parseInt(m[1],10),c:cc}); else if(lab==='TOTAL'){o.tot=cc;o.w=cc+1;}
+      }
+      L[key]=o;
+    });
+    return {k:st.k,L:L};
+  });
+  var code=String((aoa[2]||[])[3]||'').trim(), desc=String((aoa[3]||[])[3]||'').trim(), students=[];
+  for(var i=9;i<aoa.length;i++){
+    var row=aoa[i]||[], last=String(row[1]||'').trim(), first=String(row[3]||'').trim();
+    if(!last||!first||/^(MALE|FEMALE)$/i.test(last))continue;
+    var per={}, fr=null;
+    layouts.forEach(function(lo){
+      var P={}, any=false, L=lo.L;
+      ['q','a','o','j'].forEach(function(ck){
+        var o=L[ck]; if(!o)return; var its=[];
+        o.items.forEach(function(it){var v=scNum(row[it.c]); if(v!==null)its.push([it.n,v]);});
+        if(!its.length)return; any=true;
+        P[ck]={i:its,m:scNum(mx[o.items[0].c]),t:o.tot>=0?scNum(row[o.tot]):null,tm:o.tot>=0?scNum(mx[o.tot]):null};
+      });
+      var g=L.g!=null?scNum(row[L.g]):null, r=L.r!=null?scNum(row[L.r]):null, ex=L.e?scNum(row[L.e.s]):null;
+      if(!any&&!(g>0)&&!(ex>0))return;
+      if(L.at){var a=scNum(row[L.at.s]); if(a!==null)P.at={s:a,m:scNum(mx[L.at.s])};}
+      if(L.e&&ex!==null)P.e={s:ex,m:scNum(mx[L.e.s])};
+      if(g!==null)P.g=g; if(r!==null)P.r=r;
+      per[lo.k]=P;
+      if(L.fr!=null&&lo.k==='f')fr=scNum(row[L.fr]);
+    });
+    if(!Object.keys(per).length)continue;
+    if(!(per.p&&per.m&&per.s&&per.f&&per.p.r!=null&&per.m.r!=null&&per.s.r!=null&&per.f.r!=null))fr=null;
+    students.push({last:last,first:first,per:per,fr:fr});
+  }
+  if(!students.length)return null;
+  return {code:code,desc:desc,sheet:name,students:students};
+}
+function matchRecord(recs,ros){
+  var exact={}, byLast={}, by={}, un=[], fz=[], rows=0;
+  Object.keys(ros).forEach(function(id){
+    var nm=String(ros[id].name||''), ix=nm.indexOf(','), last=ix>=0?nm.slice(0,ix):nm, first=ix>=0?nm.slice(ix+1):'';
+    var lk=scKey(last), fk=scKey(first), full=lk+fk;
+    (exact[full]=exact[full]||[]).push(id); (byLast[lk]=byLast[lk]||[]).push({id:id,full:full,first:fk});
+  });
+  recs.forEach(function(rec){
+    rec.students.forEach(function(st){
+      rows++;
+      var lk=scKey(st.last), fk=scKey(st.first), full=lk+fk, ids=exact[full], id=null, fuzzy=false;
+      if(ids&&ids.length===1)id=ids[0];
+      else if(!ids){
+        var cands=(byLast[lk]||[]).filter(function(c){return c.full.indexOf(full)===0||full.indexOf(c.full)===0||scLev(c.full,full)<=2||(fk.length>=4&&c.first.slice(0,4)===fk.slice(0,4));});
+        if(cands.length===1){id=cands[0].id;fuzzy=true;}
+      }
+      var label=st.last+', '+st.first+' ('+rec.sheet+')';
+      if(!id){un.push(label);return;}
+      if(fuzzy)fz.push(label+' \u2192 '+(ros[id].name||id));
+      (by[id]=by[id]||[]).push({c:rec.code,d:rec.desc,b:rec.sheet,p:st.per,fr:st.fr});
+    });
+  });
+  return {by:by,un:un,fz:fz,rows:rows};
+}
+function scMsg(text,bad){var el=$('#scmsg'); if(!el)return; el.style.display='block'; el.style.borderLeftColor=bad?'var(--bad)':'var(--acc)'; el.textContent=text;}
+function importRecord(files){
+  if(!files||!files.length)return;
+  if(!db){scMsg('Saving is not available in this view.',true);return;}
+  if(typeof XLSX==='undefined'){scMsg('The spreadsheet reader did not load. Check your connection and reload.',true);return;}
+  if(!Object.keys(roster).length){scMsg('Add your students in the Roster tab first, so records can be matched by name.',true);return;}
+  scMsg('Reading\u2026',false);
+  var recs=[], chain=Promise.resolve();
+  Array.prototype.forEach.call(files,function(f){
+    chain=chain.then(function(){return readFile(f);}).then(function(buf){
+      var wb=XLSX.read(buf,{type:'array'});
+      wb.SheetNames.forEach(function(n){
+        var rec=parseRecordSheet(n,XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}));
+        if(rec)recs.push(rec);
+      });
+    });
+  });
+  chain.then(function(){
+    if(!recs.length){scMsg('No class record found. Pick the workbook with the Prelim / Midterm / Semi-final / Final columns.',true);return;}
+    var m=matchRecord(recs,roster), ids=Object.keys(m.by), chunks=[], i;
+    if(!ids.length){scMsg('No student names matched your roster ('+m.rows+' rows read). Check that names are spelled the same.',true);return;}
+    for(i=0;i<ids.length;i+=20){
+      var r={}; ids.slice(i,i+20).forEach(function(k){r[k]=m.by[k];});
+      var doc={r:r};
+      if(JSON.stringify(doc).length>230000){scMsg('This class record is too large to store.',true);return;}
+      chunks.push(doc);
+    }
+    var old=sc.docs||[], wr=db.doc('scores/main').set({at:Date.now(),n:ids.length,rows:m.rows,un:m.un.slice(0,60),fz:m.fz.slice(0,40)});
+    chunks.forEach(function(doc,k){wr=wr.then(function(){return db.doc('scores/c'+k).set(doc);});});
+    wr=wr.then(function(){
+      var p2=Promise.resolve();
+      old.forEach(function(id){if(parseInt(id.slice(1),10)>=chunks.length)p2=p2.then(function(){return db.doc('scores/'+id).delete();});});
+      return p2;
+    });
+    return wr.then(function(){
+      scMsg('Imported scores for '+ids.length+' students'+(m.un.length?'; '+m.un.length+' could not be matched by name.':'.')+(m.fz.length?' '+m.fz.length+' matched by similar spelling, please check them below.':''),false);
+    });
+  }).catch(function(e){scMsg('Could not import ('+((e&&(e.code||e.message))||'error')+').',true);});
+}
+function scFor(id){
+  var sv=config.sv||{}, subs=(sc.by&&sc.by[id])||[], out=[];
+  subs.forEach(function(sub){
+    var P={}, any=false;
+    ['p','m','s','f'].forEach(function(k){if(sv[k]&&sub.p&&sub.p[k]){P[k]=sub.p[k];any=true;}});
+    var fr=(sv.x&&sub.fr!=null)?sub.fr:null; if(fr!=null)any=true;
+    if(any)out.push({c:sub.c,d:sub.d,p:P,fr:fr});
+  });
+  return out;
+}
+
+/* ---------- student lookup export ---------- */
+var LK_IT=60000, LK_AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', lkEnc=new TextEncoder();
+function lkNorm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();}
+function lkId(st){return lkNorm(st.sch||st.id);}
+/* Accepted first-name spellings: full given names ("Christian Lee"), the first word ("Christian"), and without a trailing middle initial */
+function lkFirsts(st){
+  var nm=String(st.name||''), ix=nm.indexOf(','), part=ix>=0?nm.slice(ix+1):(nm.trim().split(/\s+/)[0]||'');
+  var w=part.trim().split(/\s+/).filter(Boolean), out=[], add=function(v){v=lkNorm(v);if(v&&out.indexOf(v)<0)out.push(v);};
+  add(part); if(w.length)add(w[0]);
+  if(w.length>1&&/^[A-Za-z]\.?$/.test(w[w.length-1]))add(w.slice(0,-1).join(' '));
+  return out;
+}
+/* Accepted names: any first-name form, the last name, or full name in either order */
+function lkNames(st){
+  var nm=String(st.name||''), ix=nm.indexOf(','), F=lkFirsts(st), out=F.slice(), L;
+  if(ix>=0)L=lkNorm(nm.slice(0,ix)); else {var w=nm.trim().split(/\s+/); L=w.length>1?lkNorm(w.slice(1).join(' ')):'';}
+  var add=function(v){if(v&&out.indexOf(v)<0)out.push(v);};
+  if(L){add(L); F.forEach(function(f){add(f+L);add(L+f);});}
+  if(ix<0)add(lkNorm(nm));
+  return out;
+}
+function hexOf(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');}
+function b64Of(buf){var a=new Uint8Array(buf),r='';for(var i=0;i<a.length;i++)r+=String.fromCharCode(a[i]);return btoa(r);}
+function lkReady(){
+  if(!db)return Promise.reject(new Error('nodb'));
+  if(!(window.crypto&&crypto.subtle))return Promise.reject(new Error('nocrypto'));
+  if(!loaded.config)return Promise.reject(new Error('noconfig'));
+  if(config.sec)return Promise.resolve();
+  var a=new Uint8Array(16); crypto.getRandomValues(a); config.sec=hexOf(a);
+  return db.doc('config/main').set(configDoc());
+}
+function lkSalt(){return crypto.subtle.digest('SHA-256',lkEnc.encode('lookup-salt|'+config.sec)).then(function(h){return hexOf(h).slice(0,32);});}
+function lkCodes(list){
+  return crypto.subtle.importKey('raw',lkEnc.encode(config.sec),{name:'HMAC',hash:'SHA-256'},false,['sign']).then(function(k){
+    return Promise.all(list.map(function(st){return crypto.subtle.sign('HMAC',k,lkEnc.encode('code|'+lkId(st)));}));
+  }).then(function(sigs){return sigs.map(function(sg){var b=new Uint8Array(sg),c='';for(var i=0;i<6;i++)c+=LK_AL.charAt(b[i]%32);return c;});});
+}
+function ymdOf(ts){var d=new Date(ts); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
+function lkHist(id,x){
+  var h=[];
+  (x.list||[]).forEach(function(a){h.push([ymdOf(a.ts),a.adj?-Math.abs(a.pts):a.pts]);});
+  ((imp.stamps&&imp.stamps[id])||[]).forEach(function(e){var p=String(e).split(':');h.push([Number(p[0])||0,Number(p[1])||0]);});
+  ((imp.uses&&imp.uses[id])||[]).forEach(function(e){var p=String(e).split(':');h.push([Number(p[0])||0,-(Number(p[1])||0)]);});
+  return h.filter(function(e){return e[1];}).sort(function(a,b){return b[0]-a[0];});
+}
+var lkBD=null;
+/* Class days for the student's block (every day any classmate was scanned) plus a 1/0 string saying which of those days this student was scanned. Uses the same data as the Totals tab, so counts match. */
+function lkPart(st){
+  var got=partOf(st), days=((lkBD||blockDays())[st.blk||'']||[]).slice();
+  got.forEach(function(d){if(days.indexOf(d)<0)days.push(d);});
+  days.sort(function(a,b){return a-b;});
+  return {d:days,b:days.map(function(d){return got.indexOf(d)>=0?'1':'0';}).join('')};
+}
+/* Each student's data is encrypted ONCE with a random key (lkBody). Every accepted way of typing the name only stores a tiny wrapped copy of that key (lkWrap). Students are spread over small shard files by a hash of their ID (lkShard). */
+function lkShard(st,n){return n>1?crypto.subtle.digest('SHA-256',lkEnc.encode('shard|'+lkId(st))).then(function(h){return new Uint8Array(h)[0]%n;}):Promise.resolve(0);}
+function lkBody(st,x){
+  var sid=crypto.getRandomValues(new Uint8Array(16)), dk=crypto.getRandomValues(new Uint8Array(32)), iv=crypto.getRandomValues(new Uint8Array(12));
+  var pp=lkPart(st), body=lkEnc.encode(JSON.stringify({name:st.name,n:x.n,t:overall(st,x.sum,x.used),sc:scFor(st.id),h:lkHist(st.id,x),bo:st.bo||0,pd:pp.d,pb:pp.b}));
+  return crypto.subtle.importKey('raw',dk,'AES-GCM',false,['encrypt']).then(function(k){
+    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,body);
+  }).then(function(ct){
+    var all=new Uint8Array(12+ct.byteLength); all.set(iv,0); all.set(new Uint8Array(ct),12);
+    var key=new Uint8Array(48); key.set(sid,0); key.set(dk,16);
+    return {sid:hexOf(sid),blob:b64Of(all),key:key};
+  });
+}
+function lkWrap(st,code,salt,key){
+  return crypto.subtle.importKey('raw',lkEnc.encode(lkId(st)+'|'+code),'PBKDF2',false,['deriveBits']).then(function(k){
+    return crypto.subtle.deriveBits({name:'PBKDF2',salt:lkEnc.encode(salt),iterations:LK_IT,hash:'SHA-256'},k,384);
+  }).then(function(bits){
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.importKey('raw',bits.slice(16),'AES-GCM',false,['encrypt']).then(function(k2){
+      return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k2,key);
+    }).then(function(ct){
+      var all=new Uint8Array(12+ct.byteLength); all.set(iv,0); all.set(new Uint8Array(ct),12);
+      return [hexOf(bits.slice(0,16)),b64Of(all)];
+    });
+  });
+}
+function lkFail(e){if(e&&e.message==='noconfig'){toast('Still loading your saved settings. Try again in a moment.');return;} toast(e&&e.message==='nodb'?'Saving is not available in this view':(e&&e.message==='nocrypto'?'This browser cannot do the encryption needed':'Could not prepare the file'));}
+function exportStudents(){
+  var list=students(); if(!list.length){toast('No students yet');return;}
+  if(busy)return; busy=true; toast('Preparing '+list.length+' records…');
+  var salt, t=totals(), at=Date.now(); lkBD=blockDays();
+  lkReady().then(lkSalt).then(function(sl){
+    salt=sl; return lkCodes(list);
+  }).then(function(codes){
+    if(typeof JSZip==='undefined'){toast('The zip tool did not load. Check your connection and reload.');return null;}
+    var NS=list.length>60?Math.min(16,Math.ceil(list.length/40)):1, shards=[], k0, pos=0, CH=6;
+    for(k0=0;k0<NS;k0++)shards.push({r:{},b:{}});
+    function step(){
+      if(pos>=list.length)return Promise.resolve();
+      var part=list.slice(pos,pos+CH), base=pos;
+      return Promise.all(part.map(function(st,j){
+        return Promise.all([lkBody(st,t[st.id]),lkShard(st,NS)]).then(function(a){
+          var bd=a[0], sh=shards[a[1]]; sh.b[bd.sid]=bd.blob;
+          return Promise.all(lkNames(st).map(function(nm){return lkWrap(st,codes[base+j]+'|'+nm,salt,bd.key);})).then(function(ws){ws.forEach(function(e){sh.r[e[0]]=e[1];});});
+        });
+      })).then(function(){
+        pos+=part.length;
+        toast('Preparing records: '+Math.min(100,Math.round(pos*100/list.length))+'%');
+        return new Promise(function(res){setTimeout(res,0);});
+      }).then(step);
+    }
+    return step().then(function(){return {ns:NS,shards:shards};});
+  }).then(function(o){
+    if(!o)return;
+    var zip=new JSZip();
+    zip.file('student-data.json',JSON.stringify({v:2,n:o.ns,it:LK_IT,salt:salt,at:at}));
+    o.shards.forEach(function(s,i){zip.file('data-'+i+'.json',JSON.stringify(s));});
+    return zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(function(blob){
+      toast('Ready. Confirm the download of student-data.zip.');
+      save('student-data.zip',blob);
+    });
+  }).catch(lkFail).then(function(){busy=false;});
+}
+function exportCodes(){
+  var list=students(); if(!list.length){toast('No students yet');return;}
+  lkReady().then(function(){return lkCodes(list);}).then(function(codes){
+    var rows=[['Student ID to enter','Name','Block','Code']];
+    list.forEach(function(st,i){rows.push([st.sch||st.id,st.name,st.blk,codes[i].slice(0,3)+'-'+codes[i].slice(3)]);});
+    save('student-codes.csv',rows.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n'));
+  }).catch(lkFail);
+}
+function lookupHtml(){return '<!DOCTYPE html>\n<html lang="en">\n'+$('#lookup-tpl').innerHTML+'\n</html>\n';}
+
+/* ---------- QR ---------- */
+function qrSvg(text){
+  if(typeof qrcode!=='function')return '<p class="mute">QR library did not load.</p>';
+  try{
+    var qr=qrcode(0,'M'); qr.addData(text); qr.make();
+    var n=qr.getModuleCount(), m=4, d='';
+    for(var r=0;r<n;r++){for(var c=0;c<n;c++){ if(qr.isDark(r,c)) d+='M'+(c+m)+' '+(r+m)+'h1v1h-1z'; }}
+    var s=n+m*2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+s+' '+s+'" shape-rendering="crispEdges"><rect width="'+s+'" height="'+s+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+  }catch(e){return '<p class="mute">Link too long for a QR code.</p>';}
+}
+function urlFor(st){
+  if(config.mode==='text')return (st.sch||st.id)+' - '+st.name;
+  if(config.mode==='form'){
+    var tpl=(draft.form!==null?draft.form:config.form)||'';
+    if(tpl.indexOf('{NAME}')<0)return null;
+    return tpl.split('{NAME}').join(encodeURIComponent(st.name)).split('{ID}').join(encodeURIComponent(st.id));
+  }
+  var base=((draft.link!==null?draft.link:config.link)||'').trim().split('#')[0];
+  if(!/^https:\/\//.test(base))return null;
+  return base+'#'+st.id;
+}
+function cardsHtml(codes){
+  var items=view().map(function(s,i){
+    var u=urlFor(s); if(!u)return '';
+    return '<div class="c"><div class="nm">'+esc(s.name)+'</div>'+qrSvg(u)+'<div class="id">ID: '+esc(s.sch||s.id)+'</div>'+(codes&&codes[i]?'<div class="cd">Code: '+codes[i].slice(0,3)+'-'+codes[i].slice(3)+'</div>':'')+'</div>';
+  }).join('');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stamp cards</title><style>@page{margin:10mm}body{font-family:system-ui,sans-serif;margin:0}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding:8mm}.c{border:1px dashed #888;border-radius:3mm;padding:4mm;text-align:center;break-inside:avoid}.c svg{width:100%;height:auto;max-width:42mm}.nm{font-weight:700;font-size:14px;margin-bottom:2mm}.id{font-size:11px;color:#444;margin-top:2mm}.cd{font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:1px;margin-top:1mm}.h{padding:6mm 8mm 0;font-size:12px;color:#666}@media print{.h{display:none}}</style></head><body><div class="h">Print this page (Ctrl/Cmd+P), then cut along the dashed lines.</div><div class="g">'+items+'</div></body></html>';
+}
+function csv(){
+  var t=totals(), rows=[['No','School ID','Block','Name','Stamps','Points','Bonus','Points used','Overall','Class participation (days)','Class days in block','Participation dates']], bd=blockDays();
+  view().forEach(function(s){var pd=partOf(s); rows.push([s.id,s.sch,s.blk,s.name,t[s.id].n,t[s.id].sum,bonusOf(s),t[s.id].used,overall(s,t[s.id].sum,t[s.id].used),pd.length,(bd[s.blk||'']||[]).length,pd.map(dayStr).join('; ')]);});
+  return rows.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');
+}
+function save(filename,data){
+  if(!dl){toast('Downloads are not available here');return;}
+  dl.save({filename:filename,data:data}).then(function(){toast('Saved');}).catch(function(e){
+    if(e&&e.code==='declined')return;
+    toast('Could not save ('+((e&&e.code)||'error')+')');
+  });
+}
+
+/* ---------- views ---------- */
+function listHtml(){
+  var t=totals(), term=q.trim().toLowerCase();
+  var rows=view().filter(function(s){return !term||s.name.toLowerCase().indexOf(term)>=0;});
+  if(!rows.length)return '<div class="empty">'+(students().length?'No match.':'No students yet. Add your class list in the Roster tab.')+'</div>';
+  return rows.map(function(s){
+    return '<div class="row aw"><div class="nm">'+esc(s.name)+'<div class="mute sub">'+t[s.id].n+' stamp'+(t[s.id].n===1?'':'s')+' · '+t[s.id].sum+' pts · overall <b>'+overall(s,t[s.id].sum,t[s.id].used)+'</b>'+(t[s.id].used?' · used '+t[s.id].used:'')+'</div></div><input class="tin'+(s.bo!=null?' ov':'')+'" type="number" step="any" placeholder="Bonus" data-bo="'+esc(s.id)+'" value="'+(s.bo!=null?s.bo:'')+'" aria-label="Bonus"><div class="pts">'+
+      [1,3,5].map(function(v){return '<button class="p v'+v+'" data-aw="'+esc(s.id)+'" data-v="'+v+'">'+v+'</button>';}).join('')+'</div></div>';
+  }).join('');
+}
+function viewAward(){
+  return blockBar()+'<div class="card"><input type="text" id="q" placeholder="Search a name" value="'+esc(q)+'" autocomplete="off"></div>'+
+    '<div class="card" id="list">'+listHtml()+'</div>'+
+    '<p class="mute">Tap 1, 3 or 5 to give a small, medium or large stamp. The box on each row is for a bonus you add yourself. Stamps and points come only from the stamps given, and overall is points plus bonus. Clear the box to remove the bonus.</p>';
+}
+function koboRow(label,id,kind,x,off){
+  return '<div><span'+(off?' style="text-decoration:line-through;opacity:.6"':'')+'>'+label+'</span><span style="display:flex;gap:8px;align-items:center"><span class="mute" style="font-size:12px">Kobo</span>'+hideBtn(kind,id,x.k,off)+'</span></div>';
+}
+function koboUses(id){
+  var hid=((imp.hdoc||{}).u||{})[id]||[];
+  return keyed((imp.usesRaw&&imp.usesRaw[id])||[]).reverse().map(function(x){
+    var p=x.e.split(':'), d=Number(p[0])||0, v=Number(p[1])||0;
+    return koboRow('Used -'+v+' \u00b7 '+(d?esc(dayStr(d)):'no date'),id,'u',x,hid.indexOf(x.k)>=0);
+  }).join('');
+}
+function koboHist(id,x){
+  var raw=(imp.stampsRaw&&imp.stampsRaw[id])||[], hid=((imp.hdoc||{}).s||{})[id]||[];
+  if(!raw.length&&!x.kn)return koboUses(id);
+  var kn=x.kn||0, ks=x.ks||0;
+  var h='<div><span>Kobo import: '+kn+' stamp'+(kn===1?'':'s')+', '+ks+' points'+(hid.length?' (after removals)':'')+'</span></div>';
+  if(!raw.length)return h+koboUses(id)+'<div><span class="mute">Dates appear after the next import.</span></div>';
+  return h+koboUses(id)+keyed(raw).reverse().map(function(y){
+    var p=y.e.split(':'), d=Number(p[0])||0, v=Number(p[1])||0;
+    return koboRow('+'+v+' \u00b7 '+(d?esc(dayStr(d)):'no date'),id,'s',y,hid.indexOf(y.k)>=0);
+  }).join('');
+}
+function stampHist(x,id){
+  var av=overall(roster[id]||{},x.sum,x.used);
+  return '<div class="mute">Use points (deducts from earned)</div><div style="gap:8px;padding:6px 0;justify-content:flex-start"><input type="number" min="0" step="any" id="useamt" placeholder="Points" value="'+esc(usedraft)+'" style="width:110px"><button class="btn" data-use="'+esc(id)+'">Use points</button><span class="mute">Available: '+av+'</span></div>'+
+    '<div class="mute" style="margin-top:6px">Stamp history</div>'+
+    koboHist(id,x)+(x.list.length?x.list.map(function(a){
+      var k='del'+a.id;
+      return '<div><span>'+(a.adj?'Used ':'')+(a.pts>0?'+':'')+a.pts+' · '+esc(fmt(a.ts))+'</span><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-del="'+esc(a.id)+'">'+(armed===k?'Sure?':'Remove')+'</button></div>';
+    }).join(''):(x.kn||x.ku?'':'<div><span class="mute">'+(imp.at?'No stamps for this student in the import or given in this app.':'No stamps given in this app, and no KoboToolbox file imported yet.')+'</span></div>'));
+}
+function detailPanel(s,x,sm){
+  var got=partOf(s), all=(blockDays()[s.blk||'']||[]).slice(), h='';
+  got.forEach(function(d){if(all.indexOf(d)<0)all.push(d);});
+  all.sort(function(a,b){return b-a;});
+  if(sm)h+='<div style="padding:2px 0 8px"><b>'+x.n+' stamp'+(x.n===1?'':'s')+' · '+x.sum+' pts'+(s.bo!=null?' · bonus '+s.bo:'')+(x.used?' · used '+x.used:'')+'</b></div>';
+  h+='<div class="mute">Participation dates</div>';
+  if(!all.length){h+='<div class="mute">'+(imp.at?'No participation scans for this student in the last import.':'No KoboToolbox file imported yet. Open the Import tab to load your export.')+'</div>';}
+  else{
+    var groups=[];
+    all.forEach(function(n){var mk=Math.floor(n/100), g=groups[groups.length-1]; if(!g||g.mk!==mk){g={mk:mk,days:[]};groups.push(g);} g.days.push(n);});
+    groups.forEach(function(g){
+      h+='<div class="mute" style="margin-top:6px">'+MON[(g.mk%100)-1]+' '+Math.floor(g.mk/100)+'</div><div>'+g.days.map(function(n){
+        var isGot=got.indexOf(n)>=0, isHid=(((imp.hdoc||{}).m||{})[s.id]||[]).indexOf(n)>=0, k='hm'+s.id+n;
+        if(isGot)return '<span class="chip" style="cursor:pointer" data-hide="m|'+esc(s.id)+'|'+n+'|1">'+esc(dayStr(n))+(armed===k?' \u00b7 tap again to remove':' \u00d7')+'</span>';
+        if(isHid)return '<span class="chip miss" style="cursor:pointer" data-hide="m|'+esc(s.id)+'|'+n+'|0">'+esc(dayStr(n))+' \u00b7 removed \u00b7 tap to restore</span>';
+        return '<span class="chip miss">'+esc(dayStr(n))+' \u00b7 missed</span>';
+      }).join('')+'</div>';
+    });
+  }
+  return h;
+}
+function totalsTableHtml(){
+  var t=totals(), bd=blockDays(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, sm=tmode==='summary', cols=sm?3:5;
+  var sts=view().filter(function(s){return !term||s.name.toLowerCase().indexOf(term)>=0||(s.sch||'').toLowerCase().indexOf(term)>=0;});
+  if(!sts.length)return '<div class="empty">'+(students().length?'No match.':'No students yet.')+'</div>';
+  var body=sts.map(function(s){
+    var x=t[s.id], open=expanded===s.id, pdn=partOf(s).length, dn=(bd[s.blk||'']||[]).length;
+    var nm='<td>'+esc(s.name)+(s.sch?'<div class="mute" style="font-size:12px">'+esc(s.sch)+'</div>':'')+'</td>';
+    var pct=dn?Math.round(100*pdn/dn):null, low=pct!==null&&pct<50;
+    var pc='<td'+(low?' style="color:var(--bad)"':'')+'><b>'+pdn+'</b>'+(dn?'<span class="mute">/'+dn+'</span><div class="mute sub"'+(low?' style="color:var(--bad)"':'')+'>'+pct+'%</div>':'')+'</td>';
+    var mid=sm?'<td><b>'+overall(s,x.sum,x.used)+'</b>'+(x.used?'<div class="mute sub">'+x.used+' used</div>':'')+'</td>':'<td>'+x.n+'</td><td>'+x.sum+'</td><td>'+(s.bo!=null?s.bo:'–')+'</td>';
+    var h='<tr class="clk" data-ex="'+esc(s.id)+'">'+nm+mid+pc+'</tr>';
+    if(open){h+='<tr><td colspan="'+cols+'" style="border-top:0"><div class="panel">'+detailPanel(s,x,sm)+'</div><div class="hist">'+stampHist(x,s.id)+'</div></td></tr>';}
+    return h;
+  }).join('');
+  var cap=capOn?' (max '+Number(config.cap)+')':'';
+  var head=sm?'<th>Name</th><th>Earned'+cap+'</th><th>Participation</th>':'<th>Name</th><th>Stamps</th><th>Points</th><th>Bonus</th><th>Participation</th>';
+  var nodata=!imp.at&&!awards.length?'<div class="note">Nothing to show yet: no stamps have been given in this app and no KoboToolbox file has been imported. Go to <b>Import</b> and load your newest XLS export to fill in stamps and participation dates.</div>':'';
+  return nodata+'<table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>'+(sm?'<p class="mute">Tap a name to see stamps and every date scanned.</p>':'');
+}
+function bindTotalsRows(root){
+  Array.prototype.forEach.call(root.querySelectorAll('[data-use]'),function(b){b.onclick=function(){usePoints(b.getAttribute('data-use'));};});
+  var ua=root.querySelector('#useamt'); if(ua){ua.oninput=function(){usedraft=ua.value;}; ua.onkeydown=function(e){if(e.key==='Enter'){usedraft=ua.value;if(expanded)usePoints(expanded);}};}
+  Array.prototype.forEach.call(root.querySelectorAll('[data-ex]'),function(r){r.onclick=function(){var id=r.getAttribute('data-ex');expanded=expanded===id?null:id;armed=null;render();};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-hide]'),function(b){b.onclick=function(ev){
+    ev.stopPropagation(); var p=b.getAttribute('data-hide').split('|'), kind=p[0], id=p[1], key=(kind==='m'?Number(p[2]):p[2]), on=p[3]==='1';
+    if(!on){setHide(kind,id,key,false);return;}
+    confirmThen('h'+kind+id+key,function(){setHide(kind,id,key,true);});
+  };});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-del]'),function(b){b.onclick=function(){var id=b.getAttribute('data-del');confirmThen('del'+id,function(){ if(db)db.doc('awards/'+id).delete().catch(function(){toast('Could not remove');}); });};});
+}
+function viewTotals(){
+  return blockBar()+'<div class="card"><div class="flex" style="margin-bottom:10px"><button class="btn'+(tmode==='summary'?'':' ghost')+'" data-tm="summary">Summary</button><button class="btn'+(tmode==='detailed'?'':' ghost')+'" data-tm="detailed">Detailed</button></div><input type="text" id="tq" placeholder="Search a name or school ID" value="'+esc(tq)+'" autocomplete="off" style="margin-bottom:10px"><div id="ttab">'+totalsTableHtml()+'</div></div>'+
+    '<div class="card"><label for="cap">Maximum overall score per student (0 = no limit)</label><div class="flex"><input type="number" min="0" id="cap" style="max-width:120px" value="'+(Number(config.cap)||0)+'"><button class="btn" id="savecap">Save</button></div>'+
+    '<div class="flex" style="margin-top:14px"><button class="btn" id="dlcsv">Download CSV</button><button class="btn ghost" id="cpcsv">Copy CSV</button></div>'+
+    (draft.csv?'<label>Select all and copy:</label><textarea readonly id="csvbox">'+esc(draft.csv)+'</textarea>':'')+
+    '</div>'+
+    '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own stamps and total. After each Kobo import, tap <b>Export for students</b> and unzip the new <b>student-data.zip</b> and upload all of its files again.</p>'+
+    (sc.at?'<div class="mute">Show class record to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-sv="'+o[0]+'" style="width:auto"'+((config.sv||{})[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>':'<p class="mute">To show quizzes, projects and grades, import your class record in the Import tab first.</p>')+
+    '<div class="flex"><button class="btn" id="lkexp">Export for students</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
+    '<p class="mute">Unzip <b>student-data.zip</b>, then upload <b>index.html</b> and every file from the zip (student-data.json, data-0.json, data-1.json and so on) together to ONE GitHub Pages repository or Netlify Drop. One repository is enough, because each phone only downloads one small file. Give each student their own code from the codes file, and never upload that file.</p></div>';
+}
+
+/*PURE-START*/
+function normH(h){return String(h==null?'':h).trim().toLowerCase();}
+function normK(h){
+  var s=String(h==null?'':h);
+  try{s=s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
+  return s.toLowerCase().replace(/\$\{[^}]*\}/g,' ').replace(/[\u2018\u2019\u201b`]/g,"'").replace(/['"]/g,'').replace(/[^a-z0-9\/]+/g,' ').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
+}
+function leafK(h){var s=normK(h), i=s.lastIndexOf('/'); return i>=0?s.slice(i+1):s;}
+function isYes(v){return v===1||v===true||/^(1|1\.0+|true|yes|y)$/i.test(String(v==null?'':v).trim());}
+function findCol(hs,names){
+  if(typeof names==='string')names=[names];
+  var j,i;
+  for(j=0;j<names.length;j++){
+    var suffix=names[j];
+    for(i=0;i<hs.length;i++){var h=normH(hs[i]).replace(/[\u2018\u2019]/g,"'"); if(h===suffix||h.slice(-(suffix.length+1))==='/'+suffix)return i;}
+  }
+  /* tolerant pass: ignore case, accents, punctuation, spaces vs underscores, a leading ${variable} */
+  for(j=0;j<names.length;j++){
+    var nk=normK(names[j]); if(!nk)continue;
+    for(i=0;i<hs.length;i++){var hk=normK(hs[i]); if(hk===nk||hk.slice(-(nk.length+1))==='/'+nk)return i;}
+  }
+  return -1;
+}
+/* finds the columns of the one-loop form: a student column plus a "what are you recording" question
+   (and its tick-box columns), a stamp size column and a points-to-use column; null if this sheet is not that form */
+function v12cols(hs){
+  var bases=[], i, j;
+  for(i=0;i<hs.length;i++){var lk=leafK(hs[i]); if(lk.indexOf('recording')>=0||lk==='e what')bases.push({i:i,k:normK(hs[i])});}
+  if(!bases.length)return null;
+  var ec=findCol(hs,['e_student',"scan a student's qr card"]);
+  if(ec<0){for(i=0;i<hs.length;i++){var h=leafK(hs[i]); if(!/recording|particip|stamp|point|size|index|parent|submission|uuid|time|version|status|valid|start|end|date|weekday/.test(h)&&/student|qr|card|scan/.test(h)){ec=i;break;}}}
+  if(ec<0)return null;
+  var wcs=[];
+  bases.forEach(function(b){
+    wcs.push({i:b.i,leaf:leafK(hs[b.i]),base:true});
+    for(j=0;j<hs.length;j++){if(j!==b.i&&normK(hs[j]).indexOf(b.k+'/')===0)wcs.push({i:j,leaf:leafK(hs[j]),base:false});}
+  });
+  var stc=findCol(hs,['e_stamp','stamp size']);
+  if(stc<0){for(i=0;i<hs.length;i++){var fk=normK(hs[i]); if(fk.indexOf('recording')<0&&/stamp/.test(leafK(hs[i]))&&/size|point|value/.test(leafK(hs[i]))){stc=i;break;}}}
+  var uc=findCol(hs,['e_used','points to use']);
+  if(uc<0){for(i=0;i<hs.length;i++){var gk=normK(hs[i]); if(gk.indexOf('recording')<0&&(/(point|pts).*(use|used|deduct|redeem)/.test(leafK(hs[i]))||/(use|used|deduct|redeem).*(point|pts)/.test(leafK(hs[i])))){uc=i;break;}}}
+  return {ec:ec,wcs:wcs,stc:stc,uc:uc};
+}
+function findDateCol(hs){
+  var d=findCol(hs,['session_date','class date']); if(d>=0)return d;
+  for(var i=0;i<hs.length;i++){var k=leafK(hs[i]); if(/date/.test(k)&&/class|session|meeting/.test(k)&&!/text|time|submi/.test(k))return i;}
+  return -1;
+}
+function dateText(v){
+  if(typeof v==='number'&&v>20000){try{return new Date(Math.round((v-25569)*86400000)).toISOString().slice(0,10);}catch(e){return '';}}
+  return String(v==null?'':v).slice(0,10);
+}
+function matchStudent(text,ros){
+  var s=String(text==null?'':text).trim(); if(!s)return null;
+  var m=/^s(\d{2,})(?![0-9A-Za-z])/i.exec(s);
+  if(m){var id='s'+m[1]; if(ros[id])return id;}
+  var m2=/\d{2}-\d{4,7}/.exec(s), keys=Object.keys(ros), i;
+  if(m2){for(i=0;i<keys.length;i++){if(ros[keys[i]].sch===m2[0])return keys[i];}}
+  var norm=function(x){return String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();};
+  var low=norm(s), hits=[];
+  for(i=0;i<keys.length;i++){
+    var nm=norm(ros[keys[i]].name); if(!nm)continue;
+    if(low===nm){hits.push(keys[i]);continue;}
+    /* "ID - Name" style: the name must follow a dash, pipe or colon, not just any text */
+    if(low.length>nm.length&&low.slice(-nm.length)===nm&&/[-|:]\s*$/.test(low.slice(0,-nm.length)))hits.push(keys[i]);
+  }
+  return hits.length===1?hits[0]:null;
+}
+function parseSheets(sheets,ros){
+  var parents={}, tot={}, cnt=0, un=[], seen={}, stamps={};
+  sheets.forEach(function(sh){
+    var a=sh.aoa; if(!a||!a.length)return;
+    var hs=a[0], ix=findCol(hs,'_index'), dc=findDateCol(hs);
+    if(ix>=0&&dc>=0){for(var r=1;r<a.length;r++){parents[(sh.f||0)+'#'+String(a[r][ix])]=dateText(a[r][dc]);}}
+  });
+  sheets.forEach(function(sh){
+    var a=sh.aoa; if(!a||!a.length)return;
+    var hs=a[0]; if(v12cols(hs))return;
+    var sc=findCol(hs,['student',"scan the student's qr card"]), pc=findCol(hs,['points','stamp size']), pi=findCol(hs,'_parent_index');
+    if(sc<0||pc<0)return;
+    for(var r=1;r<a.length;r++){
+      var raw=a[r][sc], p=parseFloat(a[r][pc]);
+      if(raw===''||raw==null||!(p>0))continue;
+      var id=matchStudent(raw,ros);
+      if(!id){var tx=String(raw).trim(); if(!seen[tx]){seen[tx]=1;un.push(tx);} continue;}
+      var d=pi>=0?(parents[(sh.f||0)+'#'+String(a[r][pi])]||''):'';
+      var q2=tot[id]||(tot[id]=[0,0]); q2[0]++; q2[1]+=p; cnt++;
+      var n8s=/^\d{4}-\d{2}-\d{2}$/.test(d)?Number(d.replace(/-/g,'')):0;
+      (stamps[id]||(stamps[id]=[])).push(n8s+':'+p);
+    }
+  });
+  var part={}, pcnt=0;
+  sheets.forEach(function(sh){
+    var a=sh.aoa; if(!a||!a.length)return;
+    var hs=a[0]; if(v12cols(hs))return;
+    var sc=findCol(hs,['p_student',"scan student's qr card (class participation)"]), pi=findCol(hs,'_parent_index');
+    if(sc<0)return;
+    for(var r=1;r<a.length;r++){
+      var raw=a[r][sc]; if(raw===''||raw==null)continue;
+      var id=matchStudent(raw,ros);
+      if(!id){var tx=String(raw).trim(); if(!seen[tx]){seen[tx]=1;un.push(tx);} continue;}
+      var dt=pi>=0?(parents[(sh.f||0)+'#'+String(a[r][pi])]||''):'';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dt))continue;
+      var n8=Number(dt.replace(/-/g,'')), arr=part[id]||(part[id]=[]);
+      if(arr.indexOf(n8)<0)arr.push(n8); pcnt++;
+    }
+  });
+  var used={}, uses={}, ucnt=0;
+  sheets.forEach(function(sh){
+    var a=sh.aoa; if(!a||!a.length)return;
+    var hs=a[0]; if(v12cols(hs))return;
+    var sc=findCol(hs,['u_student',"scan the student's qr card (use points)"]), pc=findCol(hs,['points_used','points to use']), pi=findCol(hs,'_parent_index');
+    if(sc<0||pc<0)return;
+    for(var r=1;r<a.length;r++){
+      var raw=a[r][sc], p=parseFloat(a[r][pc]);
+      if(raw===''||raw==null||!(p>0))continue;
+      var id=matchStudent(raw,ros);
+      if(!id){var tx=String(raw).trim(); if(!seen[tx]){seen[tx]=1;un.push(tx);} continue;}
+      var d=pi>=0?(parents[(sh.f||0)+'#'+String(a[r][pi])]||''):'';
+      used[id]=Math.round(((used[id]||0)+p)*100)/100; ucnt++;
+      var n8u=/^\d{4}-\d{2}-\d{2}$/.test(d)?Number(d.replace(/-/g,'')):0;
+      (uses[id]||(uses[id]=[])).push(n8u+':'+p);
+    }
+  });
+  /* v12 form: one loop, each entry = a student plus what was recorded for them */
+  sheets.forEach(function(sh){
+    var a=sh.aoa; if(!a||!a.length)return;
+    var hs=a[0], cc=v12cols(hs); if(!cc)return;
+    var ec=cc.ec, stc=cc.stc, uc=cc.uc, pi=findCol(hs,'_parent_index');
+    for(var r=1;r<a.length;r++){
+      var raw=a[r][ec]; if(raw===''||raw==null)continue;
+      var what='';
+      cc.wcs.forEach(function(w){var wv=a[r][w.i]; if(w.base){what+=' '+String(wv==null?'':wv).toLowerCase();}else if(isYes(wv)){what+=' '+w.leaf;}});
+      var sp=stc>=0?parseFloat(a[r][stc]):NaN, up=uc>=0?parseFloat(a[r][uc]):NaN;
+      var isP=/particip|\bpresent\b/.test(what);
+      if(!isP&&!(sp>0)&&!(up>0))continue;
+      var id=matchStudent(raw,ros);
+      if(!id){var tx=String(raw).trim(); if(!seen[tx]){seen[tx]=1;un.push(tx);} continue;}
+      var d=pi>=0?(parents[(sh.f||0)+'#'+String(a[r][pi])]||''):'', ok=/^\d{4}-\d{2}-\d{2}$/.test(d), n8=ok?Number(d.replace(/-/g,'')):0;
+      if(isP&&ok){var arr=part[id]||(part[id]=[]); if(arr.indexOf(n8)<0)arr.push(n8); pcnt++;}
+      if(sp>0){var q3=tot[id]||(tot[id]=[0,0]); q3[0]++; q3[1]+=sp; cnt++; (stamps[id]||(stamps[id]=[])).push(n8+':'+sp);}
+      if(up>0){used[id]=Math.round(((used[id]||0)+up)*100)/100; ucnt++; (uses[id]||(uses[id]=[])).push(n8+':'+up);}
+    }
+  });
+  Object.keys(stamps).forEach(function(k){stamps[k].sort(function(x,y){return parseInt(x,10)-parseInt(y,10);});});
+  Object.keys(uses).forEach(function(k){uses[k].sort(function(x,y){return parseInt(x,10)-parseInt(y,10);});});
+  Object.keys(part).forEach(function(k){part[k].sort(function(x,y){return x-y;});});
+  Object.keys(stamps).forEach(function(k){stamps[k].sort(function(x,y){return parseInt(x,10)-parseInt(y,10);});});
+  return {tot:tot,cnt:cnt,un:un,part:part,pcnt:pcnt,stamps:stamps,used:used,uses:uses,ucnt:ucnt};
+}
+function titleCase(t){return String(t).toLowerCase().replace(/(^|[\s\-,.])([a-z\u00f1])/g,function(m,a,b){return a+b.toUpperCase();});}
+function blockFromName(fn){
+  var m=/([A-Za-z]{2,6})[-_ ]*block[-_ ]*(\d+)/i.exec(fn);
+  return m?m[1].toUpperCase()+' Block '+m[2]:String(fn).replace(/\.[^.]+$/,'');
+}
+function parseGrade(aoa){
+  var out=[], seen={};
+  (aoa||[]).forEach(function(row){
+    var c=-1,i;
+    for(i=0;i<row.length;i++){ if(/^\d{2}-\d{4,7}$/.test(String(row[i]).trim())){c=i;break;} }
+    if(c<0)return;
+    var rest=[];
+    for(var j=c+1;j<row.length;j++){var v=String(row[j]).trim(); if(v&&v!==',')rest.push(v);}
+    if(!rest.length)return;
+    var sch=String(row[c]).trim(); if(seen[sch])return; seen[sch]=1;
+    out.push({sch:sch,name:titleCase(rest[0]+(rest[1]?', '+rest[1]:''))});
+  });
+  return out;
+}
+/*PURE-END*/
+
+function readFile(f){
+  return new Promise(function(res,rej){
+    var fr=new FileReader(); fr.onload=function(){res(fr.result);}; fr.onerror=function(){rej(new Error('read'));};
+    fr.readAsArrayBuffer(f);
+  });
+}
+function impMsg(text,bad){
+  var el=$('#impmsg'); if(!el)return;
+  el.style.display='block'; el.style.borderLeftColor=bad?'var(--bad)':'var(--acc)'; el.textContent=text;
+}
+function importFiles(files){
+  if(!files||!files.length)return;
+  if(!db){impMsg('Saving is not available in this view.',true);return;}
+  if(typeof XLSX==='undefined'){impMsg('The spreadsheet reader did not load. Check your connection and reload.',true);return;}
+  impMsg('Reading…',false);
+  var sheets=[];
+  var chain=Promise.resolve();
+  Array.prototype.forEach.call(files,function(f,fi){
+    chain=chain.then(function(){return readFile(f);}).then(function(buf){
+      var wb=XLSX.read(buf,{type:'array'});
+      wb.SheetNames.forEach(function(n){
+        sheets.push({f:fi,name:n,aoa:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''})});
+      });
+    });
+  });
+  chain.then(function(){
+    var out=parseSheets(sheets,roster);
+    if(!out.cnt&&!out.pcnt&&!out.ucnt&&!out.un.length){impMsg('No stamps, participation or point uses found. Make sure the file is the KoboToolbox export that includes the stamps and participation sheets.',true);return;}
+    var doc={tot:out.tot,cnt:out.cnt,pcnt:out.pcnt,ucnt:out.ucnt,used:out.used,at:Date.now(),un:out.un.slice(0,50)};
+    if(JSON.stringify(doc).length>230000){impMsg('This export is too large to store.',true);return;}
+    var idm={}; Object.keys(out.part).concat(Object.keys(out.stamps),Object.keys(out.uses)).forEach(function(k){idm[k]=1;});
+    var ids=Object.keys(idm), chunks=[], i;
+    for(i=0;i<ids.length;i+=25){
+      var mm={m:{},s:{},u:{}};
+      ids.slice(i,i+25).forEach(function(k){ if(out.part[k])mm.m[k]=out.part[k]; if(out.stamps[k])mm.s[k]=out.stamps[k]; if(out.uses[k])mm.u[k]=out.uses[k]; });
+      if(JSON.stringify(mm).length>230000){impMsg('This export is too large to store.',true);return;}
+      chunks.push(mm);
+    }
+    var old=imp.pdocs||[], wr=db.doc('imports/kobo').set(doc);
+    chunks.forEach(function(mm,k){wr=wr.then(function(){return db.doc('imports/p'+k).set(mm);});});
+    wr=wr.then(function(){
+      var p2=Promise.resolve();
+      old.forEach(function(id){ if(parseInt(id.slice(1),10)>=chunks.length)p2=p2.then(function(){return db.doc('imports/'+id).delete();}); });
+      return p2;
+    });
+    return wr.then(function(){
+      impMsg('Imported '+out.cnt+' stamps, '+out.pcnt+' participation scans and '+out.ucnt+' point use'+(out.ucnt===1?'':'s')+(out.un.length?'; '+out.un.length+' could not be matched to a student.':'.'),false);
+    });
+  }).catch(function(e){impMsg('Could not import ('+((e&&(e.code||e.message))||'error')+').',true);});
+}
+function viewImport(){
+  var unl=imp.un||[];
+  return '<div class="card"><h2>Import from KoboToolbox</h2>'+
+    '<p class="mute">In KoboToolbox, open your project, go to Data → Downloads, choose XLS, and export. Then pick the downloaded file here. Each import replaces the previous one, so always use the newest full export. If your submissions are in more than one Kobo project, pick all their exports together.</p>'+
+    '<input type="file" id="impf" accept=".xlsx,.xls,.csv" multiple>'+
+    '<div id="impmsg" class="note" style="display:none"></div></div>'+
+    '<div class="card"><h2>Current import</h2>'+
+    (imp.at?'<p>'+imp.cnt+' stamps, '+(imp.pcnt||0)+' participation scans and '+(imp.ucnt||0)+' point uses, imported '+esc(fmt(imp.at))+'.'+(unl.length?' <b>'+unl.length+' scan'+(unl.length>1?'s':'')+' not matched:</b> '+esc(unl.slice(0,8).join('; '))+(unl.length>8?'…':''):' All matched.')+'</p>'+
+      ((imp.hc||imp.hstale)?'<p class="mute">'+imp.hc+' imported item'+(imp.hc===1?'':'s')+' removed by you (stamps, point uses or dates)'+(imp.hstale?'; '+imp.hstale+' removal'+(imp.hstale===1?'':'s')+' no longer match this import':'')+'. <button class="btn '+(armed==='hideclr'?'danger':'ghost')+'" style="padding:4px 10px" id="hideclr">'+(armed==='hideclr'?'Sure?':'Restore all')+'</button></p>':'')+
+      '<button class="btn '+(armed==='impclr'?'danger':'ghost')+'" id="impclr">'+(armed==='impclr'?'Sure?':'Clear import')+'</button>'
+      :'<div class="empty">Nothing imported yet.</div>')+'</div>'+
+    '<div class="card"><h2>Import class record</h2>'+
+    '<p class="mute">Pick your TMC class record workbook (the one with the Prelim, Midterm, Semi-final and Final columns). Students are matched to your Roster by name, because the workbook has no student IDs. Each import replaces the previous one.</p>'+
+    '<input type="file" id="scf" accept=".xlsx,.xls">'+
+    '<div id="scmsg" class="note" style="display:none"></div>'+
+    (sc.at?'<p>Scores for '+sc.n+' students, imported '+esc(fmt(sc.at))+'.'+(sc.un.length?' <b>'+sc.un.length+' not matched:</b> '+esc(sc.un.slice(0,8).join('; '))+(sc.un.length>8?'\u2026':''):' All matched.')+'</p>'+
+      (sc.fz.length?'<p class="mute">Matched by similar spelling, please check: '+esc(sc.fz.slice(0,6).join('; '))+(sc.fz.length>6?'\u2026':'')+'</p>':'')+
+      '<button class="btn '+(armed==='scclr'?'danger':'ghost')+'" id="scclr">'+(armed==='scclr'?'Sure?':'Clear class record')+'</button>'
+      :'<div class="empty">No class record imported yet.</div>')+'</div>'+
+    '<p class="mute">Imported stamps are added to the stamps you gave in this app, and both show in Totals. If an imported stamp, point use or date is wrong, open the student in Totals and tap Remove (or the \u00d7 on a date). Removals are remembered when you import again.</p>';
+}
+function pvMsg(t){var el=$('#pvmsg'); if(!el)return; el.style.display='block'; el.textContent=t;}
+function loadGrades(files){
+  if(!files||!files.length)return;
+  if(typeof XLSX==='undefined'){pvMsg('The spreadsheet reader did not load. Check your connection and reload.');return;}
+  pvMsg('Reading…'); var list=[], chain=Promise.resolve();
+  Array.prototype.forEach.call(files,function(f){
+    chain=chain.then(function(){return readFile(f);}).then(function(buf){
+      var wb=XLSX.read(buf,{type:'array'}), studs=[], seen={};
+      wb.SheetNames.forEach(function(n){
+        parseGrade(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''})).forEach(function(st){if(!seen[st.sch]){seen[st.sch]=1;studs.push(st);}});
+      });
+      list.push({file:f.name,block:blockFromName(f.name),studs:studs});
+    });
+  });
+  chain.then(function(){
+    list=list.filter(function(x){return x.studs.length;});
+    if(!list.length){pvMsg('No students found. The file should be a grade sheet with school IDs like 25-012345.');return;}
+    pv=list; render();
+  }).catch(function(){pvMsg('Could not read the file.');});
+}
+function addPreview(){
+  if(!db||!pv)return;
+  var bySch={}, n=nextNum();
+  Object.keys(roster).forEach(function(k){ if(roster[k].sch)bySch[roster[k].sch]=k; });
+  var jobs=[], seen={};
+  pv.forEach(function(x){ x.studs.forEach(function(st){
+    if(seen[st.sch])return; seen[st.sch]=1;
+    var ex=bySch[st.sch];
+    if(ex){ if((roster[ex].blk||'')!==x.block)jobs.push({path:'roster/'+ex,upd:{blk:x.block}}); }
+    else{ n++; jobs.push({path:'roster/'+sidOf(n),set:{name:st.name,sch:st.sch,blk:x.block}}); }
+  });});
+  var hiN=n;
+  if(!jobs.length){pv=null;toast('Nothing new to add');render();return;}
+  var done=0, chain=Promise.resolve();
+  jobs.forEach(function(j){
+    chain=chain.then(function(){
+      var ref=db.doc(j.path); var w=j.set?ref.set(j.set):ref.update(j.upd);
+      return w.then(function(){done++; if(done%10===0||done===jobs.length)pvMsg('Saved '+done+' of '+jobs.length+'… keep this page open');});
+    });
+  });
+  chain.then(function(){return saveHi(hiN);}).then(function(){pv=null;toast('Done: '+jobs.length+' saved');render();})
+       .catch(function(e){pvMsg('Stopped after '+done+' ('+((e&&e.code)||'error')+'). You can run the import again; finished students are skipped.');});
+}
+function rosterImportCard(){
+  var h='<div class="card"><h2>Import class lists from grade sheets</h2><p class="mute">Choose one or more grade sheet files (.xlsx). Names and school IDs are read automatically, and the block name comes from the file name (you can edit it). Students already in the list are matched by school ID, so nothing is duplicated.</p><input type="file" id="rgf" accept=".xlsx,.xls" multiple>';
+  if(pv&&pv.length){
+    var total=0; pv.forEach(function(x){total+=x.studs.length;});
+    h+=pv.map(function(x,i){return '<div class="row" style="margin-top:8px"><div class="nm">'+esc(x.file)+'</div><span class="mute">'+x.studs.length+' students</span></div><input type="text" data-pvb="'+i+'" value="'+esc(x.block)+'" placeholder="Block name">';}).join('')+
+      '<div class="flex" style="margin-top:10px"><button class="btn" id="pvadd">Add '+total+' students</button><button class="btn ghost" id="pvclr">Cancel</button></div>';
+  }
+  return h+'<div id="pvmsg" class="note" style="display:none"></div></div>';
+}
+function viewRoster(){
+  var sts=students();
+  return rosterImportCard()+'<div class="card"><h2>Add students</h2><label for="rn">One name per line (optionally: 25-012345 | Name)</label><textarea id="rn" placeholder="Maria Santos&#10;Juan Dela Cruz">'+esc(draft.roster)+'</textarea>'+
+    '<label for="rb">Block for these students (leave empty for none)</label><input type="text" id="rb" list="rbl" placeholder="e.g. BSN Block 2" autocomplete="off" value="'+esc(draft.rblk!==null?draft.rblk:blk)+'"><datalist id="rbl">'+blocks().map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>'+
+    '<p class="mute" style="margin:6px 0 0">Names already in the list (same school ID, or same name in the same block) are skipped.</p>'+
+    '<div class="flex" style="margin-top:10px"><button class="btn" id="addn">Add to class list</button></div></div>'+
+    '<div class="card"><h2>Class list ('+sts.length+')</h2>'+
+    (sts.length?sts.map(function(s){
+      var k='rm'+s.id;
+      return '<div class="row"><div class="nm">'+esc(s.name)+'</div><span class="mute">'+esc(s.id)+(s.sch?' · '+esc(s.sch):'')+(s.blk?' · '+esc(s.blk):'')+'</span><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:6px 12px" data-rm="'+esc(s.id)+'">'+(armed===k?'Sure?':'Remove')+'</button></div>';
+    }).join(''):'<div class="empty">Empty.</div>')+'</div>';
+}
+/* ---------- backup and restore ---------- */
+var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config'];
+function viewBackup(){
+  var ok=db&&!bkRun;
+  var h='<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, awards, bonuses, Kobo imports, class records and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
+  h+='<div class="card"><h2>Restore</h2><p class="mute" style="margin-top:0">Replaces everything saved here with the contents of a backup file. If you are unsure, download a fresh backup first.</p>';
+  if(bkPending){
+    var c=bkPending.c, cn=function(k){return Object.keys(c[k]||{}).length;};
+    h+='<div class="note">Backup from '+esc(new Date(bkPending.at).toLocaleString())+': '+cn('roster')+' students, '+cn('awards')+' awards, '+cn('imports')+' import records, '+cn('scores')+' class record records.</div><div class="flex" style="margin-top:10px"><button class="btn '+(armed==='bkgo'?'danger':'')+'" id="bkgo"'+(ok?'':' disabled')+'>'+(armed==='bkgo'?'Sure? Replace everything':'Restore this backup')+'</button><button class="btn ghost" id="bkcancel">Cancel</button></div>';
+  }else h+='<input type="file" id="bkfile" accept=".json,application/json"'+(ok?'':' disabled')+'>';
+  return h+'</div>';
+}
+function bkReadAll(){
+  var out={}, p=Promise.resolve();
+  BK_COLS.forEach(function(name){
+    p=p.then(function(){return db.collection(name).get();}).then(function(snap){
+      if(snap.metadata&&snap.metadata.fromCache)throw new Error('partial');
+      var m={}; snap.docs.forEach(function(d){m[d.id]=d.data();}); out[name]=m;
+    });
+  });
+  return p.then(function(){return out;});
+}
+function backupAll(){
+  if(!db||bkRun)return; bkRun=true; toast('Preparing backup…');
+  bkReadAll().then(function(c){
+    if(!Object.keys(c.roster).length&&!Object.keys(c.awards).length&&!Object.keys(c.imports).length){toast('Nothing to back up yet');return;}
+    var d=new Date(), ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    save('stamp-points-backup-'+ds+'.json',new Blob([JSON.stringify({app:'stamp-points',v:1,at:Date.now(),c:c})],{type:'application/json'}));
+  }).catch(function(){toast('Could not read everything. Check your connection and try again.');}).then(function(){bkRun=false;render();});
+}
+function pickRestore(f){
+  readFile(f).then(function(buf){
+    var j=JSON.parse(new TextDecoder().decode(buf));
+    if(!j||j.app!=='stamp-points'||!j.c||typeof j.c.roster!=='object')throw new Error('bad');
+    bkPending=j; render();
+  }).catch(function(){toast('That is not a Stamp Points backup file');});
+}
+function doRestore(){
+  if(!db||!bkPending||bkRun)return; bkRun=true; toast('Restoring… keep this page open');
+  var c=bkPending.c, jobs=[], done=0, i=0;
+  bkReadAll().then(function(cur){
+    BK_COLS.forEach(function(name){
+      var inb=c[name]||{};
+      Object.keys(cur[name]||{}).forEach(function(id){if(!(id in inb))jobs.push(function(){return db.collection(name).doc(id).delete();});});
+      Object.keys(inb).forEach(function(id){jobs.push(function(){return db.collection(name).doc(id).set(inb[id]);});});
+    });
+    function worker(){
+      if(i>=jobs.length)return Promise.resolve();
+      var j=jobs[i++];
+      return j().then(function(){done++; if(done%25===0)toast('Restoring '+Math.round(done*100/jobs.length)+'%'); return worker();});
+    }
+    return Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+  }).then(function(){bkPending=null; toast('Backup restored');}).catch(function(){toast('Restore stopped partway. Run it again with the same file.');}).then(function(){bkRun=false;render();});
+}
+function viewCards(){
+  var sts=view(), linkV=draft.link!==null?draft.link:config.link, formV=draft.form!==null?draft.form:config.form;
+  var cards=sts.slice(0,12).map(function(s){
+    var u=urlFor(s);
+    return '<div class="qc"><div class="n">'+esc(s.name)+'</div>'+(u?qrSvg(u):'<p style="font-size:12px;color:#888">No link yet</p>')+'<div class="i">'+esc(s.sch||s.id)+'</div></div>';
+  }).join('');
+  var ok=sts.length&&sts.every(function(s){return urlFor(s);});
+  return blockBar()+'<div class="card"><h2>QR card setup</h2>'+
+    '<label for="mode">When a card is scanned…</label><select id="mode"><option value="app"'+(config.mode==='app'?' selected':'')+'>Open this app on the student</option><option value="form"'+(config.mode==='form'?' selected':'')+'>Open my Google Form with the name filled in</option><option value="text"'+(config.mode==='text'?' selected':'')+'>Plain text, for an offline form app (ODK Collect / KoboCollect)</option></select>'+
+    (config.mode==='text'
+      ? '<p class="mute">Each card holds plain text such as "25-012345 - Maria Santos" (school ID and name). Scan it with the barcode question in ODK Collect or KoboCollect. No internet is needed.</p>'
+      : config.mode==='app'
+      ? '<label for="lnk">This page\'s link (the web address you use to open it)</label><input type="text" id="lnk" placeholder="https://your-name.github.io/stamp-points/admin.html" value="'+esc(linkV||'')+'" autocomplete="off"><p class="mute">Only you, signed in with your Google account, can award points through this link. A student who scans a card can\'t give points.</p>'
+      : '<label for="frm">Pre-filled form link, with {NAME} where the name goes</label><input type="text" id="frm" placeholder="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&amp;entry.123456={NAME}" value="'+esc(formV||'')+'" autocomplete="off"><p class="mute">In Google Forms: ⋮ → Get pre-filled link, type NAME in the name field, then replace NAME in the link with {NAME}.</p>')+
+    '<div class="flex" style="margin-top:10px"><button class="btn" id="savelink">Save</button><button class="btn ghost" id="dlcards"'+(ok?'':' disabled')+'>Download printable cards</button></div></div>'+
+    '<div class="card"><h2>Preview</h2>'+(sts.length?'<div class="grid">'+cards+'</div>'+(sts.length>12?'<p class="mute">Showing 12 of '+sts.length+'. The download includes everyone shown by the block filter.</p>':''):'<div class="empty">Add students first.</div>')+'</div>';
+}
+function viewScan(){
+  var s=roster[sid];
+  if(!loaded.roster)return '<p class="mute">Loading…</p>';
+  if(!s)return '<div class="card"><p>Student not found.</p><button class="btn" id="done">Back to list</button></div>';
+  var t=totals()[sid]||{n:0,sum:0};
+  return '<button class="btn ghost" id="done">← All students</button>'+
+    '<div class="card" style="margin-top:12px"><div class="mute">Give a stamp to</div><div class="bigname">'+esc(s.name)+'</div>'+
+    '<div class="mute">'+t.sum+' points · '+t.n+' stamps so far</div>'+
+    '<div class="big"><button class="v1" data-aw="'+esc(sid)+'" data-v="1">1<small>Small</small></button><button class="v3" data-aw="'+esc(sid)+'" data-v="3">3<small>Medium</small></button><button class="v5" data-aw="'+esc(sid)+'" data-v="5">5<small>Large</small></button></div></div>';
+}
+
+function focusKey(el){
+  if(!el||!el.tagName||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return null;
+  if(el.id)return '#'+el.id;
+  var a=['data-bo','data-pvb','data-sv'];
+  for(var i=0;i<a.length;i++){if(el.hasAttribute(a[i]))return '['+a[i]+'="'+el.getAttribute(a[i])+'"]';}
+  return null;
+}
+function render(){
+  var app=$('#app'); if(!app||bkRun||authScreen)return;
+  var ae=document.activeElement, fk=(ae&&app.contains(ae))?focusKey(ae):null, fv=null, fs=null, fe=null;
+  if(fk){fv=ae.value; try{fs=ae.selectionStart;fe=ae.selectionEnd;}catch(x){}}
+  render0(app);
+  if(fk){
+    var ne=app.querySelector(fk);
+    if(ne&&ne!==document.activeElement){
+      if(ne.tagName!=='SELECT'&&ne.type!=='checkbox'&&fv!=null&&ne.value!==fv)ne.value=fv;
+      try{ne.focus({preventScroll:true});}catch(x){}
+      try{if(fs!=null)ne.setSelectionRange(fs,fe);}catch(x){}
+    }
+  }
+}
+function render0(app){
+  var html='';
+  if(!ready){ html='<p class="mute">Loading…</p>'; app.innerHTML=html; return; }
+  if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
+  else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
+  if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
+  var tabs=[['award','Award'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['backup','Backup']];
+  html+='<h1>Stamp Points</h1><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+  html+= tab==='award'?viewAward(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='backup'?viewBackup(): viewCards();
+  app.innerHTML=html; bind();
+}
+
+function bind(){
+  var app=$('#app');
+  Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.getAttribute('data-tab');armed=null;render();};});
+  bindAward(app);
+  var done=$('#done'); if(done)done.onclick=function(){location.hash='';};
+  var qi=$('#q'); if(qi)qi.oninput=function(){q=qi.value;$('#list').innerHTML=listHtml();bindAward($('#list'));};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-tm]'),function(b){b.onclick=function(){tmode=b.getAttribute('data-tm');render();};});
+  bindTotalsRows(app);
+  var tqi=$('#tq'); if(tqi)tqi.oninput=function(){tq=tqi.value;var c=$('#ttab');c.innerHTML=totalsTableHtml();bindTotalsRows(c);};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rm');confirmThen('rm'+id,function(){ if(db)db.doc('roster/'+id).delete().catch(function(){toast('Could not remove');}); });};});
+  var sc=$('#savecap'); if(sc)sc.onclick=function(){saveConfig({cap:Math.max(0,Number($('#cap').value)||0)});};
+  var dc=$('#dlcsv'); if(dc)dc.onclick=function(){save('stamp-points.csv',csv());};
+  var le=$('#lkexp'); if(le)le.onclick=exportStudents;
+  var bkd=$('#bkdl'); if(bkd)bkd.onclick=backupAll;
+  var bkf=$('#bkfile'); if(bkf)bkf.onchange=function(){if(bkf.files&&bkf.files[0])pickRestore(bkf.files[0]);};
+  var bkg=$('#bkgo'); if(bkg)bkg.onclick=function(){confirmThen('bkgo',doRestore);};
+  var bkc=$('#bkcancel'); if(bkc)bkc.onclick=function(){bkPending=null;render();};
+  var lc=$('#lkcodes'); if(lc)lc.onclick=exportCodes;
+  var lp=$('#lkpage'); if(lp)lp.onclick=function(){save('index.html',new Blob([lookupHtml()],{type:'text/html'}));};
+  var cc=$('#cpcsv'); if(cc)cc.onclick=function(){
+    var text=csv();
+    var done=function(){toast('Copied');};
+    var fail=function(){draft.csv=text;render();};
+    try{ navigator.clipboard.writeText(text).then(done,fail); }catch(e){fail();}
+  };
+  var bs=$('#blk'); if(bs)bs.onchange=function(){blk=bs.value;render();};
+  var rg=$('#rgf'); if(rg)rg.onchange=function(){loadGrades(rg.files);};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-pvb]'),function(el){el.oninput=function(){pv[parseInt(el.getAttribute('data-pvb'),10)].block=el.value.trim();};});
+  var pa=$('#pvadd'); if(pa)pa.onclick=addPreview;
+  var pc=$('#pvclr'); if(pc)pc.onclick=function(){pv=null;render();};
+  var fi=$('#impf'); if(fi)fi.onchange=function(){importFiles(fi.files);};
+  var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
+  var scc=$('#scclr'); if(scc)scc.onclick=function(){confirmThen('scclr',function(){ if(!db)return; var p4=db.doc('scores/main').delete(); (sc.docs||[]).forEach(function(id){p4=p4.then(function(){return db.doc('scores/'+id).delete();});}); p4.then(function(){toast('Class record cleared');}).catch(function(){toast('Could not clear');}); });};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-sv]'),function(el){el.onchange=function(){var sv=Object.assign({},config.sv||{}); sv[el.getAttribute('data-sv')]=el.checked?1:0; saveConfig({sv:sv});};});
+  var hc=$('#hideclr'); if(hc)hc.onclick=function(){confirmThen('hideclr',function(){ if(db)db.doc('imports/hide').delete().then(function(){toast('All removed items restored');}).catch(function(){toast('Could not restore');}); });};
+  var ic=$('#impclr'); if(ic)ic.onclick=function(){confirmThen('impclr',function(){ if(db){var p3=Promise.resolve(); ['kobo','hide'].concat(imp.pdocs||[]).forEach(function(id){p3=p3.then(function(){return db.doc('imports/'+id).delete();});}); p3.then(function(){toast('Import cleared');}).catch(function(){toast('Could not clear');});} });};
+  var rn=$('#rn'); if(rn)rn.oninput=function(){draft.roster=rn.value;};
+  var rbi=$('#rb'); if(rbi)rbi.oninput=function(){draft.rblk=rbi.value;};
+  var an=$('#addn'); if(an)an.onclick=addNames;
+  var md=$('#mode'); if(md)md.onchange=function(){saveConfig({mode:md.value});render();};
+  var lk=$('#lnk'); if(lk)lk.oninput=function(){draft.link=lk.value;};
+  var fm=$('#frm'); if(fm)fm.oninput=function(){draft.form=fm.value;};
+  var sl=$('#savelink'); if(sl)sl.onclick=function(){
+    var p={}; if(draft.link!==null)p.link=draft.link.trim(); if(draft.form!==null)p.form=draft.form.trim();
+    saveConfig(p); draft.link=null; draft.form=null; render();
+  };
+  var dcard=$('#dlcards'); if(dcard)dcard.onclick=function(){var fn='stamp-cards'+(blk?'-'+blk.replace(/[^A-Za-z0-9]+/g,'-'):'')+'.html'; lkReady().then(function(){return lkCodes(view());}).then(function(codes){save(fn,cardsHtml(codes));}).catch(lkFail);};
+}
+function setBonus(id,val){
+  if(!db||!roster[id]){toast('Saving is not available in this view');return;}
+  var prev=roster[id], nm=prev.name||id, blank=String(val).trim()==='', v=Math.round(Number(val)*100)/100;
+  if(!blank&&!isFinite(v)){toast('Enter a number');render();return;}
+  var clean={}; Object.keys(prev).forEach(function(k){if(k!=='bo')clean[k]=prev[k];});
+  var restore=(prev.bo!=null)?Object.assign({},clean,{bo:prev.bo}):clean;
+  var ref=db.doc('roster/'+id);
+  ref.set(blank?clean:Object.assign({},clean,{bo:v})).then(function(){
+    toast(nm+': '+(blank?'bonus removed':'bonus set to '+v),{delete:function(){return ref.set(restore);}});
+  }).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');render();});
+}
+function bindAward(root){
+  Array.prototype.forEach.call(root.querySelectorAll('[data-bo]'),function(el){
+    el.onchange=function(){setBonus(el.getAttribute('data-bo'),el.value);};
+    el.onkeydown=function(e){if(e.key==='Enter')el.blur();};
+  });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-aw]'),function(b){
+    b.onclick=function(){award(b.getAttribute('data-aw'),parseInt(b.getAttribute('data-v'),10));};
+  });
+}
+
+/* ---------- hash (scan) ---------- */
+function readHash(){
+  var m=/^#(s\d{2,})$/.exec(location.hash);
+  sid=m?m[1]:null; render();
+}
+addEventListener('hashchange',readHash);
+
+/* ---------- Firebase connection (edit only the two lines below) ---------- */
+var FB_CONFIG={apiKey:'PASTE_API_KEY',authDomain:'PASTE_AUTH_DOMAIN',projectId:'PASTE_PROJECT_ID',appId:'PASTE_APP_ID'};
+var FB_EMAIL='PASTE_YOUR_GMAIL_ADDRESS';
+var authScreen=false;
+/* Documents are saved as one JSON text field, so any data this app produces is accepted as is. */
+function wrapDb(fs){
+  function enc(o){return {j:JSON.stringify(o)};}
+  function dec(d){var x=d.data(); return x&&typeof x.j==='string'?JSON.parse(x.j):x;}
+  function sd(d){return {id:d.id,exists:d.exists,data:function(){return d.exists?dec(d):undefined;}};}
+  function sc(s){return {docs:s.docs.map(sd),metadata:s.metadata};}
+  function dr(r){return {id:r.id,
+    get:function(){return r.get().then(sd);},
+    set:function(o){return r.set(enc(o));},
+    update:function(o){return r.get().then(function(s){return r.set(enc(Object.assign(s.exists?dec(s):{},o)));});},
+    delete:function(){return r.delete();},
+    onSnapshot:function(cb,er){return r.onSnapshot(function(s){cb(sd(s));},er);}};}
+  function cr(c){return {
+    doc:function(id){return dr(c.doc(id));},
+    add:function(o){return c.add(enc(o)).then(dr);},
+    get:function(){return c.get().then(sc);},
+    onSnapshot:function(cb,er){return c.onSnapshot(function(s){cb(sc(s));},er);}};}
+  return {collection:function(n){return cr(fs.collection(n));},doc:function(p){return dr(fs.doc(p));}};
+}
+var dlShim={save:function(o){return new Promise(function(res){
+  var ext=String(o.filename).split('.').pop().toLowerCase(), mt={html:'text/html',json:'application/json',csv:'text/csv',zip:'application/zip'}[ext]||'application/octet-stream';
+  var b=(o.data instanceof Blob)?o.data:new Blob([o.data],{type:mt});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=o.filename; document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href); a.remove(); res();},500);
+});}};
+function fbConnect(){
+  return new Promise(function(resolve){
+    var host=document.getElementById('app'), done=false; authScreen=true;
+    function show(h){host.innerHTML='<div class="card" style="max-width:560px;margin:30px auto">'+h+'</div>';}
+    if(/PASTE/.test(FB_CONFIG.apiKey+FB_CONFIG.projectId+FB_EMAIL)){
+      show('<h2>One-time setup needed</h2><p class="mute" style="margin-top:0">Open this file in a text editor and paste your Firebase details into the block marked "Firebase connection" (your four config values and your Gmail address), then save and reload.</p>'); return;
+    }
+    if(typeof firebase==='undefined'){show('<h2>Could not load Firebase</h2><p class="mute">Check your internet connection and reload the page.</p>'); return;}
+    firebase.initializeApp(FB_CONFIG);
+    var fs=firebase.firestore(); try{fs.enablePersistence({synchronizeTabs:true}).catch(function(){});}catch(e){}
+    var auth=firebase.auth();
+    auth.onAuthStateChanged(function(u){
+      if(done){ if(!u)location.reload(); return; }
+      if(!u){
+        show('<h2>Stamp Points</h2><p class="mute" style="margin-top:0">Sign in with your Google account to continue.</p><div class="flex"><button class="btn" id="gsi">Sign in with Google</button></div>');
+        document.getElementById('gsi').onclick=function(){
+          var p=new firebase.auth.GoogleAuthProvider();
+          auth.signInWithPopup(p).catch(function(e){
+            var c=e&&e.code;
+            if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(p);
+            else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('Sign-in failed ('+(c||'error')+')');
+          });
+        };
+        return;
+      }
+      if(String(u.email||'').toLowerCase()!==String(FB_EMAIL).toLowerCase()){
+        show('<h2>Not authorized</h2><p class="mute" style="margin-top:0">Signed in as '+esc(u.email||'')+'. This page is set up for a different account.</p><div class="flex"><button class="btn" id="gso">Sign out</button></div>');
+        document.getElementById('gso').onclick=function(){auth.signOut().then(function(){location.reload();});};
+        return;
+      }
+      done=true; authScreen=false; resolve([wrapDb(fs),dlShim]);
+    });
+  });
+}
+
+/* ---------- start ---------- */
+function init(){
+  readHash();
+  var timer=null;
+  fbConnect().then(function(r){
+    timer=setTimeout(function(){slow=true;render();},10000);
+    db=r[0]; dl=r[1]; ready=true;
+    if(!db){clearTimeout(timer);render();return;}
+    var onErr=function(){loaded.roster=loaded.awards=true;render();};
+    db.collection('roster').onSnapshot(function(s){
+      roster={}; s.docs.forEach(function(d){roster[d.id]=d.data();});
+      loaded.roster=true; clearTimeout(timer); render();
+    },onErr);
+    db.collection('awards').onSnapshot(function(s){
+      awards=s.docs.map(function(d){var o=d.data();return {id:d.id,sid:o.sid,pts:Number(o.pts)||0,ts:Number(o.ts)||0,adj:!!o.adj};});
+      loaded.awards=true; render();
+    },onErr);
+    db.collection('imports').onSnapshot(function(sn){
+      var ni={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[]}, hd=null;
+      sn.docs.forEach(function(d){
+        var o=d.data()||{};
+        if(d.id==='hide'){hd=o;}
+        else if(d.id==='kobo'){ni.tot=o.tot||{};ni.cnt=Number(o.cnt)||0;ni.pcnt=Number(o.pcnt)||0;ni.at=Number(o.at)||0;ni.un=o.un||[];ni.used=o.used||{};ni.ucnt=Number(o.ucnt)||0;}
+        else if(/^p\d+$/.test(d.id)){ni.pdocs.push(d.id); var m=o.m||{}, ss=o.s||{}, uu=o.u||{}; Object.keys(uu).forEach(function(k){ni.uses[k]=uu[k];}); Object.keys(m).forEach(function(k){ni.part[k]=m[k];}); Object.keys(ss).forEach(function(k){ni.stamps[k]=ss[k];});}
+      });
+      imp=applyHide(ni,hd); loaded.imp=true; render();
+    },onErr);
+    db.collection('scores').onSnapshot(function(sn){
+      var ns={at:0,n:0,rows:0,un:[],fz:[],docs:[],by:{}};
+      sn.docs.forEach(function(d){
+        var o=d.data()||{};
+        if(d.id==='main'){ns.at=Number(o.at)||0;ns.n=Number(o.n)||0;ns.rows=Number(o.rows)||0;ns.un=o.un||[];ns.fz=o.fz||[];}
+        else if(/^c\d+$/.test(d.id)){ns.docs.push(d.id); var r=o.r||{}; Object.keys(r).forEach(function(k){ns.by[k]=r[k];});}
+      });
+      sc=ns; render();
+    },function(){});
+    db.doc('config/main').onSnapshot(function(d){
+      if(d.exists)config=Object.assign({cap:0,mode:'app',link:'',form:'',hi:0},d.data());
+      loaded.config=true; render();
+    },function(){render();});
+    render();
+  }).catch(function(){ready=true;render();});
+}
+init();
+})();
+</script>
+</body>
+</html>
