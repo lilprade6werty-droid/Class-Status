@@ -291,8 +291,11 @@ function dayStr(n){
   var y=Math.floor(n/10000), m=Math.floor(n/100)%100, d=n%100, w=new Date(y,m-1,d).getDay();
   return DAYN[w]+' '+(d<10?'0'+d:d)+'/'+(m<10?'0'+m:m)+'/'+y;
 }
-function partOf(s){return (imp.part&&imp.part[s.id])||[];}
-function partRawOf(s){return (imp.partRaw&&imp.partRaw[s.id])||[];}
+/* Class days you chose to skip (all blocks, or one block). Stored in imports/hide under "d". */
+function skipDays(blk){var d=(imp.hdoc||{}).d||{}; return (d['*']||[]).concat(d[blk||'']||[]);}
+function noSkip(a,blk){var sk=skipDays(blk); return sk.length?a.filter(function(x){return sk.indexOf(x)<0;}):a;}
+function partOf(s){return noSkip((imp.part&&imp.part[s.id])||[],s.blk);}
+function partRawOf(s){return noSkip((imp.partRaw&&imp.partRaw[s.id])||[],s.blk);}
 function blockDays(){
   var m={};
   students().forEach(function(s){
@@ -348,7 +351,7 @@ function setHide(kind,id,key,on){
   var a=(h[kind][id]||[]).slice(), i=a.indexOf(key);
   if(on&&i<0)a.push(key); if(!on&&i>=0)a.splice(i,1);
   if(a.length)h[kind][id]=a; else delete h[kind][id];
-  ['s','u','m'].forEach(function(k){if(h[k]&&!Object.keys(h[k]).length)delete h[k];});
+  ['s','u','m','d'].forEach(function(k){if(h[k]&&!Object.keys(h[k]).length)delete h[k];});
   var w=Object.keys(h).length?db.doc('imports/hide').set(h):db.doc('imports/hide').delete();
   w.then(function(){toast(on?'Removed. Tap Restore in the same list to bring it back.':'Restored');}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
 }
@@ -1101,6 +1104,18 @@ function importFiles(files){
     });
   }).catch(function(e){impMsg('Could not import ('+((e&&(e.code||e.message))||'error')+').',true);});
 }
+function skipCard(){
+  var bd=blockDays(), seen={}, days=[], rows='';
+  Object.keys(bd).forEach(function(k){bd[k].forEach(function(d){if(!seen[d]){seen[d]=1;days.push(d);}});});
+  days.sort(function(a,b){return b-a;});
+  var sk=(imp.hdoc||{}).d||{};
+  Object.keys(sk).forEach(function(k){sk[k].slice().sort(function(a,b){return b-a;}).forEach(function(d){
+    rows+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span>'+esc(dayStr(d))+' \u00b7 '+(k==='*'?'All blocks':esc(k)+' only')+'</span><button class="btn ghost" style="padding:4px 10px" data-sk="'+esc(k)+'|'+d+'">Restore</button></div>';
+  });});
+  return '<div class="card"><h2>Skip a class day</h2><p class="mute" style="margin-top:0">Use this when a date was scanned by mistake or there was no class. The day is taken out of all participation counts and out of the class-day total. It stays skipped after new imports, and you can restore it below.</p>'+
+    (days.length?'<label for="skd" style="margin-top:0">Date</label><select id="skd">'+days.map(function(d){return '<option value="'+d+'">'+esc(dayStr(d))+'</option>';}).join('')+'</select><label for="skb">Applies to</label><select id="skb"><option value="*">All blocks</option>'+blocks().map(function(b){return '<option value="'+esc(b)+'">'+esc(b)+' only</option>';}).join('')+'</select><div class="flex" style="margin-top:10px"><button class="btn" id="skgo">Skip this day</button></div>':'<div class="empty">Import your Kobo file first.</div>')+
+    (rows?'<div class="mute" style="margin-top:14px">Skipped days</div>'+rows:'')+'</div>';
+}
 function viewImport(){
   var unl=imp.un||[];
   return '<div class="card"><h2>Import from KoboToolbox</h2>'+
@@ -1112,7 +1127,7 @@ function viewImport(){
       ((imp.hc||imp.hstale)?'<p class="mute">'+imp.hc+' imported item'+(imp.hc===1?'':'s')+' removed by you (stamps, point uses or dates)'+(imp.hstale?'; '+imp.hstale+' removal'+(imp.hstale===1?'':'s')+' no longer match this import':'')+'. <button class="btn '+(armed==='hideclr'?'danger':'ghost')+'" style="padding:4px 10px" id="hideclr">'+(armed==='hideclr'?'Sure?':'Restore all')+'</button></p>':'')+
       '<button class="btn '+(armed==='impclr'?'danger':'ghost')+'" id="impclr">'+(armed==='impclr'?'Sure?':'Clear import')+'</button>'
       :'<div class="empty">Nothing imported yet.</div>')+'</div>'+
-    '<div class="card"><h2>Import class record</h2>'+
+    skipCard()+'<div class="card"><h2>Import class record</h2>'+
     '<p class="mute">Pick your TMC class record workbook (the one with the Prelim, Midterm, Semi-final and Final columns). Students are matched to your Roster by name, because the workbook has no student IDs. Each import replaces the previous one.</p>'+
     '<input type="file" id="scf" accept=".xlsx,.xls">'+
     '<div id="scmsg" class="note" style="display:none"></div>'+
@@ -1336,6 +1351,8 @@ function bind(){
   var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
   var scc=$('#scclr'); if(scc)scc.onclick=function(){confirmThen('scclr',function(){ if(!db)return; var p4=db.doc('scores/main').delete(); (sc.docs||[]).forEach(function(id){p4=p4.then(function(){return db.doc('scores/'+id).delete();});}); p4.then(function(){toast('Class record cleared');}).catch(function(){toast('Could not clear');}); });};
   Array.prototype.forEach.call(app.querySelectorAll('[data-sv]'),function(el){el.onchange=function(){var sv=Object.assign({},config.sv||{}); sv[el.getAttribute('data-sv')]=el.checked?1:0; saveConfig({sv:sv});};});
+  var skg=$('#skgo'); if(skg)skg.onclick=function(){var d=Number($('#skd').value), sc=$('#skb').value; if(d)setHide('d',sc,d,true);};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-sk]'),function(b){b.onclick=function(){var p=b.getAttribute('data-sk').split('|'); setHide('d',p.slice(0,-1).join('|'),Number(p[p.length-1]),false);};});
   var hc=$('#hideclr'); if(hc)hc.onclick=function(){confirmThen('hideclr',function(){ if(db)db.doc('imports/hide').delete().then(function(){toast('All removed items restored');}).catch(function(){toast('Could not restore');}); });};
   var ic=$('#impclr'); if(ic)ic.onclick=function(){confirmThen('impclr',function(){ if(db){var p3=Promise.resolve(); ['kobo','hide'].concat(imp.pdocs||[]).forEach(function(id){p3=p3.then(function(){return db.doc('imports/'+id).delete();});}); p3.then(function(){toast('Import cleared');}).catch(function(){toast('Could not clear');});} });};
   var rn=$('#rn'); if(rn)rn.oninput=function(){draft.roster=rn.value;};
