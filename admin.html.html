@@ -394,8 +394,8 @@ function scLoop(){
     var found=null;
     try{
       if(typeof jsQR!=='function'&&typeof ZXing==='undefined')SC.err='QR reader did not load';
-      found=scRun(cx,out,scJs);
-      if(!found){cx.drawImage(v,sx,sy,side,side,0,0,out,out); found=scRun(cx,out,scZx);}   /* second opinion: ZXing */
+      found=scRun(cx,out,scZx);                                                              /* ZXing first */
+      if(!found){cx.drawImage(v,sx,sy,side,side,0,0,out,out); found=scRun(cx,out,scJs);}   /* jsQR as backup */
     }catch(e){SC.err=String((e&&e.message)||e);}
     if(found){scHandle(found);}
     else if(SC.det&&!SC.busy){SC.busy=true; SC.det.detect(cv).then(function(r){SC.busy=false; var best=null; (r||[]).forEach(function(c){var b=scBox(c.cornerPoints||[],out); var dd=Math.abs((b.x0+b.x1)/2-out/2)+Math.abs((b.y0+b.y1)/2-out/2); if(b.ok&&(!best||dd<best.d))best={d:dd,v:c.rawValue};}); if(best)scHandle(best.v);}).catch(function(){SC.busy=false;SC.det=null;});}
@@ -432,11 +432,27 @@ function scOpen(){
   }
   next(null);
 }
+function scClear(all){
+  if(!db){toast('Saving is not available in this view');return;}
+  var day=scToday(), ids=Object.keys(scanDocs).filter(function(k){return all||scanDocs[k].day===day;});
+  if(!ids.length){toast('No scans to delete');return;}
+  var chunks=[]; for(var i=0;i<ids.length;i+=400)chunks.push(ids.slice(i,i+400));
+  Promise.all(chunks.map(function(c){var b=db.batch(); c.forEach(function(id){b.delete(db.doc('scans/'+id));}); return b.commit();}))
+    .then(function(){toast('Deleted '+ids.length+' scan'+(ids.length===1?'':'s'));})
+    .catch(function(e){toast('Could not delete ('+((e&&e.code)||'error')+')');});
+  ids.forEach(function(id){delete scanDocs[id];});
+  SC.log=SC.log.filter(function(e){return ids.indexOf(e.id)<0;});
+  scanRebuild(); scList(); render();
+}
 function viewScanTab(){
   var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length;
   return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and saves that student as present for today. One scan per student per day; scanning twice does nothing. No stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
     '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>'+scanPending+' waiting to sync.</b>':'')+'</p>'+
+    (tot?'<div class="flex" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
+      (todayN?'<button class="btn '+(armed==='scclt'?'danger':'ghost')+'" id="scclt">'+(armed==='scclt'?'Sure? Delete '+todayN+' from today':'Delete today\'s scans ('+todayN+')')+'</button>':'')+
+      '<button class="btn '+(armed==='sccla'?'danger':'ghost')+'" id="sccla">'+(armed==='sccla'?'Sure? Delete all '+tot:'Delete all scans ('+tot+')')+'</button></div>'+
+      '<p class="mute" style="margin:6px 0 0">For test scans. Tap once, then tap again within 4 seconds to confirm. This does not touch your imported class record.</p>':'')+
     '<div class="note">If the signal is bad: open this page while online first, then keep it open. Scans save on the phone and upload by themselves when the connection returns. Do not reload the page while offline.</div></div>';
 }
 
@@ -1499,6 +1515,8 @@ function bind(){
   Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.getAttribute('data-tab');armed=null;render();};});
   bindAward(app);
   var sob=$('#scopen'); if(sob)sob.onclick=scOpen;
+  var sct=$('#scclt'); if(sct)sct.onclick=function(){confirmThen('scclt',function(){scClear(false);});};
+  var sca=$('#sccla'); if(sca)sca.onclick=function(){confirmThen('sccla',function(){scClear(true);});};
   var done=$('#done'); if(done)done.onclick=function(){location.hash='';};
   var qi=$('#q'); if(qi)qi.oninput=function(){q=qi.value;$('#list').innerHTML=listHtml();bindAward($('#list'));};
   Array.prototype.forEach.call(app.querySelectorAll('[data-tm]'),function(b){b.onclick=function(){tmode=b.getAttribute('data-tm');render();};});
