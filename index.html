@@ -45,7 +45,7 @@ details.per summary{cursor:pointer;font-weight:600}
 </form>
 <div class="card" id="res" hidden="">
 <div class="mute">Student</div><div class="name" id="nm"></div>
-<div class="grid"><div class="stat"><b id="n"></b><span class="mute">Stamps</span></div><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden=""><b id="pc"></b><span class="mute" id="pl">Participation</span></div></div>
+<div class="grid"><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden=""><b id="pc"></b><span class="mute" id="pl">Participation</span></div></div>
 <div id="hs"></div>
 <div id="ps"></div>
 <div id="sc"></div>
@@ -160,7 +160,7 @@ $('f').onsubmit=function(ev){
     });
   }).then(function(pt){
     var r=JSON.parse(new TextDecoder().decode(pt));
-    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderSc(r.sc); $('nm').textContent=r.name; $('n').textContent=r.n; $('t').textContent=r.t;
+    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t;
     var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
     $('f').hidden=true; $('res').hidden=false;
   }).catch(function(e){fail(e&&e.message==='http'?'Could not load the points data. Please try again later.':'Student ID, code or name not recognized. Check them and try again.');}).then(idle);
