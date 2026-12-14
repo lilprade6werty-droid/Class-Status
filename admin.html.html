@@ -330,6 +330,14 @@ function scHandle(text){
   });
 }
 function scStatus(){var e=document.getElementById('scst'); if(!e)return; var v=document.getElementById('scvid'); e.textContent=(SC.err?'Problem: '+SC.err+' · ':'')+'Camera '+(v&&v.videoWidth?v.videoWidth+'x'+v.videoHeight:'starting')+' · frames checked: '+SC.frames+' · '+(typeof jsQR==='function'?'reader ready':'reader MISSING');}
+function scBox(pts,out){
+  var xs=pts.map(function(p){return p.x;}), ys=pts.map(function(p){return p.y;});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+  var cx=(x0+x1)/2, cy=(y0+y1)/2, size=Math.max(x1-x0,y1-y0);
+  /* accept only a code that sits in the middle of the frame and fills a good part of it */
+  var ok=Math.abs(cx-out/2)<out*0.18&&Math.abs(cy-out/2)<out*0.18&&size>out*0.32;
+  return {ok:ok,x0:x0,y0:y0,x1:x1,y1:y1,d:Math.abs(cx-out/2)+Math.abs(cy-out/2)};
+}
 function scLoop(){
   if(!SC.stream)return;
   var v=document.getElementById('scvid'); if(!v)return;
@@ -338,7 +346,7 @@ function scLoop(){
   if(v.readyState>=2&&v.videoWidth&&t0>=SC.hold){
     SC.frames++;
     var w=v.videoWidth,h=v.videoHeight, vr=v.getBoundingClientRect(), bx=document.getElementById('scbox');
-    var scale=Math.max(vr.width/w,vr.height/h)||1, bs=Math.round(Math.min(vr.width,vr.height)*0.8);
+    var scale=Math.max(vr.width/w,vr.height/h)||1, bs=Math.round(Math.min(vr.width,vr.height)*0.7);
     if(bx&&bx.style.width!==bs+'px'){bx.style.width=bs+'px';bx.style.height=bs+'px';}
     /* read ONLY what is inside the white frame, so a neighbouring card is never picked up */
     var side=Math.min(w,h,bs/scale), sx=(w-side)/2, sy=(h-side)/2, out=Math.max(64,Math.round(Math.min(560,side)));
@@ -346,11 +354,21 @@ function scLoop(){
     var cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(v,sx,sy,side,side,0,0,out,out);
     var found=null;
     try{
-      if(typeof jsQR==='function'){var img=cx.getImageData(0,0,out,out), r=jsQR(img.data,out,out,{inversionAttempts:'dontInvert'}); if(r&&r.data)found=r.data;}
+      if(typeof jsQR==='function'){
+        for(var k=0;k<3&&!found;k++){
+          var img=cx.getImageData(0,0,out,out), r=jsQR(img.data,out,out,{inversionAttempts:'dontInvert'});
+          if(!r||!r.data)break;
+          var L=r.location, bb=scBox([L.topLeftCorner,L.topRightCorner,L.bottomLeftCorner,L.bottomRightCorner],out);
+          if(bb.ok){found=r.data;break;}
+          /* a code outside the middle (a neighbour): wipe it out and look for another one */
+          var pad=Math.round(out*0.03); cx.fillStyle='#fff'; cx.fillRect(bb.x0-pad,bb.y0-pad,bb.x1-bb.x0+2*pad,bb.y1-bb.y0+2*pad);
+        }
+        if(!found)cx.drawImage(v,sx,sy,side,side,0,0,out,out);
+      }
       else SC.err='QR reader did not load';
     }catch(e){SC.err=String((e&&e.message)||e);}
     if(found){scHandle(found);}
-    else if(SC.det&&!SC.busy){SC.busy=true; SC.det.detect(cv).then(function(r){SC.busy=false; if(r&&r.length)scHandle(r[0].rawValue);}).catch(function(){SC.busy=false;SC.det=null;});}
+    else if(SC.det&&!SC.busy){SC.busy=true; SC.det.detect(cv).then(function(r){SC.busy=false; var best=null; (r||[]).forEach(function(c){var b=scBox(c.cornerPoints||[],out); if(b.ok&&(!best||b.d<best.d))best={d:b.d,v:c.rawValue};}); if(best)scHandle(best.v);}).catch(function(){SC.busy=false;SC.det=null;});}
     if(SC.frames%5===1)scStatus();
     delay=Math.max(120,(performance.now()-t0)*2);
   }
@@ -379,7 +397,7 @@ function scOpen(){
       SC.stream=st; var v=document.getElementById('scvid'); v.srcObject=st;
       var go=function(){v.play().catch(function(){}); };
       go(); v.onloadedmetadata=go;
-      scShow('', 'Ready','Put one QR code inside the white frame'); scStatus(); clearTimeout(SC.timer); scLoop();
+      scShow('', 'Ready','Hold ONE QR code in the middle of the frame, fairly close'); scStatus(); clearTimeout(SC.timer); scLoop();
     }).catch(next);
   }
   next(null);
