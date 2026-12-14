@@ -433,6 +433,7 @@ function scOpen(){
   next(null);
 }
 function scClear(all){
+  scAsk=null;
   if(!db){toast('Saving is not available in this view');return;}
   var day=scToday(), ids=Object.keys(scanDocs).filter(function(k){return all||scanDocs[k].day===day;});
   if(!ids.length){toast('No scans to delete');return;}
@@ -445,18 +446,20 @@ function scClear(all){
   scanRebuild(); scList(); render();
 }
 function viewScanTab(){
-  var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length;
+  var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length, ask=((scAsk==='t'&&todayN)||(scAsk==='a'&&tot))?scAsk:null;
   return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and saves that student as present for today. One scan per student per day; scanning twice does nothing. No stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
     '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>'+scanPending+' waiting to sync.</b>':'')+'</p>'+
-    (tot?'<div class="flex" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
-      (todayN?'<button class="btn '+(armed==='scclt'?'danger':'ghost')+'" id="scclt">'+(armed==='scclt'?'Sure? Delete '+todayN+' from today':'Delete today\'s scans ('+todayN+')')+'</button>':'')+
-      '<button class="btn '+(armed==='sccla'?'danger':'ghost')+'" id="sccla">'+(armed==='sccla'?'Sure? Delete all '+tot:'Delete all scans ('+tot+')')+'</button></div>'+
-      '<p class="mute" style="margin:6px 0 0">For test scans. Tap once, then tap again within 4 seconds to confirm. This does not touch your imported class record.</p>':'')+
+    (tot?(ask
+      ? '<div class="note" style="margin-top:12px"><b>'+(ask==='t'?'Delete '+todayN+' scan'+(todayN===1?'':'s')+' from today?':'Delete all '+tot+' scan'+(tot===1?'':'s')+'?')+'</b> This cannot be undone.<div class="flex" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="scno">Cancel</button><button class="btn danger" id="scyes">Yes, delete</button></div></div>'
+      : '<div class="flex" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
+        (todayN?'<button class="btn ghost" id="scclt">Delete today\'s scans ('+todayN+')</button>':'')+
+        '<button class="btn ghost" id="sccla">Delete all scans ('+tot+')</button></div>')+
+      '<p class="mute" style="margin:6px 0 0">For test scans. You will be asked to confirm; there is no time limit. This does not touch your imported class record.</p>':'')+
     '<div class="note">If the signal is bad: open this page while online first, then keep it open. Scans save on the phone and upload by themselves when the connection returns. Do not reload the page while offline.</div></div>';
 }
 
-var tab='award', sid=null, q='', expanded=null, armed=null;
+var tab='award', sid=null, q='', expanded=null, armed=null, scAsk=null;
 var blk='', pv=null, tq='', tmode='summary';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
 var draft={roster:'',rblk:null,link:null,form:null,csv:''};
@@ -1512,11 +1515,13 @@ function render0(app){
 
 function bind(){
   var app=$('#app');
-  Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.getAttribute('data-tab');armed=null;render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.getAttribute('data-tab');armed=null;scAsk=null;render();};});
   bindAward(app);
   var sob=$('#scopen'); if(sob)sob.onclick=scOpen;
-  var sct=$('#scclt'); if(sct)sct.onclick=function(){confirmThen('scclt',function(){scClear(false);});};
-  var sca=$('#sccla'); if(sca)sca.onclick=function(){confirmThen('sccla',function(){scClear(true);});};
+  var sct=$('#scclt'); if(sct)sct.onclick=function(){scAsk='t';render();};
+  var sca=$('#sccla'); if(sca)sca.onclick=function(){scAsk='a';render();};
+  var scn=$('#scno'); if(scn)scn.onclick=function(){scAsk=null;render();};
+  var scy=$('#scyes'); if(scy)scy.onclick=function(){var all=(scAsk==='a'); scAsk=null; scClear(all);};
   var done=$('#done'); if(done)done.onclick=function(){location.hash='';};
   var qi=$('#q'); if(qi)qi.oninput=function(){q=qi.value;$('#list').innerHTML=listHtml();bindAward($('#list'));};
   Array.prototype.forEach.call(app.querySelectorAll('[data-tm]'),function(b){b.onclick=function(){tmode=b.getAttribute('data-tm');render();};});
