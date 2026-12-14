@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -22,6 +23,20 @@
 :root[data-theme="dark"]{ --bg:#121715; --card:#1b2220; --ink:#e8eeeb; --mute:#9aa7a2; --line:#2b3532;
   --acc:#2dd4bf; --acc-ink:#06201c; --s1:#1f3531; --s3:#235048; --s5:#2dd4bf; --warn:#fbbf24; --bad:#f87171; }
 *{box-sizing:border-box}
+#scanov{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:none;flex-direction:column}
+#scanov.on{display:flex}
+#scanov .top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#111}
+#scanov .top b{flex:1}
+#scanov .vid{position:relative;flex:0 0 46%;min-height:200px;background:#000;overflow:hidden}
+#scanov video{width:100%;height:100%;object-fit:cover}
+#scanov .box{position:absolute;inset:12% 18%;border:3px solid rgba(255,255,255,.7);border-radius:14px;pointer-events:none}
+#scanov .res{padding:12px 14px;font-weight:700;font-size:20px;min-height:64px;background:#222}
+#scanov .res small{display:block;font-weight:400;font-size:13px;opacity:.85}
+#scanov .res.ok{background:#0f766e} #scanov .res.dup{background:#b45309} #scanov .res.bad{background:#b91c1c}
+#scanov .lst{flex:1;overflow:auto;padding:8px 14px;font-size:14px;background:#161616}
+#scanov .lst div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #2a2a2a}
+#scanov .lst button{background:transparent;border:1px solid #555;color:#ddd;border-radius:8px;padding:2px 10px}
+#scanov .top button{padding:8px 14px;border-radius:10px;border:1px solid #555;background:#222;color:#fff;font-weight:600}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{max-width:760px;margin:0 auto;padding:14px 14px 90px}
 h1{font-size:20px;margin:6px 0 10px}
@@ -262,6 +277,103 @@ $('back').onclick=function(){$('sid').value='';$('cd').value='';$('nmi').value='
 'use strict';
 var db=null, dl=null;
 var roster={}, awards=[], imp={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[],stampsRaw:{},usesRaw:{},partRaw:{},hc:0,hstale:0,hdoc:{}}, config={cap:0,mode:'app',link:'',form:'',hi:0}, sc={at:0,n:0,rows:0,un:[],fz:[],docs:[],by:{}};
+
+/* ---------- camera scanner (participation only) ---------- */
+var scanDocs={}, scanPart={}, scanLoaded=false, scanPending=0;
+function scanRebuild(){
+  var m={}; Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&o.sid&&o.day){(m[o.sid]=m[o.sid]||[]).push(Number(o.day));}});
+  Object.keys(m).forEach(function(k){m[k]=m[k].filter(function(d,i,a){return a.indexOf(d)===i;}).sort(function(a,b){return a-b;});});
+  scanPart=m;
+}
+function unionDays(a,b){var o=a.slice(); b.forEach(function(d){if(o.indexOf(d)<0)o.push(d);}); return o.sort(function(x,y){return x-y;});}
+var SC={stream:null,raf:0,det:null,cv:null,last:'',lastAt:0,busy:false,log:[],tick:0};
+function scToday(){var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
+function scBeep(ok){try{var a=SC.ac||(SC.ac=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(ok?.12:.3));}catch(e){} try{navigator.vibrate&&navigator.vibrate(ok?40:[80,60,80]);}catch(e){}}
+function scFind(text){
+  var t=String(text||'').trim(), m=/#(s\d{2,})\s*$/.exec(t);
+  if(m&&roster[m[1]])return m[1];
+  var ids=Object.keys(roster), k=scKey(t), i;
+  /* plain-text cards: "25-012345 - Maria Santos" */
+  var m2=/^(.+?)\s+-\s+/.exec(t);
+  if(m2){var sch=m2[1].trim().toUpperCase(); for(i=0;i<ids.length;i++){if(roster[ids[i]].sch&&String(roster[ids[i]].sch).toUpperCase()===sch)return ids[i];}}
+  for(i=0;i<ids.length;i++){var r=roster[ids[i]]; if(r.sch&&scKey(r.sch)&&k.indexOf(scKey(r.sch))===0&&k.length<=scKey(r.sch).length+80&&/\d/.test(r.sch))return ids[i];}
+  return null;
+}
+function scShow(cls,a,b){var r=document.getElementById('scres'); if(!r)return; r.className='res '+cls; r.innerHTML='';var x=document.createElement('div');x.textContent=a;r.appendChild(x); if(b){var y=document.createElement('small');y.textContent=b;r.appendChild(y);}}
+function scList(){
+  var l=document.getElementById('sclst'); if(!l)return; l.innerHTML='';
+  var h=document.getElementById('scn'); if(h)h.textContent=SC.log.length+' scanned this session'+(scanPending?' · '+scanPending+' waiting to sync':'');
+  SC.log.slice(0,40).forEach(function(e){
+    var d=document.createElement('div'), s=document.createElement('span'); s.textContent=new Date(e.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+'  '+e.name;
+    d.appendChild(s);
+    var b=document.createElement('button'); b.textContent='Undo';
+    b.onclick=function(){ if(!db)return; db.doc('scans/'+e.id).delete().catch(function(){}); delete scanDocs[e.id]; scanRebuild(); SC.log=SC.log.filter(function(x){return x!==e;}); scList(); render(); };
+    d.appendChild(b); l.appendChild(d);
+  });
+}
+function scHandle(text){
+  var now=Date.now();
+  if(text===SC.last&&now-SC.lastAt<2500){SC.lastAt=now;return;}
+  SC.last=text; SC.lastAt=now;
+  var id=scFind(text);
+  if(!id){scBeep(false); scShow('bad','Not a student card','Read: '+String(text).slice(0,60)); return;}
+  var st=roster[id], day=scToday(), docId=day+'_'+id;
+  if(scanDocs[docId]){scBeep(false); scShow('dup',st.name,'Already counted today'); return;}
+  if(!db){scBeep(false); scShow('bad','Not saved','Saving is not available in this view'); return;}
+  var rec={sid:id,day:day,ts:now};
+  scanDocs[docId]=rec; scanRebuild();                 /* shows on screen at once, even offline */
+  SC.log.unshift({id:docId,name:st.name,ts:now}); scList();
+  scBeep(true); scShow('ok',st.name,(st.sch?st.sch+' · ':'')+'participation saved');
+  db.doc('scans/'+docId).set(rec).catch(function(e){
+    delete scanDocs[docId]; scanRebuild(); SC.log=SC.log.filter(function(x){return x.id!==docId;}); scList();
+    scShow('bad','NOT saved: '+st.name,'Error: '+((e&&e.code)||'unknown')+(e&&e.code==='permission-denied'?' (add a rule for the "scans" collection)':''));
+  });
+  render();
+}
+function scLoop(){
+  var v=document.getElementById('scvid'); if(!SC.stream||!v)return;
+  SC.raf=requestAnimationFrame(scLoop);
+  var t=performance.now(); if(t-SC.tick<110||v.readyState<2||SC.busy)return; SC.tick=t;
+  if(SC.det){
+    SC.busy=true;
+    SC.det.detect(v).then(function(r){SC.busy=false; if(r&&r.length)scHandle(r[0].rawValue);}).catch(function(){SC.busy=false;});
+    return;
+  }
+  var w=v.videoWidth, h=v.videoHeight; if(!w)return;
+  var sc=Math.min(1,960/w), cw=Math.round(w*sc), ch=Math.round(h*sc);
+  var cv=SC.cv||(SC.cv=document.createElement('canvas')); cv.width=cw; cv.height=ch;
+  var cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(v,0,0,cw,ch);
+  var img=cx.getImageData(0,0,cw,ch), r=window.jsQR&&jsQR(img.data,cw,ch,{inversionAttempts:'dontInvert'});
+  if(r&&r.data)scHandle(r.data);
+}
+function scStop(){
+  cancelAnimationFrame(SC.raf); if(SC.stream){SC.stream.getTracks().forEach(function(t){t.stop();});} SC.stream=null;
+  var o=document.getElementById('scanov'); if(o)o.classList.remove('on');
+}
+function scOpen(){
+  if(!roster||!Object.keys(roster).length){toast('Add your students in the Roster tab first');return;}
+  var o=document.getElementById('scanov');
+  if(!o){
+    o=document.createElement('div'); o.id='scanov';
+    o.innerHTML='<div class="top"><b>Scan participation</b><span id="scn" style="font-size:13px;opacity:.8"></span><button id="scx">Close</button></div><div class="vid"><video id="scvid" playsinline muted></video><div class="box"></div></div><div class="res" id="scres">Point the camera at a card</div><div class="lst" id="sclst"></div>';
+    document.body.appendChild(o);
+    document.getElementById('scx').onclick=function(){scStop();render();};
+  }
+  o.classList.add('on'); SC.last=''; scList();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scShow('bad','Camera not available','Open this page over https in Chrome or Safari'); return;}
+  SC.det=null; try{ if(window.BarcodeDetector)SC.det=new BarcodeDetector({formats:['qr_code']}); }catch(e){SC.det=null;}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(st){
+    SC.stream=st; var v=document.getElementById('scvid'); v.srcObject=st; v.play().catch(function(){}); scShow('', 'Ready','Hold a card steady inside the frame'); scLoop();
+  }).catch(function(e){scShow('bad','Camera blocked',(e&&e.name)||'Allow camera access for this page and try again');});
+}
+function viewScanTab(){
+  var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length;
+  return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and saves that student as present for today. One scan per student per day; scanning twice does nothing. No stamps are given here.</p>'+
+    '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
+    '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>'+scanPending+' waiting to sync.</b>':'')+'</p>'+
+    '<div class="note">If the signal is bad: open this page while online first, then keep it open. Scans save on the phone and upload by themselves when the connection returns. Do not reload the page while offline.</div></div>';
+}
+
 var tab='award', sid=null, q='', expanded=null, armed=null;
 var blk='', pv=null, tq='', tmode='summary';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
@@ -294,8 +406,8 @@ function dayStr(n){
 /* Class days you chose to skip (all blocks, or one block). Stored in imports/hide under "d". */
 function skipDays(blk){var d=(imp.hdoc||{}).d||{}; return (d['*']||[]).concat(d[blk||'']||[]);}
 function noSkip(a,blk){var sk=skipDays(blk); return sk.length?a.filter(function(x){return sk.indexOf(x)<0;}):a;}
-function partOf(s){return noSkip((imp.part&&imp.part[s.id])||[],s.blk);}
-function partRawOf(s){return noSkip((imp.partRaw&&imp.partRaw[s.id])||[],s.blk);}
+function partOf(s){var hid=(((imp.hdoc||{}).m||{})[s.id])||[], sd=(scanPart[s.id]||[]).filter(function(d){return hid.indexOf(d)<0;}); return noSkip(unionDays((imp.part&&imp.part[s.id])||[],sd),s.blk);}
+function partRawOf(s){return noSkip(unionDays((imp.partRaw&&imp.partRaw[s.id])||[],scanPart[s.id]||[]),s.blk);}
 function blockDays(){
   var m={};
   students().forEach(function(s){
@@ -1202,7 +1314,7 @@ function viewRoster(){
     }).join(''):'<div class="empty">Empty.</div>')+'</div>';
 }
 /* ---------- backup and restore ---------- */
-var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config'];
+var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config','scans'];
 function viewBackup(){
   var ok=db&&!bkRun;
   var h='<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, awards, bonuses, Kobo imports, class records and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
@@ -1216,7 +1328,7 @@ function viewBackup(){
 function bkReadAll(){
   var out={}, p=Promise.resolve();
   BK_COLS.forEach(function(name){
-    p=p.then(function(){return db.collection(name).get();}).then(function(snap){
+    p=p.then(function(){return db.collection(name).get().catch(function(e){if(name==='scans')return {docs:[],metadata:{}}; throw e;});}).then(function(snap){
       if(snap.metadata&&snap.metadata.fromCache)throw new Error('partial');
       var m={}; snap.docs.forEach(function(d){m[d.id]=d.data();}); out[name]=m;
     });
@@ -1310,9 +1422,9 @@ function render0(app){
   if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
   else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
-  var tabs=[['award','Award'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['backup','Backup']];
+  var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['backup','Backup']];
   html+='<h1>Stamp Points</h1><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
-  html+= tab==='award'?viewAward(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='backup'?viewBackup(): viewCards();
+  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='backup'?viewBackup(): viewCards();
   app.innerHTML=html; bind();
 }
 
@@ -1320,6 +1432,7 @@ function bind(){
   var app=$('#app');
   Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.getAttribute('data-tab');armed=null;render();};});
   bindAward(app);
+  var sob=$('#scopen'); if(sob)sob.onclick=scOpen;
   var done=$('#done'); if(done)done.onclick=function(){location.hash='';};
   var qi=$('#q'); if(qi)qi.oninput=function(){q=qi.value;$('#list').innerHTML=listHtml();bindAward($('#list'));};
   Array.prototype.forEach.call(app.querySelectorAll('[data-tm]'),function(b){b.onclick=function(){tmode=b.getAttribute('data-tm');render();};});
@@ -1429,7 +1542,7 @@ var authScreen=false;
 function wrapDb(fs){
   function enc(o){return {j:JSON.stringify(o)};}
   function dec(d){var x=d.data(); return x&&typeof x.j==='string'?JSON.parse(x.j):x;}
-  function sd(d){return {id:d.id,exists:d.exists,data:function(){return d.exists?dec(d):undefined;}};}
+  function sd(d){return {id:d.id,exists:d.exists,hasPendingWrites:!!(d.metadata&&d.metadata.hasPendingWrites),data:function(){return d.exists?dec(d):undefined;}};}
   function sc(s){return {docs:s.docs.map(sd),metadata:s.metadata};}
   function dr(r){return {id:r.id,
     get:function(){return r.get().then(sd);},
@@ -1502,6 +1615,12 @@ function init(){
       awards=s.docs.map(function(d){var o=d.data();return {id:d.id,sid:o.sid,pts:Number(o.pts)||0,ts:Number(o.ts)||0,adj:!!o.adj};});
       loaded.awards=true; render();
     },onErr);
+    db.collection('scans').onSnapshot(function(sn){
+      var nd={}, pend=0; sn.docs.forEach(function(d){nd[d.id]=d.data(); if(d.hasPendingWrites)pend++;});
+      /* keep scans saved on this phone that the server has not confirmed yet */
+      Object.keys(scanDocs).forEach(function(k){ if(!(k in nd)&&SC.log.some(function(e){return e.id===k;}))nd[k]=scanDocs[k]; });
+      scanDocs=nd; scanPending=pend; scanLoaded=true; scanRebuild(); scList(); render();
+    },function(){});
     db.collection('imports').onSnapshot(function(sn){
       var ni={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[]}, hd=null;
       sn.docs.forEach(function(d){
