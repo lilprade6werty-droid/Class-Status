@@ -1633,7 +1633,7 @@ function wrapDb(fs){
   function dec(d){var x=d.data(); return x&&typeof x.j==='string'?JSON.parse(x.j):x;}
   function sd(d){return {id:d.id,exists:d.exists,hasPendingWrites:!!(d.metadata&&d.metadata.hasPendingWrites),data:function(){return d.exists?dec(d):undefined;}};}
   function sc(s){return {docs:s.docs.map(sd),metadata:s.metadata};}
-  function dr(r){return {id:r.id,
+  function dr(r){return {id:r.id,_r:r,
     get:function(){return r.get().then(sd);},
     set:function(o){return r.set(enc(o));},
     update:function(o){return r.get().then(function(s){return r.set(enc(Object.assign(s.exists?dec(s):{},o)));});},
@@ -1644,7 +1644,13 @@ function wrapDb(fs){
     add:function(o){return c.add(enc(o)).then(dr);},
     get:function(){return c.get().then(sc);},
     onSnapshot:function(cb,er){return c.onSnapshot(function(s){cb(sc(s));},er);}};}
-  return {collection:function(n){return cr(fs.collection(n));},doc:function(p){return dr(fs.doc(p));}};
+  /* batch: used by the scan tab's delete buttons; wraps a native Firestore batch */
+  function bt(){var b=fs.batch(), w={
+    delete:function(d){b.delete(d._r); return w;},
+    set:function(d,o){b.set(d._r,enc(o)); return w;},
+    commit:function(){return b.commit();}};
+    return w;}
+  return {collection:function(n){return cr(fs.collection(n));},doc:function(p){return dr(fs.doc(p));},batch:bt};
 }
 var dlShim={save:function(o){return new Promise(function(res){
   var ext=String(o.filename).split('.').pop().toLowerCase(), mt={html:'text/html',json:'application/json',csv:'text/csv',zip:'application/zip'}[ext]||'application/octet-stream';
