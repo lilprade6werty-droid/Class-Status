@@ -280,11 +280,24 @@ var db=null, dl=null;
 var roster={}, awards=[], imp={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[],stampsRaw:{},usesRaw:{},partRaw:{},hc:0,hstale:0,hdoc:{}}, config={cap:0,mode:'app',link:'',form:'',hi:0}, sc={at:0,n:0,rows:0,un:[],fz:[],docs:[],by:{}};
 
 /* ---------- camera scanner (participation only) ---------- */
-var scanDocs={}, scanPart={}, scanLoaded=false, scanPending=0;
+var scanDocs={}, scanPart={}, scanLoaded=false, scanPending=0, scanOld={}, scanNew={}, scanPendOld=0, scanPendNew=0;
 function scanRebuild(){
   var m={}; Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&o.sid&&o.day){(m[o.sid]=m[o.sid]||[]).push(Number(o.day));}});
   Object.keys(m).forEach(function(k){m[k]=m[k].filter(function(d,i,a){return a.indexOf(d)===i;}).sort(function(a,b){return a-b;});});
   scanPart=m;
+}
+/* Scans now live in one record per day and student group ("scansd"). Older per-scan records ("scans") are still read. */
+function scanMergeAll(){var m={},k; for(k in scanOld)m[k]=scanOld[k]; for(k in scanNew)m[k]=scanNew[k]; scanDocs=m; scanPending=scanPendOld+scanPendNew; scanLoaded=true; scanRebuild();}
+function scDelKeys(keys){
+  var byDay={}, olds=[], jobs=[], i;
+  keys.forEach(function(k){
+    if(k in scanOld)olds.push(k);
+    if(k in scanNew||!(k in scanOld)){var p=k.split('_'); (byDay[p[0]]=byDay[p[0]]||[]).push(p.slice(1).join('_'));}
+  });
+  Object.keys(byDay).forEach(function(d){jobs.push(db.dayScans.unmark(d,byDay[d]));});
+  for(i=0;i<olds.length;i+=400){(function(c){var b=db.batch(); c.forEach(function(id){b.delete(db.doc('scans/'+id));}); jobs.push(b.commit());})(olds.slice(i,i+400));}
+  keys.forEach(function(k){delete scanOld[k]; delete scanNew[k];});
+  return Promise.all(jobs);
 }
 function unionDays(a,b){var o=a.slice(); b.forEach(function(d){if(o.indexOf(d)<0)o.push(d);}); return o.sort(function(x,y){return x-y;});}
 var SC={stream:null,raf:0,det:null,cv:null,last:'',lastAt:0,busy:false,log:[],tick:0,frames:0,err:'',hold:0,timer:0,open:false,rt:0};
@@ -303,12 +316,12 @@ function scFind(text){
 function scShow(cls,a,b){var r=document.getElementById('scres'); if(!r)return; clearTimeout(SC.rt); if(cls)SC.rt=setTimeout(function(){var q=document.getElementById('scres'); if(q&&SC.stream){q.className='res';q.textContent='Ready for the next card';}},3500); r.className='res '+cls; r.innerHTML='';var x=document.createElement('div');x.textContent=a;r.appendChild(x); if(b){var y=document.createElement('small');y.textContent=b;r.appendChild(y);}}
 function scList(){
   var l=document.getElementById('sclst'); if(!l)return; l.innerHTML='';
-  var h=document.getElementById('scn'); if(h)h.textContent=SC.log.length+' scanned this session'+(scanPending?' · '+scanPending+' waiting to sync':'');
+  var h=document.getElementById('scn'); if(h)h.textContent=SC.log.length+' scanned this session'+(scanPending?' · waiting to sync':'');
   SC.log.slice(0,40).forEach(function(e){
     var d=document.createElement('div'), s=document.createElement('span'); s.textContent=new Date(e.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+'  '+e.name;
     d.appendChild(s);
     var b=document.createElement('button'); b.textContent='Undo';
-    b.onclick=function(){ if(!db)return; db.doc('scans/'+e.id).delete().then(function(){logEv('scan','Undid the scan of '+e.name);}).catch(function(){}); delete scanDocs[e.id]; scanRebuild(); SC.log=SC.log.filter(function(x){return x!==e;}); scList(); render(); };
+    b.onclick=function(){ if(!db)return; scDelKeys([e.id]).then(function(){logEv('scan','Undid the scan of '+e.name);}).catch(function(){}); scanMergeAll(); SC.log=SC.log.filter(function(x){return x!==e;}); scList(); render(); };
     d.appendChild(b); l.appendChild(d);
   });
 }
@@ -322,12 +335,12 @@ function scHandle(text){
   if(scanDocs[docId]){scBeep(false); scShow('dup',st.name,'Already counted today'); return;}
   if(!db){scBeep(false); scShow('bad','Not saved','Saving is not available in this view'); return;}
   var rec={sid:id,day:day,ts:now};
-  scanDocs[docId]=rec; scanRebuild();                 /* shows on screen at once, even offline */
+  scanDocs[docId]=rec; scanNew[docId]=rec; scanRebuild();                 /* shows on screen at once, even offline */
   SC.log.unshift({id:docId,name:st.name,ts:now}); scList();
   SC.hold=performance.now()+900; scBeep(true); scShow('ok',st.name,(st.sch?st.sch+' · ':'')+'participation saved');
-  db.doc('scans/'+docId).set(rec).catch(function(e){
-    delete scanDocs[docId]; scanRebuild(); SC.log=SC.log.filter(function(x){return x.id!==docId;}); scList();
-    scShow('bad','NOT saved: '+st.name,'Error: '+((e&&e.code)||'unknown')+(e&&e.code==='permission-denied'?' (add a rule for the "scans" collection)':''));
+  db.dayScans.mark(day,id,now).catch(function(e){
+    delete scanDocs[docId]; delete scanNew[docId]; scanRebuild(); SC.log=SC.log.filter(function(x){return x.id!==docId;}); scList();
+    scShow('bad','NOT saved: '+st.name,'Error: '+((e&&e.code)||'unknown')+(e&&e.code==='permission-denied'?' (add a rule for the "scansd" collection)':''));
   });
 }
 function scStatus(){var e=document.getElementById('scst'); if(!e)return; var v=document.getElementById('scvid'); e.textContent=(SC.err?'Problem: '+SC.err+' · ':'')+'Camera '+(v&&v.videoWidth?v.videoWidth+'x'+v.videoHeight:'starting')+' · frames checked: '+SC.frames+' · '+(typeof jsQR==='function'?'reader ready':'reader MISSING');}
@@ -437,19 +450,18 @@ function scClear(all){
   if(!db){toast('Saving is not available in this view');return;}
   var day=scToday(), ids=Object.keys(scanDocs).filter(function(k){return all||scanDocs[k].day===day;});
   if(!ids.length){toast('No scans to delete');return;}
-  var chunks=[]; for(var i=0;i<ids.length;i+=400)chunks.push(ids.slice(i,i+400));
-  Promise.all(chunks.map(function(c){var b=db.batch(); c.forEach(function(id){b.delete(db.doc('scans/'+id));}); return b.commit();}))
+  scDelKeys(ids)
     .then(function(){logEv('scan','Deleted '+ids.length+' scan'+(ids.length===1?'':'s')+(all?' (all)':' from today')); toast('Deleted '+ids.length+' scan'+(ids.length===1?'':'s'));})
     .catch(function(e){toast('Could not delete ('+((e&&e.code)||'error')+')');});
-  ids.forEach(function(id){delete scanDocs[id];});
+  scanMergeAll();
   SC.log=SC.log.filter(function(e){return ids.indexOf(e.id)<0;});
-  scanRebuild(); scList(); render();
+  scList(); render();
 }
 function viewScanTab(){
   var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length, ask=((scAsk==='t'&&todayN)||(scAsk==='a'&&tot))?scAsk:null;
   return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and saves that student as present for today. One scan per student per day; scanning twice does nothing. No stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
-    '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>'+scanPending+' waiting to sync.</b>':'')+'</p>'+
+    '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>Some scans are waiting to sync.</b>':'')+'</p>'+
     (tot?(ask
       ? '<div class="note" style="margin-top:12px"><b>'+(ask==='t'?'Delete '+todayN+' scan'+(todayN===1?'':'s')+' from today?':'Delete all '+tot+' scan'+(tot===1?'':'s')+'?')+'</b> This cannot be undone.<div class="flex" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="scno">Cancel</button><button class="btn danger" id="scyes">Yes, delete</button></div></div>'
       : '<div class="flex" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
@@ -1449,7 +1461,7 @@ function logCsv(){
   }).catch(function(){toast('Could not read the log');});
 }
 
-var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config','scans','log'];
+var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config','scans','scansd','log'];
 function viewBackup(){
   var ok=db&&!bkRun;
   var h='<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, awards, bonuses, Kobo imports, class records and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
@@ -1493,7 +1505,7 @@ function doRestore(){
     BK_COLS.forEach(function(name){
       var inb=c[name]||{};
       Object.keys(cur[name]||{}).forEach(function(id){if(!(id in inb))jobs.push(function(){return db.collection(name).doc(id).delete();});});
-      Object.keys(inb).forEach(function(id){jobs.push(function(){return db.collection(name).doc(id).set(inb[id]);});});
+      Object.keys(inb).forEach(function(id){jobs.push(function(){return name==='scansd'?db.raw.set(name,id,inb[id]):db.collection(name).doc(id).set(inb[id]);});});
     });
     function worker(){
       if(i>=jobs.length)return Promise.resolve();
@@ -1706,7 +1718,18 @@ function wrapDb(fs){
     set:function(d,o){b.set(d._r,enc(o)); return w;},
     commit:function(){return b.commit();}};
     return w;}
-  return {collection:function(n){return cr(fs.collection(n));},doc:function(p){return dr(fs.doc(p));},batch:bt};
+  /* per-day scan records: one small record per day and student group, changed field by field so phones never overwrite each other */
+  function sb(sid){return (parseInt(String(sid).replace(/\D/g,''),10)||0)%4;}
+  var ds={
+    mark:function(day,sid,ts){var o={}; o[sid]=ts; return fs.collection('scansd').doc(day+'_'+sb(sid)).set({day:Number(day),e:o},{merge:true});},
+    unmark:function(day,sids){
+      var g={}; sids.forEach(function(s){(g[sb(s)]=g[sb(s)]||{})[s]=firebase.firestore.FieldValue.delete();});
+      return Promise.all(Object.keys(g).map(function(b){return fs.collection('scansd').doc(day+'_'+b).set({e:g[b]},{merge:true});}));
+    },
+    listen:function(cb,er){return fs.collection('scansd').onSnapshot(function(s){cb(s.docs.map(function(d){var x=d.data()||{}; return {day:Number(x.day)||0,e:x.e||{},pending:!!(d.metadata&&d.metadata.hasPendingWrites)};}));},er);}
+  };
+  var rw={set:function(col,id,o){return fs.collection(col).doc(id).set(o);}};
+  return {collection:function(n){return cr(fs.collection(n));},doc:function(p){return dr(fs.doc(p));},batch:bt,dayScans:ds,raw:rw};
 }
 var dlShim={save:function(o){return new Promise(function(res){
   var ext=String(o.filename).split('.').pop().toLowerCase(), mt={html:'text/html',json:'application/json',csv:'text/csv',zip:'application/zip'}[ext]||'application/octet-stream';
@@ -1773,10 +1796,13 @@ function init(){
     },function(){logLoaded=true;});
     db.collection('scans').onSnapshot(function(sn){
       var nd={}, pend=0; sn.docs.forEach(function(d){nd[d.id]=d.data(); if(d.hasPendingWrites)pend++;});
-      /* keep scans saved on this phone that the server has not confirmed yet */
-      Object.keys(scanDocs).forEach(function(k){ if(!(k in nd)&&SC.log.some(function(e){return e.id===k;}))nd[k]=scanDocs[k]; });
-      scanDocs=nd; scanPending=pend; scanLoaded=true; scanRebuild(); scList(); render();
-    },function(){});
+      scanOld=nd; scanPendOld=pend; scanMergeAll(); scList(); render();
+    },function(){scanLoaded=true;});
+    db.dayScans.listen(function(rows){
+      var nd={}, pend=0;
+      rows.forEach(function(r){ if(r.pending)pend++; Object.keys(r.e).forEach(function(sid){nd[r.day+'_'+sid]={sid:sid,day:r.day,ts:Number(r.e[sid])||0};}); });
+      scanNew=nd; scanPendNew=pend; scanMergeAll(); scList(); render();
+    },function(){scanLoaded=true;});
     db.collection('imports').onSnapshot(function(sn){
       var ni={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[]}, hd=null;
       sn.docs.forEach(function(d){
