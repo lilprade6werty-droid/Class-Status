@@ -450,8 +450,9 @@ function scClear(all){
   if(!db){toast('Saving is not available in this view');return;}
   var day=scToday(), ids=Object.keys(scanDocs).filter(function(k){return all||scanDocs[k].day===day;});
   if(!ids.length){toast('No scans to delete');return;}
-  scDelKeys(ids)
-    .then(function(){logEv('scan','Deleted '+ids.length+' scan'+(ids.length===1?'':'s')+(all?' (all)':' from today')); toast('Deleted '+ids.length+' scan'+(ids.length===1?'':'s'));})
+  var tp=(navigator.onLine===false)?Promise.resolve(trashSave(ids,all)):trashSave(ids,all);
+  tp.then(function(){return scDelKeys(ids);})
+    .then(function(){scanMergeAll(); render(); logEv('scan','Deleted '+ids.length+' scan'+(ids.length===1?'':'s')+(all?' (all)':' from today')+'; a copy is kept for 30 days'); toast('Deleted '+ids.length+' scan'+(ids.length===1?'':'s'));})
     .catch(function(e){toast('Could not delete ('+((e&&e.code)||'error')+')');});
   scanMergeAll();
   SC.log=SC.log.filter(function(e){return ids.indexOf(e.id)<0;});
@@ -463,12 +464,12 @@ function viewScanTab(){
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
     '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>Some scans are waiting to sync.</b>':'')+'</p>'+
     (tot?(ask
-      ? '<div class="note" style="margin-top:12px"><b>'+(ask==='t'?'Delete '+todayN+' scan'+(todayN===1?'':'s')+' from today?':'Delete all '+tot+' scan'+(tot===1?'':'s')+'?')+'</b> This cannot be undone.<div class="flex" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="scno">Cancel</button><button class="btn danger" id="scyes">Yes, delete</button></div></div>'
+      ? '<div class="note" style="margin-top:12px"><b>'+(ask==='t'?'Delete '+todayN+' scan'+(todayN===1?'':'s')+' from today?':'Delete all '+tot+' scan'+(tot===1?'':'s')+'?')+'</b> A copy is kept for 30 days, so you can bring them back.'+(ask==='a'?'<input type="text" id="scword" autocomplete="off" placeholder="Type DELETE to confirm" style="margin-top:10px">':'')+'<div class="flex" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="scno">Cancel</button><button class="btn danger" id="scyes">Yes, delete</button></div></div>'
       : '<div class="flex" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
         (todayN?'<button class="btn ghost" id="scclt">Delete today\'s scans ('+todayN+')</button>':'')+
         '<button class="btn ghost" id="sccla">Delete all scans ('+tot+')</button></div>')+
       '<p class="mute" style="margin:6px 0 0">For test scans. You will be asked to confirm; there is no time limit. This does not touch your imported class record.</p>':'')+
-    '<div class="note"><b id="scnet">'+scNetText()+'</b> Scans save on this phone and upload by themselves when the connection returns. To reload the page without signal, open it online at least twice first so it can save itself on this device.</div></div>';
+    trashHtml()+'<div class="note"><b id="scnet">'+scNetText()+'</b> Scans save on this phone and upload by themselves when the connection returns. To reload the page without signal, open it online at least twice first so it can save itself on this device.</div></div>';
 }
 
 var tab='award', sid=null, q='', expanded=null, armed=null, scAsk=null;
@@ -782,7 +783,7 @@ function importRecord(files){
       if(JSON.stringify(doc).length>230000){scMsg('This class record is too large to store.',true);return;}
       chunks.push(doc);
     }
-    var old=sc.docs||[], wr=db.doc('scores/main').set({at:Date.now(),n:ids.length,rows:m.rows,un:m.un.slice(0,60),fz:m.fz.slice(0,40)});
+    var old=sc.docs||[], wr=snapBefore('sc').then(function(){return db.doc('scores/main').set({at:Date.now(),n:ids.length,rows:m.rows,un:m.un.slice(0,60),fz:m.fz.slice(0,40)});});
     chunks.forEach(function(doc,k){wr=wr.then(function(){return db.doc('scores/c'+k).set(doc);});});
     wr=wr.then(function(){
       var p2=Promise.resolve();
@@ -1294,6 +1295,7 @@ function importFiles(files){
   chain.then(function(){
     var out=parseSheets(sheets,roster);
     if(!out.cnt&&!out.pcnt&&!out.ucnt&&!out.un.length){impMsg('No stamps, participation or point uses found. Make sure the file is the KoboToolbox export that includes the stamps and participation sheets.',true);return;}
+    var merged=false; if(impMerge&&imp.at){out=mergeOut(out); merged=true;}
     var doc={tot:out.tot,cnt:out.cnt,pcnt:out.pcnt,ucnt:out.ucnt,used:out.used,at:Date.now(),un:out.un.slice(0,50)};
     if(JSON.stringify(doc).length>230000){impMsg('This export is too large to store.',true);return;}
     var idm={}; Object.keys(out.part).concat(Object.keys(out.stamps),Object.keys(out.uses)).forEach(function(k){idm[k]=1;});
@@ -1304,7 +1306,7 @@ function importFiles(files){
       if(JSON.stringify(mm).length>230000){impMsg('This export is too large to store.',true);return;}
       chunks.push(mm);
     }
-    var old=imp.pdocs||[], wr=db.doc('imports/kobo').set(doc);
+    var old=imp.pdocs||[], wr=snapBefore('imp').then(function(){return db.doc('imports/kobo').set(doc);});
     chunks.forEach(function(mm,k){wr=wr.then(function(){return db.doc('imports/p'+k).set(mm);});});
     wr=wr.then(function(){
       var p2=Promise.resolve();
@@ -1312,7 +1314,7 @@ function importFiles(files){
       return p2;
     });
     return wr.then(function(){
-      logEv('import','Imported Kobo export: '+out.cnt+' stamps, '+out.pcnt+' participation scans, '+out.ucnt+' point uses'+(out.un.length?'; '+out.un.length+' not matched':'')); impMsg('Imported '+out.cnt+' stamps, '+out.pcnt+' participation scans and '+out.ucnt+' point use'+(out.ucnt===1?'':'s')+(out.un.length?'; '+out.un.length+' could not be matched to a student.':'.'),false);
+      logEv('import',(merged?'Merged Kobo export (those days replaced, other days kept); totals now: ':'Imported Kobo export: ')+out.cnt+' stamps, '+out.pcnt+' participation scans, '+out.ucnt+' point uses'+(out.un.length?'; '+out.un.length+' not matched':'')); impMsg((merged?'Merged. Now ':'Imported ')+out.cnt+' stamps, '+out.pcnt+' participation scans and '+out.ucnt+' point use'+(out.ucnt===1?'':'s')+(out.un.length?'; '+out.un.length+' could not be matched to a student.':'.'),false);
     });
   }).catch(function(e){impMsg('Could not import ('+((e&&(e.code||e.message))||'error')+').',true);});
 }
@@ -1331,14 +1333,15 @@ function skipCard(){
 function viewImport(){
   var unl=imp.un||[];
   return '<div class="card"><h2>Import from KoboToolbox</h2>'+
-    '<p class="mute">In KoboToolbox, open your project, go to Data → Downloads, choose XLS, and export. Then pick the downloaded file here. Each import replaces the previous one, so always use the newest full export. If your submissions are in more than one Kobo project, pick all their exports together.</p>'+
+    '<p class="mute">In KoboToolbox, open your project, go to Data → Downloads, choose XLS, and export. Then pick the downloaded file here. If your submissions are in more than one Kobo project, pick all their exports together.</p>'+
+    '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><input type="checkbox" id="impmerge"'+(impMerge?' checked':'')+' style="margin-top:3px"><span>Add to the current import. Days in the new file replace those same days, and every other day is kept. Untick it to replace everything with this file.</span></label>'+
     '<input type="file" id="impf" accept=".xlsx,.xls,.csv" multiple>'+
     '<div id="impmsg" class="note" style="display:none"></div></div>'+
     '<div class="card"><h2>Current import</h2>'+
     (imp.at?'<p>'+imp.cnt+' stamps, '+(imp.pcnt||0)+' participation scans and '+(imp.ucnt||0)+' point uses, imported '+esc(fmt(imp.at))+'.'+(unl.length?' <b>'+unl.length+' scan'+(unl.length>1?'s':'')+' not matched:</b> '+esc(unl.slice(0,8).join('; '))+(unl.length>8?'…':''):' All matched.')+'</p>'+
       ((imp.hc||imp.hstale)?'<p class="mute">'+imp.hc+' imported item'+(imp.hc===1?'':'s')+' removed by you (stamps, point uses or dates)'+(imp.hstale?'; '+imp.hstale+' removal'+(imp.hstale===1?'':'s')+' no longer match this import':'')+'. <button class="btn '+(armed==='hideclr'?'danger':'ghost')+'" style="padding:4px 10px" id="hideclr">'+(armed==='hideclr'?'Sure?':'Restore all')+'</button></p>':'')+
       '<button class="btn '+(armed==='impclr'?'danger':'ghost')+'" id="impclr">'+(armed==='impclr'?'Sure?':'Clear import')+'</button>'
-      :'<div class="empty">Nothing imported yet.</div>')+'</div>'+
+      :'<div class="empty">Nothing imported yet.</div>')+undoBox('imp')+'</div>'+
     skipCard()+'<div class="card"><h2>Import class record</h2>'+
     '<p class="mute">Pick your TMC class record workbook (the one with the Prelim, Midterm, Semi-final and Final columns). Students are matched to your Roster by name, because the workbook has no student IDs. Each import replaces the previous one.</p>'+
     '<input type="file" id="scf" accept=".xlsx,.xls">'+
@@ -1346,7 +1349,7 @@ function viewImport(){
     (sc.at?'<p>Scores for '+sc.n+' students, imported '+esc(fmt(sc.at))+'.'+(sc.un.length?' <b>'+sc.un.length+' not matched:</b> '+esc(sc.un.slice(0,8).join('; '))+(sc.un.length>8?'\u2026':''):' All matched.')+'</p>'+
       (sc.fz.length?'<p class="mute">Matched by similar spelling, please check: '+esc(sc.fz.slice(0,6).join('; '))+(sc.fz.length>6?'\u2026':'')+'</p>':'')+
       '<button class="btn '+(armed==='scclr'?'danger':'ghost')+'" id="scclr">'+(armed==='scclr'?'Sure?':'Clear class record')+'</button>'
-      :'<div class="empty">No class record imported yet.</div>')+'</div>'+
+      :'<div class="empty">No class record imported yet.</div>')+undoBox('sc')+'</div>'+
     '<p class="mute">Imported stamps are added to the stamps you gave in this app, and both show in Totals. If an imported stamp, point use or date is wrong, open the student in Totals and tap Remove (or the \u00d7 on a date). Removals are remembered when you import again.</p>';
 }
 function pvMsg(t){var el=$('#pvmsg'); if(!el)return; el.style.display='block'; el.textContent=t;}
@@ -1414,6 +1417,99 @@ function viewRoster(){
     }).join(''):'<div class="empty">Empty.</div>')+'</div>';
 }
 /* ---------- backup and restore ---------- */
+/* ---------- safety net: undo for imports, merge, scan trash, backup reminder ---------- */
+var PREV={imp:null,sc:null}, TRASH=[], impMerge=true;
+var UNDO_DEFS={
+  imp:{src:'imports',prev:'importprev',pick:function(id){return id==='kobo'||/^p\d+$/.test(id);},label:'Kobo import'},
+  sc:{src:'scores',prev:'scoresprev',pick:function(id){return id==='main'||/^c\d+$/.test(id);},label:'class record'}
+};
+function readSet(col,pick){return db.collection(col).get().then(function(sn){var m={}; sn.docs.forEach(function(d){if(pick(d.id))m[d.id]=d.data();}); return m;});}
+function writeSet(col,pick,set){
+  return db.collection(col).get().then(function(sn){
+    var p=Promise.resolve();
+    sn.docs.forEach(function(d){if(pick(d.id)&&!(d.id in set))p=p.then(function(){return db.doc(col+'/'+d.id).delete();});});
+    Object.keys(set).forEach(function(id){p=p.then(function(){return db.doc(col+'/'+id).set(set[id]);});});
+    return p;
+  });
+}
+function prevMeta(cur){var mn=cur.kobo||cur.main||{}; return {at:Date.now(),n:Object.keys(cur).length,empty:!Object.keys(cur).length,cnt:mn.cnt||0,pcnt:mn.pcnt||0,ucnt:mn.ucnt||0,sn:mn.n||0};}
+/* keep a copy of the current version before it is replaced or cleared */
+function snapBefore(key){
+  var d=UNDO_DEFS[key];
+  return readSet(d.src,d.pick).then(function(cur){
+    var all=Object.assign({},cur,{_meta:prevMeta(cur)});
+    return writeSet(d.prev,function(id){return id==='_meta'||d.pick(id);},all);
+  });
+}
+/* swap the saved copy with the current version (so a second tap switches back) */
+function undoSwap(key){
+  var d=UNDO_DEFS[key];
+  return Promise.all([readSet(d.src,d.pick),readSet(d.prev,d.pick),db.doc(d.prev+'/_meta').get()]).then(function(r){
+    var cur=r[0], prev=r[1];
+    if(!r[2].exists)throw new Error('noprev');
+    return writeSet(d.src,d.pick,prev).then(function(){
+      return writeSet(d.prev,function(id){return id==='_meta'||d.pick(id);},Object.assign({},cur,{_meta:prevMeta(cur)}));
+    });
+  });
+}
+function doUndo(key){
+  toast('Working\u2026 keep this page open');
+  undoSwap(key).then(function(){logEv('restore','Switched the '+UNDO_DEFS[key].label+' back to the saved version'); toast('Done. Switched to the saved version.');})
+   .catch(function(e){toast(e&&e.message==='noprev'?'Nothing saved to undo':'Could not undo ('+((e&&e.code)||'error')+')');});
+}
+function undoBox(key){
+  var m=PREV[key]; if(!m)return '';
+  var what=m.empty?'nothing (it was empty)':(key==='imp'?(m.cnt+' stamps, '+m.pcnt+' participation scans and '+m.ucnt+' point uses'):('scores for '+m.sn+' students')), id=key==='imp'?'undoimp':'undosc';
+  return '<div class="note" style="margin-top:12px"><b>Saved copy of the version before the last change</b> ('+esc(fmt(m.at))+'): '+what+'.<div class="flex" style="margin-top:8px"><button class="btn '+(armed===id?'danger':'ghost')+'" id="'+id+'">'+(armed===id?'Sure? Swap back':'Undo last change')+'</button></div><p class="mute" style="margin:8px 0 0">This swaps the saved copy with what you have now. Tap it again afterwards to switch back.</p></div>';
+}
+/* merge a new Kobo export into the current import: days in the new file replace those days, other days are kept */
+function mergeOut(nw){
+  var days={}, ids={}, part={}, stamps={}, uses={}, tot={}, used={}, cnt=0, pcnt=0, ucnt=0;
+  function dayOf(e){return parseInt(e,10);}
+  Object.keys(nw.part).forEach(function(k){nw.part[k].forEach(function(d){days[d]=1;});});
+  Object.keys(nw.stamps).forEach(function(k){nw.stamps[k].forEach(function(e){days[dayOf(e)]=1;});});
+  Object.keys(nw.uses).forEach(function(k){nw.uses[k].forEach(function(e){days[dayOf(e)]=1;});});
+  var oP=imp.partRaw||{}, oS=imp.stampsRaw||{}, oU=imp.usesRaw||{};
+  [oP,oS,oU,nw.part,nw.stamps,nw.uses].forEach(function(o){Object.keys(o).forEach(function(k){ids[k]=1;});});
+  Object.keys(ids).forEach(function(id){
+    var p=(oP[id]||[]).filter(function(d){return !days[d];}).concat(nw.part[id]||[]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort(function(a,b){return a-b;});
+    var s=(oS[id]||[]).filter(function(e){return !days[dayOf(e)];}).concat(nw.stamps[id]||[]).sort(function(a,b){return dayOf(a)-dayOf(b);});
+    var us=(oU[id]||[]).filter(function(e){return !days[dayOf(e)];}).concat(nw.uses[id]||[]).sort(function(a,b){return dayOf(a)-dayOf(b);});
+    if(p.length){part[id]=p; pcnt+=p.length;}
+    if(s.length){var n=0,sum=0; s.forEach(function(e){n++; sum+=Number(e.split(':')[1])||0;}); stamps[id]=s; tot[id]=[n,Math.round(sum*100)/100]; cnt+=n;}
+    if(us.length){var t=0; us.forEach(function(e){t+=Number(e.split(':')[1])||0;}); uses[id]=us; used[id]=Math.round(t*100)/100; ucnt+=us.length;}
+  });
+  var un=(imp.un||[]).slice(); (nw.un||[]).forEach(function(x){if(un.indexOf(x)<0)un.push(x);});
+  return {tot:tot,cnt:cnt,un:un,part:part,pcnt:pcnt,stamps:stamps,used:used,uses:uses,ucnt:ucnt};
+}
+/* deleted scans are kept for 30 days */
+function trashSave(ids,all){
+  var recs=ids.map(function(k){var o=scanDocs[k]; return [Number(o.day)||0,o.sid,Number(o.ts)||0];}), gid=Date.now(), parts=Math.ceil(recs.length/3000), jobs=[], i;
+  for(i=0;i<recs.length;i+=3000)jobs.push(db.collection('scantrash').add({ts:gid,gid:gid,part:jobs.length,parts:parts,n:recs.length,all:!!all,recs:recs.slice(i,i+3000)}));
+  return Promise.all(jobs);
+}
+function trashRestore(gid){
+  var g=TRASH.filter(function(x){return x.gid===gid;})[0]; if(!g||!db)return;
+  var recs=[]; g.docs.forEach(function(d){d.recs.forEach(function(r){recs.push({day:r[0],sid:r[1],ts:r[2]});});});
+  toast('Restoring '+recs.length+' scans\u2026');
+  db.dayScans.markMany(recs).then(function(){return Promise.all(g.docs.map(function(d){return db.doc('scantrash/'+d.id).delete();}));})
+    .then(function(){logEv('scan','Restored '+recs.length+' deleted scan'+(recs.length===1?'':'s')); toast('Restored '+recs.length+' scans');})
+    .catch(function(){toast('Could not restore');});
+}
+function trashHtml(){
+  var g=TRASH.slice(0,5); if(!g.length)return '';
+  return '<div style="margin-top:14px"><b>Recently deleted</b><span class="mute"> (kept for 30 days)</span>'+g.map(function(x){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span>'+esc(fmt(x.ts))+' \u00b7 '+x.n+' scan'+(x.n===1?'':'s')+(x.all?' (all)':' (today)')+'</span><button class="btn ghost" style="padding:4px 10px" data-tr="'+x.gid+'">Restore</button></div>';}).join('')+'</div>';
+}
+/* reminder to download a backup */
+function bkBanner(){
+  if(!db||!loaded.config||tab==='backup')return '';
+  var days=config.bk?Math.floor((Date.now()-config.bk)/86400000):null;
+  if(days!==null&&days<3)return '';
+  var sn=0; try{sn=Number(localStorage.getItem('bkSnooze'))||0;}catch(e){}
+  if(Date.now()<sn)return '';
+  return '<div class="note" style="margin-top:10px"><b>'+(days===null?'No backup recorded yet.':'Your last backup was '+days+' days ago.')+'</b> A backup protects you if something is deleted or overwritten by mistake.<div class="flex" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn" id="bkgo2">Back up now</button><button class="btn ghost" id="bksnz">Remind me tomorrow</button></div></div>';
+}
+
 /* ---------- offline status for the scan tab ---------- */
 function scNetText(){return navigator.onLine===false?'Offline: scans are saved on this phone.':'Online.';}
 ['online','offline'].forEach(function(ev){window.addEventListener(ev,function(){var e=document.getElementById('scnet'); if(e)e.textContent=scNetText();});});
@@ -1487,7 +1583,7 @@ function backupAll(){
   bkReadAll().then(function(c){
     if(!Object.keys(c.roster).length&&!Object.keys(c.awards).length&&!Object.keys(c.imports).length){toast('Nothing to back up yet');return;}
     var d=new Date(), ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-    logEv('backup','Downloaded a backup');
+    logEv('backup','Downloaded a backup'); db.doc('config/main').update({bk:Date.now()}).catch(function(){});
     save('stamp-points-backup-'+ds+'.json',new Blob([JSON.stringify({app:'stamp-points',v:1,at:Date.now(),c:c})],{type:'application/json'}));
   }).catch(function(){toast('Could not read everything. Check your connection and try again.');}).then(function(){bkRun=false;render();});
 }
@@ -1572,6 +1668,7 @@ function render0(app){
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
   var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['backup','Backup'],['log','Log']];
   html+='<h1>Stamp Points</h1><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+  html+=bkBanner();
   html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
   app.innerHTML=html; bind();
 }
@@ -1592,6 +1689,13 @@ function bind(){
   var lgq=$('#lgq'); if(lgq)lgq.oninput=function(){logQ=lgq.value; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();};
   var lgk=$('#lgk'); if(lgk)lgk.onchange=function(){logK=lgk.value; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();};
   var lgc=$('#lgcsv'); if(lgc)lgc.onclick=logCsv;
+  var imm=$('#impmerge'); if(imm)imm.onchange=function(){impMerge=imm.checked;};
+  var uim=$('#undoimp'); if(uim)uim.onclick=function(){confirmThen('undoimp',function(){doUndo('imp');});};
+  var usc=$('#undosc'); if(usc)usc.onclick=function(){confirmThen('undosc',function(){doUndo('sc');});};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-tr]'),function(b){b.onclick=function(){trashRestore(Number(b.getAttribute('data-tr')));};});
+  var scw=$('#scword'), scy2=$('#scyes'); if(scw&&scy2){scy2.disabled=true; scw.oninput=function(){scy2.disabled=scw.value.trim().toUpperCase()!=='DELETE';};}
+  var bg2=$('#bkgo2'); if(bg2)bg2.onclick=function(){backupAll();};
+  var bz2=$('#bksnz'); if(bz2)bz2.onclick=function(){try{localStorage.setItem('bkSnooze',String(Date.now()+86400000));}catch(e){} render();};
   var tqi=$('#tq'); if(tqi)tqi.oninput=function(){tq=tqi.value;var c=$('#ttab');c.innerHTML=totalsTableHtml();bindTotalsRows(c);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rm');confirmThen('rm'+id,function(){ if(db){var r0=roster[id]; db.doc('roster/'+id).delete().then(function(){logEv('roster','Removed student '+(r0?r0.name:id)+' ('+id+')'+(r0&&r0.blk?', block '+r0.blk:''),id);}).catch(function(){toast('Could not remove');}); } });};});
   var sc=$('#savecap'); if(sc)sc.onclick=function(){saveConfig({cap:Math.max(0,Number($('#cap').value)||0)});};
@@ -1617,12 +1721,12 @@ function bind(){
   var pc=$('#pvclr'); if(pc)pc.onclick=function(){pv=null;render();};
   var fi=$('#impf'); if(fi)fi.onchange=function(){importFiles(fi.files);};
   var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
-  var scc=$('#scclr'); if(scc)scc.onclick=function(){confirmThen('scclr',function(){ if(!db)return; var p4=db.doc('scores/main').delete(); (sc.docs||[]).forEach(function(id){p4=p4.then(function(){return db.doc('scores/'+id).delete();});}); p4.then(function(){logEv('remove','Cleared the class record'); toast('Class record cleared');}).catch(function(){toast('Could not clear');}); });};
+  var scc=$('#scclr'); if(scc)scc.onclick=function(){confirmThen('scclr',function(){ if(!db)return; var p4=snapBefore('sc').then(function(){return db.doc('scores/main').delete();}); (sc.docs||[]).forEach(function(id){p4=p4.then(function(){return db.doc('scores/'+id).delete();});}); p4.then(function(){logEv('remove','Cleared the class record'); toast('Class record cleared');}).catch(function(){toast('Could not clear');}); });};
   Array.prototype.forEach.call(app.querySelectorAll('[data-sv]'),function(el){el.onchange=function(){var sv=Object.assign({},config.sv||{}); sv[el.getAttribute('data-sv')]=el.checked?1:0; saveConfig({sv:sv});};});
   var skg=$('#skgo'); if(skg)skg.onclick=function(){var d=Number($('#skd').value), sc=$('#skb').value; if(d)setHide('d',sc,d,true);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-sk]'),function(b){b.onclick=function(){var p=b.getAttribute('data-sk').split('|'); setHide('d',p.slice(0,-1).join('|'),Number(p[p.length-1]),false);};});
   var hc=$('#hideclr'); if(hc)hc.onclick=function(){confirmThen('hideclr',function(){ if(db)db.doc('imports/hide').delete().then(function(){logEv('restore','Restored all removed items'); toast('All removed items restored');}).catch(function(){toast('Could not restore');}); });};
-  var ic=$('#impclr'); if(ic)ic.onclick=function(){confirmThen('impclr',function(){ if(db){var p3=Promise.resolve(); ['kobo','hide'].concat(imp.pdocs||[]).forEach(function(id){p3=p3.then(function(){return db.doc('imports/'+id).delete();});}); p3.then(function(){logEv('remove','Cleared the Kobo import'); toast('Import cleared');}).catch(function(){toast('Could not clear');});} });};
+  var ic=$('#impclr'); if(ic)ic.onclick=function(){confirmThen('impclr',function(){ if(db){var p3=snapBefore('imp'); ['kobo','hide'].concat(imp.pdocs||[]).forEach(function(id){p3=p3.then(function(){return db.doc('imports/'+id).delete();});}); p3.then(function(){logEv('remove','Cleared the Kobo import'); toast('Import cleared');}).catch(function(){toast('Could not clear');});} });};
   var rn=$('#rn'); if(rn)rn.oninput=function(){draft.roster=rn.value;};
   var rbi=$('#rb'); if(rbi)rbi.oninput=function(){draft.rblk=rbi.value;};
   var an=$('#addn'); if(an)an.onclick=addNames;
@@ -1726,6 +1830,7 @@ function wrapDb(fs){
       var g={}; sids.forEach(function(s){(g[sb(s)]=g[sb(s)]||{})[s]=firebase.firestore.FieldValue.delete();});
       return Promise.all(Object.keys(g).map(function(b){return fs.collection('scansd').doc(day+'_'+b).set({e:g[b]},{merge:true});}));
     },
+    markMany:function(recs){var g={}; recs.forEach(function(r){var id=r.day+'_'+sb(r.sid), o=g[id]||(g[id]={day:Number(r.day),e:{}}); o.e[r.sid]=r.ts;}); return Promise.all(Object.keys(g).map(function(id){return fs.collection('scansd').doc(id).set(g[id],{merge:true});}));},
     listen:function(cb,er){return fs.collection('scansd').onSnapshot(function(s){cb(s.docs.map(function(d){var x=d.data()||{}; return {day:Number(x.day)||0,e:x.e||{},pending:!!(d.metadata&&d.metadata.hasPendingWrites)};}));},er);}
   };
   var rw={set:function(col,id,o){return fs.collection(col).doc(id).set(o);}};
@@ -1821,6 +1926,18 @@ function init(){
         else if(/^c\d+$/.test(d.id)){ns.docs.push(d.id); var r=o.r||{}; Object.keys(r).forEach(function(k){ns.by[k]=r[k];});}
       });
       sc=ns; render();
+    },function(){});
+    db.doc('importprev/_meta').onSnapshot(function(d){PREV.imp=d.exists?d.data():null; render();},function(){});
+    db.doc('scoresprev/_meta').onSnapshot(function(d){PREV.sc=d.exists?d.data():null; render();},function(){});
+    db.collection('scantrash').onSnapshot(function(sn){
+      var g={}, old=Date.now()-30*86400000;
+      sn.docs.forEach(function(d){
+        var o=d.data()||{};
+        if(o.ts&&o.ts<old){db.doc('scantrash/'+d.id).delete().catch(function(){}); return;}
+        var k=o.gid||o.ts; (g[k]=g[k]||{gid:k,ts:o.ts,n:o.n||0,all:!!o.all,docs:[]}).docs.push({id:d.id,recs:o.recs||[]});
+      });
+      TRASH=Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){return b.ts-a.ts;});
+      render();
     },function(){});
     db.doc('config/main').onSnapshot(function(d){
       if(d.exists)config=Object.assign({cap:0,mode:'app',link:'',form:'',hi:0},d.data());
