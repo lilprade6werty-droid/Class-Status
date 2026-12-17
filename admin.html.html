@@ -139,6 +139,7 @@ details.per summary{cursor:pointer;font-weight:600}
 </head><body>
 <main>
 <h1>Class Status</h1>
+<p class="mute" id="upd" style="margin:-6px 0 10px;font-size:13px"></p>
 <p class="mute">Enter your student ID, the code your instructor gave you, and your name.</p>
 <form id="f" class="card" autocomplete="off">
 <label for="sid">Student ID</label><input id="sid" required autocapitalize="characters">
@@ -174,7 +175,7 @@ function unb64(x){var r=atob(x),a=new Uint8Array(r.length);for(var i=0;i<r.lengt
 function fail(m){var e=$('err');e.textContent=m;e.hidden=false;}
 function idle(){$('go').disabled=!data;$('go').textContent='Show my points';}
 getJ('manifest','student-data.json')
-.then(function(d){data=d;idle();})
+.then(function(d){data=d;idle();var ue=$('upd'); if(ue&&d.at)ue.textContent='Points last updated '+new Date(d.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});})
 .catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quiz','Q'],['a','Activities','A'],['o','Oral / participation','O'],['j','Project','P']];
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
@@ -1092,7 +1093,7 @@ function viewTotals(){
     '</div>'+
     '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own stamps and total. After each Kobo import, tap <b>Export for students</b> and unzip the new <b>student-data.zip</b> and upload all of its files again.</p>'+
     (sc.at?'<div class="mute">Show class record to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-sv="'+o[0]+'" style="width:auto"'+((config.sv||{})[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>':'<p class="mute">To show quizzes, projects and grades, import your class record in the Import tab first.</p>')+
-    '<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkexp">Export as files (GitHub)</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
+    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkexp">Export as files (GitHub)</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
     '<p class="mute">Unzip <b>student-data.zip</b>, then upload <b>index.html</b> and every file from the zip (student-data.json, data-0.json, data-1.json and so on) together to ONE GitHub Pages repository or Netlify Drop. One repository is enough, because each phone only downloads one small file. Give each student their own code from the codes file, and never upload that file.</p></div>';
 }
 
@@ -1510,13 +1511,119 @@ function bkBanner(){
   return '<div class="note" style="margin-top:10px"><b>'+(days===null?'No backup recorded yet.':'Your last backup was '+days+' days ago.')+'</b> A backup protects you if something is deleted or overwritten by mistake.<div class="flex" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn" id="bkgo2">Back up now</button><button class="btn ghost" id="bksnz">Remind me tomorrow</button></div></div>';
 }
 
+/* ---------- not published yet ---------- */
+function pubChanges(){
+  var t=config.pub||0, n=0, K={stamp:1,use:1,bonus:1,remove:1,restore:1,undo:1,roster:1,import:1,scan:1,attend:1,settings:1};
+  LOG.forEach(function(e){if(e.ts>t&&K[e.k])n++;});
+  Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&Number(o.ts)>t)n++;});
+  return n;
+}
+function pubReady(){return db&&loaded.config&&!/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId);}
+function pubBanner(){
+  if(!pubReady()||!Object.keys(roster).length)return '';
+  var n=pubChanges(); if(config.pub&&!n)return '';
+  return '<div class="note" style="margin-top:10px"><b>'+(config.pub?'Students are seeing data from '+esc(fmt(config.pub))+'.':'Nothing has been published to students from this page yet.')+'</b>'+(config.pub?' '+n+' change'+(n===1?'':'s')+' made since then are not visible to them.':'')+'<div class="flex" style="margin-top:8px"><button class="btn" id="pubgo">Publish now</button></div></div>';
+}
+function pubStatusLine(){
+  var n=pubChanges();
+  return '<p class="mute" style="margin:8px 0"><b>'+(config.pub?'Last published: '+esc(fmt(config.pub))+'.':'Not published from this page yet.')+'</b>'+(config.pub?' '+n+' change'+(n===1?'':'s')+' since then.':'')+'</p>';
+}
+
+/* ---------- fix tab: data check and manual attendance ---------- */
+var attQ='', attSid=null;
+function checkIssues(){
+  var g=[], st=students(), bl=blocks(), bd=blockDays();
+  function add(t,rows){if(rows.length)g.push({t:t,rows:rows});}
+  function names(a){return a.slice(0,8).map(function(x){return esc(typeof x==='object'?(x.name||JSON.stringify(x)):x);}).join(', ')+(a.length>8?' and '+(a.length-8)+' more':'');}
+  var un=imp.un||[]; if(un.length)add('Kobo scans not matched to a student ('+un.length+')',[names(un)+'. Add them in the Roster tab or correct the name, then import again.']);
+  var sun=sc.un||[]; if(sun.length)add('Class record rows not matched to a student ('+sun.length+')',[names(sun)]);
+  if(bl.length){var nb=st.filter(function(s){return !s.blk;}).map(function(s){return s.name;}); if(nb.length)add('Students without a block ('+nb.length+')',[names(nb)]);}
+  var byId={}, byNm={}, dup=[];
+  st.forEach(function(s){
+    if(s.sch){var k=s.sch.toLowerCase(); (byId[k]=byId[k]||[]).push(s.name);}
+    var k2=(s.blk+'|'+s.name).toLowerCase(); (byNm[k2]=byNm[k2]||[]).push(s.name);
+  });
+  Object.keys(byId).forEach(function(k){if(byId[k].length>1)dup.push('Same ID '+esc(k)+': '+names(byId[k]));});
+  Object.keys(byNm).forEach(function(k){if(byNm[k].length>1)dup.push(esc(byNm[k][0])+' is listed '+byNm[k].length+' times in the same block');});
+  add('Possible duplicates ('+dup.length+')',dup.slice(0,8));
+  var ghost=Object.keys(scanDocs).filter(function(k){var o=scanDocs[k]; return o&&!roster[o.sid];});
+  if(ghost.length)add('Scans for students who are not in the roster ('+ghost.length+')',['These scans do not count for anyone. Add the student back in the Roster tab if they were removed by mistake.']);
+  var wrong=[];
+  Object.keys(bd).forEach(function(b){
+    var mem=st.filter(function(s){return (s.blk||'')===b;}); if(mem.length<10)return;
+    bd[b].forEach(function(d){
+      var n=mem.filter(function(s){return partOf(s).indexOf(d)>=0;}).length;
+      if(n<=Math.max(1,Math.floor(mem.length*0.1)))wrong.push(esc(b||'No block')+' \u00b7 '+esc(dayStr(d))+': only '+n+' of '+mem.length+' present'+(b?' <button class="btn ghost" style="padding:4px 10px;margin-left:6px" data-skd="'+esc(b)+'|'+d+'">Skip this day</button>':''));
+    });
+  });
+  add('Days with very few present, possibly a wrong date ('+wrong.length+')',wrong.slice(0,10));
+  var never=[]; Object.keys(bd).forEach(function(b){if(bd[b].length<3)return; st.forEach(function(s){if((s.blk||'')===b&&!partOf(s).length)never.push(s.name);});});
+  add('Never marked present ('+never.length+')',never.length?[names(never)+'. Check their card or the dates, or they may really be absent.']:[]);
+  if(imp.hstale>0)add('Removals that no longer match ('+imp.hstale+')',['These came from an earlier import. They do not change any totals.']);
+  var pn=pubChanges(); if(pubReady()&&(!config.pub||pn))add('Not yet published',[config.pub?pn+' change'+(pn===1?'':'s')+' since students last saw their points ('+esc(fmt(config.pub))+').':'Nothing has been published to students from this page yet.']);
+  return g;
+}
+function checkCard(){
+  var g=checkIssues(), h='<div class="card"><h2>Data check</h2><p class="mute" style="margin-top:0">Looks for common problems so they do not go unnoticed. It only reads your data and changes nothing.</p>';
+  if(!g.length)h+='<div class="empty">No problems found.</div>';
+  g.forEach(function(x){h+='<div style="padding:10px 0;border-top:1px solid var(--line)"><b>'+esc(x.t)+'</b>'+x.rows.map(function(r){return '<div class="mute" style="margin-top:4px">'+r+'</div>';}).join('')+'</div>';});
+  return h+'</div>';
+}
+function attResHtml(){
+  var q=attQ.trim().toLowerCase(); if(!q)return '';
+  var r=students().filter(function(s){return s.name.toLowerCase().indexOf(q)>=0||s.sch.toLowerCase().indexOf(q)>=0||s.id.toLowerCase()===q;}).slice(0,8);
+  if(!r.length)return '<div class="empty">No match.</div>';
+  return r.map(function(s){return '<button class="btn ghost" style="display:block;width:100%;text-align:left;margin-top:6px" data-att="'+esc(s.id)+'">'+esc(s.name)+(s.blk?' \u00b7 '+esc(s.blk):'')+'</button>';}).join('');
+}
+function attDays(s){
+  var d={}; ((blockDays()[s.blk||'']||[])).forEach(function(x){d[x]=1;}); partRawOf(s).forEach(function(x){d[x]=1;});
+  return Object.keys(d).map(Number).sort(function(a,b){return b-a;});
+}
+function attStudentHtml(){
+  var s=students().filter(function(x){return x.id===attSid;})[0]; if(!s)return '';
+  var days=attDays(s), pres=partOf(s), ko=(imp.part&&imp.part[s.id])||[], kr=(imp.partRaw&&imp.partRaw[s.id])||[], sp=scanPart[s.id]||[], today=scToday();
+  var td=new Date(), tv=td.getFullYear()+'-'+('0'+(td.getMonth()+1)).slice(-2)+'-'+('0'+td.getDate()).slice(-2);
+  var h='<div class="card"><h2>'+esc(s.name)+'</h2><p class="mute" style="margin-top:0">'+(s.blk?esc(s.blk)+' \u00b7 ':'')+pres.length+' of '+days.length+' class days present</p>'+
+    '<label for="attd" style="margin-top:0">Add a date</label><div class="flex" style="gap:8px;flex-wrap:wrap"><input type="date" id="attd" value="'+tv+'" max="'+tv+'" style="max-width:200px"><button class="btn" id="attadd">Mark present</button></div>';
+  h+=days.map(function(d){
+    var p=pres.indexOf(d)>=0, src=[]; if(ko.indexOf(d)>=0)src.push('Kobo'); if(sp.indexOf(d)>=0)src.push('scan'); if(!p&&kr.indexOf(d)>=0)src.push('Kobo scan removed');
+    var key='ap'+d, lab=p?(armed===key?'Sure? Mark absent':'Mark absent'):'Mark present';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><b>'+esc(dayStr(d))+'</b><div class="mute">'+(p?'Present':'Absent')+(src.length?' \u00b7 '+esc(src.join(', ')):'')+'</div></div><button class="btn '+(p&&armed===key?'danger':'ghost')+'" style="padding:6px 12px" data-ap="'+d+'" data-st="'+(p?'0':'1')+'">'+lab+'</button></div>';
+  }).join('');
+  return h+(days.length?'':'<div class="empty">No class days recorded for this block yet. Use Add a date.</div>')+'</div>';
+}
+function viewFix(){
+  return checkCard()+'<div class="card"><h2>Fix attendance</h2><p class="mute" style="margin-top:0">Mark a student present or absent on a past date, for a lost card or a scanning mistake. Search for the student first.</p><input type="text" id="attq" placeholder="Search a name or ID" value="'+esc(attQ)+'" autocomplete="off"><div id="attres">'+attResHtml()+'</div></div>'+(attSid&&roster[attSid]?attStudentHtml():'');
+}
+function attPresent(s,d){
+  if(!db)return;
+  if(skipDays(s.blk).indexOf(d)>=0){toast('That day is skipped for this block. Restore it in the Import tab first.');return;}
+  if(partOf(s).indexOf(d)>=0){toast('Already marked present on that day');return;}
+  var raw=(imp.partRaw&&imp.partRaw[s.id])||[], kept=(imp.part&&imp.part[s.id])||[];
+  if(raw.indexOf(d)>=0&&kept.indexOf(d)<0){setHide('m',s.id,d,false);return;}
+  var y=Math.floor(d/10000), m=Math.floor(d/100)%100, dd=d%100, ts=new Date(y,m-1,dd,12,0,0).getTime(), key=d+'_'+s.id, rec={sid:s.id,day:d,ts:ts};
+  scanDocs[key]=rec; scanNew[key]=rec; scanRebuild();
+  db.dayScans.mark(d,s.id,ts).then(function(){logEv('attend','Marked '+s.name+' present on '+dayStr(d),s.id);})
+    .catch(function(){delete scanDocs[key]; delete scanNew[key]; scanRebuild(); render(); toast('Could not save');});
+  toast(s.name+' marked present on '+dayStr(d)); render();
+}
+function attAbsent(s,d){
+  if(!db)return;
+  var key=d+'_'+s.id, did=false, kept=(imp.part&&imp.part[s.id])||[];
+  if(key in scanDocs){scDelKeys([key]); scanMergeAll(); logEv('attend','Marked '+s.name+' absent on '+dayStr(d)+' (scan removed)',s.id); did=true;}
+  if(kept.indexOf(d)>=0){setHide('m',s.id,d,true); did=true;}
+  if(!did)toast('Already absent on that day'); else toast(s.name+' marked absent on '+dayStr(d));
+  render();
+}
+function bindAttRes(){Array.prototype.forEach.call(document.querySelectorAll('[data-att]'),function(b){b.onclick=function(){attSid=b.getAttribute('data-att'); attQ=''; render();};});}
+
 /* ---------- offline status for the scan tab ---------- */
 function scNetText(){return navigator.onLine===false?'Offline: scans are saved on this phone.':'Online.';}
 ['online','offline'].forEach(function(ev){window.addEventListener(ev,function(){var e=document.getElementById('scnet'); if(e)e.textContent=scNetText();});});
 
 /* ---------- change log ---------- */
 var LOG=[], logLoaded=false, logQ='', logK='';
-var LOGK={stamp:'Stamp',use:'Points used',bonus:'Bonus',remove:'Removed',restore:'Restored',undo:'Undo',roster:'Students',import:'Import',scan:'Scan',settings:'Settings',backup:'Backup',publish:'Publish'};
+var LOGK={stamp:'Stamp',use:'Points used',bonus:'Bonus',remove:'Removed',restore:'Restored',undo:'Undo',roster:'Students',import:'Import',scan:'Scan',attend:'Attendance',settings:'Settings',backup:'Backup',publish:'Publish'};
 var LOG_SZ={1:'Small',3:'Medium',5:'Large'};
 function logEv(k,t,sid){ if(!db)return; try{db.collection('log').add({ts:Date.now(),k:k,t:String(t).slice(0,300),sid:sid||''}).catch(function(){});}catch(e){} }
 function logHide(kind,id,key,on){
@@ -1666,10 +1773,11 @@ function render0(app){
   if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
   else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
-  var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['backup','Backup'],['log','Log']];
+  var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['fix','Fix'],['backup','Backup'],['log','Log']];
   html+='<h1>Stamp Points</h1><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
   html+=bkBanner();
-  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
+  html+=pubBanner();
+  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
   app.innerHTML=html; bind();
 }
 
@@ -1689,6 +1797,20 @@ function bind(){
   var lgq=$('#lgq'); if(lgq)lgq.oninput=function(){logQ=lgq.value; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();};
   var lgk=$('#lgk'); if(lgk)lgk.onchange=function(){logK=lgk.value; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();};
   var lgc=$('#lgcsv'); if(lgc)lgc.onclick=logCsv;
+  var atq=$('#attq'); if(atq)atq.oninput=function(){attQ=atq.value; var c=$('#attres'); if(c){c.innerHTML=attResHtml(); bindAttRes();}};
+  bindAttRes();
+  Array.prototype.forEach.call(app.querySelectorAll('[data-ap]'),function(b){b.onclick=function(){
+    var d=Number(b.getAttribute('data-ap')), on=b.getAttribute('data-st')==='1', s=students().filter(function(x){return x.id===attSid;})[0]; if(!s)return;
+    if(on)attPresent(s,d); else confirmThen('ap'+d,function(){attAbsent(s,d);});
+  };});
+  var ada=$('#attadd'); if(ada)ada.onclick=function(){
+    var v=$('#attd').value, s=students().filter(function(x){return x.id===attSid;})[0]; if(!s)return;
+    if(!v){toast('Pick a date first');return;}
+    var d=Number(v.replace(/-/g,'')); if(d>scToday()){toast('That date is in the future');return;}
+    attPresent(s,d);
+  };
+  Array.prototype.forEach.call(app.querySelectorAll('[data-skd]'),function(b){b.onclick=function(){var p=b.getAttribute('data-skd').split('|'); setHide('d',p.slice(0,-1).join('|'),Number(p[p.length-1]),true);};});
+  var pgo=$('#pubgo'); if(pgo)pgo.onclick=function(){exportStudents(true);};
   var imm=$('#impmerge'); if(imm)imm.onchange=function(){impMerge=imm.checked;};
   var uim=$('#undoimp'); if(uim)uim.onclick=function(){confirmThen('undoimp',function(){doUndo('imp');});};
   var usc=$('#undosc'); if(usc)usc.onclick=function(){confirmThen('undosc',function(){doUndo('sc');});};
@@ -1795,7 +1917,7 @@ function pubWrite(o,salt,at){
   b.set(col.doc('manifest'),{j:JSON.stringify({v:2,n:o.ns,it:LK_IT,salt:salt,at:at})});
   for(k=0;k<o.shards.length;k++){js=JSON.stringify(o.shards[k]); if(js.length>900000)throw new Error('big'); b.set(col.doc('d'+k),{j:js});}
   for(k=o.ns;k<32;k++)b.delete(col.doc('d'+k));
-  return b.commit().then(function(){logEv('publish','Published to students ('+o.shards.length+' data files)'); toast('Published. Students can now see the latest points.');});
+  return b.commit().then(function(){logEv('publish','Published to students ('+o.shards.length+' data files)'); db.doc('config/main').update({pub:at}).catch(function(){}); toast('Published. Students can now see the latest points.');});
 }
 var authScreen=false;
 /* Documents are saved as one JSON text field, so any data this app produces is accepted as is. */
