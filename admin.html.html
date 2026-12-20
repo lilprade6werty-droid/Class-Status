@@ -70,10 +70,30 @@ h2{font:600 18px/1.25 var(--serif);margin:0 0 11px;padding-bottom:7px;border-bot
   scrollbar-width:none;-ms-overflow-style:none}
 .tabs::-webkit-scrollbar{display:none}
 @media (max-width:760px){.tabs{-webkit-mask-image:linear-gradient(90deg,#000 96%,rgba(0,0,0,.45));mask-image:linear-gradient(90deg,#000 96%,rgba(0,0,0,.45))}}
-.tab{flex:0 0 auto;padding:10px 13px;border:0;border-bottom:2px solid transparent;background:transparent;
+.tab{flex:0 0 auto;padding:10px 11px;border:0;border-bottom:2px solid transparent;background:transparent;
   color:var(--mute);font:600 14.5px/1 var(--sans);cursor:pointer;margin-bottom:-1px;border-radius:0;white-space:nowrap}
 .tab:hover{color:var(--ink)}
 .tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.bstats{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.bstats .stat{padding:11px 8px 10px;border-left:1px solid var(--line)}
+.bstats .stat:first-child{border-left:0;padding-left:0}
+.bstats .stat b{display:block;font:600 24px/1 var(--serif)}
+.bstats .stat span{display:block;margin-top:5px;font-size:12px;color:var(--mute)}
+.bgrid{display:grid;grid-template-columns:1fr;gap:0 10px}
+@media (min-width:700px){.bgrid{grid-template-columns:1fr 1fr}}
+.brank{flex:0 0 22px;color:var(--mute);font-weight:600;font-size:13px}
+.bnum{flex:0 0 auto;min-width:58px;text-align:right}
+.bnum b{display:block;font:600 22px/1 var(--serif)}
+.bnum span{font-size:11px;color:var(--mute)}
+.row.clk{cursor:pointer}
+h2+.row,h2+p+.row{border-top:0}
+.row.clk:hover{background:var(--tint)}
+@media (max-width:520px){.tabs{justify-content:space-between;-webkit-mask-image:none;mask-image:none}.tab{padding:10px 5px;font-size:14px}}
+.stab{padding:7px 14px;border:1px solid var(--rule);border-radius:3px;background:transparent;color:var(--mute);
+  font:600 13.5px/1 var(--sans);cursor:pointer}
+.stab:hover{color:var(--ink);border-color:var(--ink)}
+.stab.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 
 /* sheets */
 .card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:13px 14px 15px;margin-bottom:10px}
@@ -364,7 +384,7 @@ function renderHist(h,bo){
 function renderAtt(a){
   var box=$('as'); if(!box)return; box.textContent='';
   if(!a||!a.d)return;
-  var d=el('details','per'), sm=el('summary',null,'Roll call');
+  var d=el('details','per'), sm=el('summary',null,'Attendance');
   sm.appendChild(el('span','chip',a.s+' of '+a.d+' days'));
   d.appendChild(sm);
   [['p','Present'],['l','Late'],['x','Excused'],['a','Absent']].forEach(function(k){
@@ -645,6 +665,10 @@ function viewScanTab(){
 }
 
 var tab='award', sid=null, q='', expanded=null, armed=null, scAsk=null;
+/* Two tabs hold three sections each; the section you used last opens when you come back. */
+var GROUPS={totalsg:[['board','Board'],['totals','Table']],setup:[['import','Import'],['roster','Roster'],['cards','Cards']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
+var grpLast={totalsg:'board',setup:'import',care:'fix'};
+function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='', tmode='summary';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
 var draft={roster:'',rblk:null,link:null,form:null,csv:'',period:''};
@@ -1188,7 +1212,7 @@ function cardsHtml(codes){
 }
 function fileStem(){var p=periodName().replace(/[^A-Za-z0-9 _-]+/g,' ').replace(/\s+/g,' ').trim(); return 'class-status'+(p?' '+p:'');}
 function csv(){
-  var t=totals(), rows=[['No','School ID','Block','Name','Stamps','Points','Bonus','Points used','Overall','Class participation (days)','Class days in block','Roll call score','Roll call days','Present','Late','Excused','Absent','Participation dates']], bd=blockDays();
+  var t=totals(), rows=[['No','School ID','Block','Name','Stamps','Points','Bonus','Points used','Overall','Class participation (days)','Class days in block','Attendance score','Attendance days','Present','Late','Excused','Absent','Participation dates']], bd=blockDays();
   view().forEach(function(s){var pd=partOf(s); var ac=attOf(s.id,s.blk); rows.push([s.id,s.sch,s.blk,s.name,t[s.id].n,t[s.id].sum,bonusOf(s),t[s.id].used,overall(s,t[s.id].sum,t[s.id].used),pd.length,(bd[s.blk||'']||[]).length,attScore(s.id,s.blk),attDaysFor(s.blk),ac.p,ac.l,ac.x,ac.a,pd.map(dayStr).join('; ')]);});
   return rows.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');
 }
@@ -1252,7 +1276,7 @@ function detailPanel(s,x,sm){
   if(sm)h+='<div style="padding:2px 0 8px"><b>'+x.n+' stamp'+(x.n===1?'':'s')+' · '+x.sum+' pts'+(s.bo!=null?' · bonus '+s.bo:'')+(x.used?' · used '+x.used:'')+'</b></div>';
   var ad=attDaysFor(s.blk);
   if(ad){var ac=attOf(s.id,s.blk);
-    h+='<div class="mute">Roll call</div><div style="padding:2px 0 8px"><b>'+attScore(s.id,s.blk)+' of '+ad+'</b> \u00b7 '+ac.p+' present, '+ac.l+' late, '+ac.x+' excused, '+ac.a+' absent</div>';}
+    h+='<div class="mute">Attendance (roll call)</div><div style="padding:2px 0 8px"><b>'+attScore(s.id,s.blk)+' of '+ad+'</b> \u00b7 '+ac.p+' present, '+ac.l+' late, '+ac.x+' excused, '+ac.a+' absent</div>';}
   h+='<div class="mute">Class participation dates</div>';
   if(!all.length){h+='<div class="mute">'+(imp.at?'No class participation scans for this student in the last import.':'No KoboToolbox file imported yet. Open the Import tab to load your export.')+'</div>';}
   else{
@@ -1260,17 +1284,17 @@ function detailPanel(s,x,sm){
     all.forEach(function(n){var mk=Math.floor(n/100), g=groups[groups.length-1]; if(!g||g.mk!==mk){g={mk:mk,days:[]};groups.push(g);} g.days.push(n);});
     groups.forEach(function(g){
       h+='<div class="mute" style="margin-top:6px">'+MON[(g.mk%100)-1]+' '+Math.floor(g.mk/100)+'</div><div>'+g.days.map(function(n){
-        var isGot=got.indexOf(n)>=0, isHid=(((imp.hdoc||{}).m||{})[s.id]||[]).indexOf(n)>=0, k='hm'+s.id+n;
-        if(isGot)return '<span class="chip" style="cursor:pointer" data-hide="m|'+esc(s.id)+'|'+n+'|1">'+esc(dayStr(n))+(armed===k?' \u00b7 tap again to remove':' \u00d7')+'</span>';
-        if(isHid)return '<span class="chip miss" style="cursor:pointer" data-hide="m|'+esc(s.id)+'|'+n+'|0">'+esc(dayStr(n))+' \u00b7 removed \u00b7 tap to restore</span>';
-        return '<span class="chip miss">'+esc(dayStr(n))+' \u00b7 missed</span>';
+        var isGot=got.indexOf(n)>=0, isHid=(((imp.hdoc||{}).m||{})[s.id]||[]).indexOf(n)>=0;
+        if(isGot)return '<span class="chip">'+esc(dayStr(n))+'</span>';
+        return '<span class="chip miss">'+esc(dayStr(n))+(isHid?' \u00b7 removed':' \u00b7 missed')+'</span>';
       }).join('')+'</div>';
     });
   }
+  h+='<div class="flex" style="margin-top:8px"><button class="btn ghost" style="padding:5px 11px" data-fixs="'+esc(s.id)+'">Add or remove a day</button></div>';
   return h;
 }
 function totalsTableHtml(){
-  var t=totals(), bd=blockDays(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, sm=tmode==='summary', attShow=attAny(), cols=(sm?3:5)+(attShow?1:0);
+  var t=totals(), bd=blockDays(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, sm=tmode==='summary', attShow=true, cols=(sm?3:5)+1;
   var sts=view().filter(function(s){return !term||s.name.toLowerCase().indexOf(term)>=0||(s.sch||'').toLowerCase().indexOf(term)>=0;});
   if(!sts.length)return '<div class="empty">'+(students().length?'No match.':'No students yet.')+'</div>';
   var body=sts.map(function(s){
@@ -1279,16 +1303,16 @@ function totalsTableHtml(){
     var pct=dn?Math.round(100*pdn/dn):null, low=pct!==null&&pct<50;
     var pc='<td'+(low?' style="color:var(--bad)"':'')+'><b>'+pdn+'</b>'+(dn?'<span class="mute">/'+dn+'</span><div class="mute sub"'+(low?' style="color:var(--bad)"':'')+'>'+pct+'%</div>':'')+'</td>';
     var ad=attDaysFor(s.blk), ac=attOf(s.id,s.blk), asc=attScore(s.id,s.blk), apct=ad?Math.round(100*asc/ad):null;
-    var at=attShow?'<td'+(apct!==null&&apct<50?' style="color:var(--bad)"':'')+'><b>'+asc+'</b><span class="mute">/'+ad+'</span>'+(ac.l||ac.x?'<div class="mute sub">'+(ac.l?ac.l+' late':'')+(ac.l&&ac.x?', ':'')+(ac.x?ac.x+' excused':'')+'</div>':'')+'</td>':'';
+    var at=!ad?'<td class="mute">\u2013</td>':'<td'+(apct<50?' style="color:var(--bad)"':'')+'><b>'+asc+'</b><span class="mute">/'+ad+'</span><div class="mute sub"'+(apct<50?' style="color:var(--bad)"':'')+'>'+apct+'%'+(ac.l?' \u00b7 '+ac.l+' late':'')+(ac.x?' \u00b7 '+ac.x+' exc.':'')+'</div></td>';
     var mid=sm?'<td><b>'+overall(s,x.sum,x.used)+'</b>'+(x.used?'<div class="mute sub">'+x.used+' used</div>':'')+'</td>':'<td>'+x.n+'</td><td>'+x.sum+'</td><td>'+(s.bo!=null?s.bo:'–')+'</td>';
     var h='<tr class="clk" data-ex="'+esc(s.id)+'">'+nm+mid+pc+at+'</tr>';
     if(open){h+='<tr><td colspan="'+cols+'" style="border-top:0"><div class="panel">'+detailPanel(s,x,sm)+'</div><div class="hist">'+stampHist(x,s.id)+'</div></td></tr>';}
     return h;
   }).join('');
   var cap=capOn?' (max '+Number(config.cap)+')':'';
-  var head=(sm?'<th>Name</th><th>Earned'+cap+'</th><th>Participation</th>':'<th>Name</th><th>Stamps</th><th>Points</th><th>Bonus</th><th>Participation</th>')+(attShow?'<th>Roll call</th>':'');
+  var head=(sm?'<th>Name</th><th>Earned'+cap+'</th><th>Participation</th>':'<th>Name</th><th>Stamps</th><th>Points</th><th>Bonus</th><th>Participation</th>')+'<th>Attendance</th>';
   var nodata=!imp.at&&!awards.length?'<div class="note">Nothing to show yet: no stamps have been given in this app and no KoboToolbox file has been imported. Go to <b>Import</b> and load your newest XLS export to fill in stamps and participation dates.</div>':'';
-  return nodata+'<table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>'+(sm?'<p class="mute">Tap a name to see stamps and every date scanned.</p>':'');
+  return nodata+'<table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>'+'<p class="mute">Participation is the scanned class participation; attendance is your roll call. Tap a name for the details.</p>';
 }
 function bindTotalsRows(root){
   Array.prototype.forEach.call(root.querySelectorAll('[data-use]'),function(b){b.onclick=function(){usePoints(b.getAttribute('data-use'));};});
@@ -1304,14 +1328,13 @@ function bindTotalsRows(root){
 function viewTotals(){
   return blockBar()+'<div class="card"><div class="flex" style="margin-bottom:10px"><button class="btn'+(tmode==='summary'?'':' ghost')+'" data-tm="summary">Summary</button><button class="btn'+(tmode==='detailed'?'':' ghost')+'" data-tm="detailed">Detailed</button></div><input type="text" id="tq" placeholder="Search a name or school ID" value="'+esc(tq)+'" autocomplete="off" style="margin-bottom:10px"><div id="ttab">'+totalsTableHtml()+'</div></div>'+
     '<div class="card"><label for="cap">Maximum overall score per student (0 = no limit)</label><div class="flex"><input type="number" min="0" id="cap" style="max-width:120px" value="'+(Number(config.cap)||0)+'"><button class="btn" id="savecap">Save</button></div>'+
-    '<div class="flex" style="margin-top:14px"><button class="btn" id="dlcsv">Download CSV</button><button class="btn ghost" id="cpcsv">Copy CSV</button></div>'+
-    (draft.csv?'<label>Select all and copy:</label><textarea readonly id="csvbox">'+esc(draft.csv)+'</textarea>':'')+
+    '<div class="flex" style="margin-top:14px"><button class="btn" id="dlcsv">Download CSV</button></div>'+
     '</div>'+
-    '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own stamps and total. After each Kobo import, tap <b>Export for students</b> and unzip the new <b>student-data.zip</b> and upload all of its files again.</p>'+
-    (attAny()?'<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0 0 10px"><input type="checkbox" data-sv="att"'+((config.sv||{}).att?' checked':'')+'>Show each student their own roll call</label>':'')+
+    '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own record. Tap <b>Publish to students</b> whenever you want them to see your latest changes.</p>'+
+    '<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0 0 10px"><input type="checkbox" data-sv="att"'+((config.sv||{}).att?' checked':'')+'>Show each student their own attendance</label>'+
     (sc.at?'<div class="mute">Show class record to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-sv="'+o[0]+'" style="width:auto"'+((config.sv||{})[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>':'<p class="mute">To show quizzes, projects and grades, import your class record in the Import tab first.</p>')+
-    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkexp">Export as files (GitHub)</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
-    '<p class="mute">Unzip <b>student-data.zip</b>, then upload <b>index.html</b> and every file from the zip (student-data.json, data-0.json, data-1.json and so on) together to ONE GitHub Pages repository or Netlify Drop. One repository is enough, because each phone only downloads one small file. Give each student their own code from the codes file, and never upload that file.</p></div>';
+    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
+    '<p class="mute">The lookup page only needs uploading again when this page changes how it looks. Give each student their own code from the codes file, and never upload that file.</p></div>';
 }
 
 /*PURE-START*/
@@ -1691,7 +1714,7 @@ function viewImport(){
   var unl=imp.un||[];
   return '<div class="card"><h2>Import from KoboToolbox</h2>'+
     '<p class="mute">In KoboToolbox, open your project, go to Data → Downloads, choose XLS, and export. Then pick the downloaded file here. If your submissions are in more than one Kobo project, pick all their exports together.</p>'+
-    '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><input type="checkbox" id="impmerge"'+(impMerge?' checked':'')+' style="margin-top:3px"><span>Add to the current import. Days in the new file replace those same days, and every other day is kept. Untick it to replace everything with this file.</span></label>'+
+    '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px;font-weight:400"><input type="checkbox" id="impmerge"'+(impMerge?' checked':'')+' style="margin-top:3px"><span>Add to the current import. Days in the new file replace those same days, and every other day is kept. Untick it to replace everything with this file.</span></label>'+
     '<input type="file" id="impf" accept=".xlsx,.xls,.csv" multiple>'+
     '<div id="impmsg" class="note" style="display:none"></div></div>'+
     '<div class="card"><h2>Current import</h2>'+
@@ -2175,6 +2198,76 @@ function viewRoll(){
   return h;
 }
 
+/* ---------- board: who needs attention and who is doing well ---------- */
+var brdRank='a', brdN=10;
+var BRD={a:['Most absences','Fewest absences','absent'],p:['Most points','Fewest points','points'],q:['Highest participation','Lowest participation','participation']};
+function brdData(list){
+  var t=totals(), bd=blockDays();
+  return list.map(function(s){
+    var x=t[s.id], ad=attDaysFor(s.blk), cd=(bd[s.blk||'']||[]).length, pd=partOf(s).length;
+    return {s:s,pts:overall(s,x.sum,x.used),ad:ad,ac:attOf(s.id,s.blk),att:ad?attScore(s.id,s.blk)/ad:null,cd:cd,pd:pd,part:cd?pd/cd:null};
+  });
+}
+function pct(v){return v===null||v===undefined||isNaN(v)?'\u2013':Math.round(v*100)+'%';}
+function avg(a){return a.length?a.reduce(function(p,c){return p+c;},0)/a.length:null;}
+function brdRank2(rows){
+  var nm=function(a,b){return a.s.name.localeCompare(b.s.name);};
+  if(brdRank==='a'){
+    var r=rows.filter(function(x){return x.ad;});
+    return [r.slice().sort(function(a,b){return (b.ac.a-a.ac.a)||((a.att||0)-(b.att||0))||nm(a,b);}),
+            r.slice().sort(function(a,b){return (a.ac.a-b.ac.a)||(b.pts-a.pts)||nm(a,b);})];
+  }
+  if(brdRank==='p')return [rows.slice().sort(function(a,b){return (b.pts-a.pts)||nm(a,b);}),rows.slice().sort(function(a,b){return (a.pts-b.pts)||nm(a,b);})];
+  var q=rows.filter(function(x){return x.cd;});
+  return [q.slice().sort(function(a,b){return (b.part-a.part)||(b.pts-a.pts)||nm(a,b);}),q.slice().sort(function(a,b){return (a.part-b.part)||(a.pts-b.pts)||nm(a,b);})];
+}
+function brdRowHtml(r,i){
+  var big=brdRank==='a'?r.ac.a:brdRank==='p'?r.pts:pct(r.part), bad=(brdRank==='a'&&r.ac.a>=3)||(brdRank==='q'&&r.part!==null&&r.part<0.5);
+  var att=r.ad?pct(r.att)+' attendance'+(r.ac.l?', '+r.ac.l+' late':'')+(r.ac.x?', '+r.ac.x+' excused':''):'no roll call yet';
+  var meta=[esc(r.s.blk||'No block'),att,(r.cd?r.pd+'/'+r.cd+' participation':'no participation yet'),r.pts+' pt'+(r.pts===1?'':'s')];
+  if(brdRank==='p')meta.pop();
+  return '<div class="row clk" data-brs="'+esc(r.s.id)+'"><span class="brank">'+(i+1)+'</span><div class="nm">'+esc(r.s.name)+
+    '<div class="mute sub">'+meta.join(' \u00b7 ')+'</div></div><div class="bnum"'+(bad?' style="color:var(--bad)"':'')+'><b>'+big+'</b><span>'+BRD[brdRank][2]+'</span></div></div>';
+}
+function brdList(title,rows,note){
+  var shown=brdN?rows.slice(0,brdN):rows;
+  return '<div class="card"><h2>'+title+'</h2>'+(note?'<p class="mute" style="margin-top:0">'+note+'</p>':'')+
+    (shown.length?shown.map(brdRowHtml).join(''):'<div class="empty">Nothing to rank yet.</div>')+'</div>';
+}
+function viewBoard(){
+  var list=view();
+  if(!students().length)return '<div class="card"><div class="empty">Add your students in Setup \u2192 Roster first.</div></div>';
+  var rows=brdData(list), h=blockBar();
+  var attA=avg(rows.filter(function(r){return r.ad;}).map(function(r){return r.att;})),
+      partA=avg(rows.filter(function(r){return r.cd;}).map(function(r){return r.part;})),
+      ptsA=avg(rows.map(function(r){return r.pts;})), absT=rows.reduce(function(p,r){return p+r.ac.a;},0);
+  h+='<div class="card"><div class="bstats">'+
+    '<div class="stat"><b>'+rows.length+'</b><span>Students</span></div>'+
+    '<div class="stat"><b>'+pct(attA)+'</b><span>Attendance</span></div>'+
+    '<div class="stat"><b>'+pct(partA)+'</b><span>Participation</span></div>'+
+    '<div class="stat"><b>'+(ptsA===null?'\u2013':Math.round(ptsA*10)/10)+'</b><span>Average points</span></div></div>'+
+    '<p class="mute" style="margin:8px 0 0">'+(blk?esc(blk):'All blocks')+' \u00b7 '+absT+' absence'+(absT===1?'':'s')+' recorded. Tap a student to open their full record.</p>'+
+    '<div class="flex" style="margin-top:12px">'+[['a','Absences'],['p','Points'],['q','Participation']].map(function(o){return '<button class="stab'+(brdRank===o[0]?' on':'')+'" data-brk="'+o[0]+'">'+o[1]+'</button>';}).join('')+
+    '<span class="mute" style="margin-left:auto">Show</span>'+[[10,'10'],[25,'25'],[0,'All']].map(function(o){return '<button class="stab'+(brdN===o[0]?' on':'')+'" data-brn="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div></div>';
+  var rk=brdRank2(rows);
+  if(brdRank==='a'&&!rk[0].length){
+    h+='<div class="card"><div class="empty">No roll call yet'+(blk?' for '+esc(blk):'')+'. Absences appear here once you take one.<div class="flex" style="justify-content:center;margin-top:10px"><button class="btn" data-tab="roll">Go to Roll call</button></div></div></div>';
+  } else {
+    var none=brdRank==='a'?rk[1].filter(function(r){return !r.ac.a;}).length:0;
+    h+='<div class="bgrid">'+brdList(BRD[brdRank][0],rk[0])+brdList(BRD[brdRank][1],rk[1],brdRank==='a'?(none+' student'+(none===1?' has':'s have')+' no absences; those with the most points come first.'):'')+'</div>';
+  }
+  if(!blk&&blocks().length>1){
+    var bl=blocks(); if(students().some(function(s){return !s.blk;}))bl=bl.concat(['']);
+    h+='<div class="card"><h2>By block</h2><table><thead><tr><th>Block</th><th>Students</th><th>Attendance</th><th>Absences</th><th>Participation</th><th>Avg points</th></tr></thead><tbody>'+
+      bl.map(function(b){
+        var rr=rows.filter(function(r){return (r.s.blk||'')===b;});
+        var a=avg(rr.filter(function(r){return r.ad;}).map(function(r){return r.att;})), pq=avg(rr.filter(function(r){return r.cd;}).map(function(r){return r.part;})), pa=avg(rr.map(function(r){return r.pts;}));
+        return '<tr class="clk" data-brb="'+esc(b)+'"><td><b>'+esc(b||'No block')+'</b></td><td>'+rr.length+'</td><td>'+pct(a)+'</td><td>'+rr.reduce(function(p,r){return p+r.ac.a;},0)+'</td><td>'+pct(pq)+'</td><td>'+(pa===null?'\u2013':Math.round(pa*10)/10)+'</td></tr>';
+      }).join('')+'</tbody></table><p class="mute">Tap a block to see only its students.</p></div>';
+  }
+  return h;
+}
+
 /* ---------- fix tab: data check and manual class participation ---------- */
 var attQ='', attSid=null;
 function checkIssues(){
@@ -2205,7 +2298,7 @@ function checkIssues(){
   add('Days when almost nobody took part, possibly a wrong date ('+wrong.length+')',wrong.slice(0,10));
   var never=[]; Object.keys(bd).forEach(function(b){if(bd[b].length<3)return; st.forEach(function(s){if((s.blk||'')===b&&!partOf(s).length)never.push(s.name);});});
   add('Never recorded as taking part ('+never.length+')',never.length?[names(never)+'. Check their card or the dates, or they may simply not have taken part yet.']:[]);
-  if(imp.hstale>0)add('Removals that no longer match ('+imp.hstale+')',['These came from an earlier import. They do not change any totals.']);
+
   var rcw=[];
   Object.keys(attSum).forEach(function(k){
     var sm=attSum[k], ds=Object.keys(sm.days||{}).map(Number), mem=st.filter(function(s){return slugOf(s.blk)===k;});
@@ -2216,7 +2309,7 @@ function checkIssues(){
     if(every)rcw.push(esc(sm.blk||'No block')+': everyone is absent on every day, which usually means a roll call was saved by mistake');
   });
   add('Roll call worth a look ('+rcw.length+')',rcw.slice(0,6));
-  var pn=pubChanges(); if(pubReady()&&(!config.pub||pn))add('Not yet published',[config.pub?pn+(pubMore()?'+':'')+' change'+(pn===1?'':'s')+' since students last saw their points ('+esc(fmt(config.pub))+').':'Nothing has been published to students from this page yet.']);
+
   return g;
 }
 function checkCard(){
@@ -2255,8 +2348,9 @@ function attPresent(s,d){
   if(!db)return;
   if(skipDays(s.blk).indexOf(d)>=0){toast('That day is skipped for this block. Restore it in the Import tab first.');return;}
   if(partOf(s).indexOf(d)>=0){toast('That day is already counted');return;}
-  var raw=(imp.partRaw&&imp.partRaw[s.id])||[], kept=(imp.part&&imp.part[s.id])||[];
-  if(raw.indexOf(d)>=0&&kept.indexOf(d)<0){setHide('m',s.id,d,false);return;}
+  var raw=(imp.partRaw&&imp.partRaw[s.id])||[], hid=(((imp.hdoc||{}).m||{})[s.id])||[];
+  var inRaw=raw.indexOf(d)>=0, inScan=(scanPart[s.id]||[]).indexOf(d)>=0;
+  if(hid.indexOf(d)>=0){setHide('m',s.id,d,false); if(inRaw||inScan)return;}
   var y=Math.floor(d/10000), m=Math.floor(d/100)%100, dd=d%100, ts=new Date(y,m-1,dd,12,0,0).getTime(), key=d+'_'+s.id, rec={sid:s.id,day:d,ts:ts};
   scanDocs[key]=rec; scanNew[key]=rec; scanRebuild();
   db.dayScans.mark(d,s.id,ts).then(function(){logEv('attend','Added class participation for '+s.name+' on '+dayStr(d),s.id);})
@@ -2438,10 +2532,12 @@ function render0(app){
   if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
   else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
-  var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['roll','Roll call'],['fix','Fix'],['backup','Backup'],['log','Log']];
-  html+='<header class="mast"><div class="mastrow"><p class="inst">Trinidad Municipal College</p>'+(periodName()?'<p class="term">'+esc(periodName())+'</p>':'')+'</div><p class="mark">Class Status</p><p class="tag">Stamp points and class participation record kept by Ryan Greg</p></header><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
-  if(!(tab==='roll'&&rc)){html+=bkBanner(); html+=pubBanner();}
-  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='roll'?viewRoll(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
+  var tabs=[['award','Award'],['roll','Roll call'],['scan','Scan'],['@totalsg','Totals'],['@setup','Setup'],['@care','Tools']];
+  var g=grpOf(tab); if(g)grpLast[g]=tab;
+  html+='<header class="mast"><div class="mastrow"><p class="inst">Trinidad Municipal College</p>'+(periodName()?'<p class="term">'+esc(periodName())+'</p>':'')+'</div><p class="mark">Class Status</p><p class="tag">Stamp points and class participation record kept by Ryan Greg</p></header><div class="tabs">'+tabs.map(function(x){var on=tab===x[0]||(g&&x[0]==='@'+g); return '<button class="tab'+(on?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    (g?'<div class="subtabs">'+GROUPS[g].map(function(x){return '<button class="stab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>':'');
+  if(!(tab==='roll'&&rc)){html+=bkBanner(); if(tab!=='totals')html+=pubBanner();}
+  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
   app.innerHTML=html; bind();
 }
 
@@ -2451,7 +2547,8 @@ function bind(){
   if(tb&&ot){var l=ot.offsetLeft, r=l+ot.offsetWidth;
     if(l<tb.scrollLeft)tb.scrollLeft=Math.max(0,l-14);
     else if(r>tb.scrollLeft+tb.clientWidth)tb.scrollLeft=r-tb.clientWidth+14;}
-  Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){tab=b.getAttribute('data-tab');armed=null;scAsk=null;render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.onclick=function(){
+    var v=b.getAttribute('data-tab'); tab=(v.charAt(0)==='@')?(grpLast[v.slice(1)]||GROUPS[v.slice(1)][0][0]):v; armed=null;scAsk=null;render();};});
   bindAward(app);
   var sob=$('#scopen'); if(sob)sob.onclick=scOpen;
   var sct=$('#scclt'); if(sct)sct.onclick=function(){scAsk='t';render();};
@@ -2466,6 +2563,13 @@ function bind(){
   var lgk=$('#lgk'); if(lgk)lgk.onchange=function(){logK=lgk.value; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();};
   var lgc=$('#lgcsv'); if(lgc)lgc.onclick=logCsv;
   var lgm=$('#lgmore'); if(lgm)lgm.onclick=logLoadMore;
+  Array.prototype.forEach.call(app.querySelectorAll('[data-brk]'),function(b){b.onclick=function(){brdRank=b.getAttribute('data-brk');render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-brn]'),function(b){b.onclick=function(){brdN=Number(b.getAttribute('data-brn'));render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-brb]'),function(b){b.onclick=function(){blk=b.getAttribute('data-brb');render();window.scrollTo(0,0);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-brs]'),function(b){b.onclick=function(){
+    var id=b.getAttribute('data-brs'), s=roster[id]; if(!s)return;
+    tab='totals'; expanded=id; tq=String(s.name||''); armed=null; render(); window.scrollTo(0,0);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-fixs]'),function(b){b.onclick=function(ev){ev.stopPropagation(); attSid=b.getAttribute('data-fixs'); attQ=''; tab='fix'; render(); window.scrollTo(0,0);};});
   var rcb=$('#rcb'); if(rcb)rcb.onchange=function(){rcBlk=rcb.value;render();};
   var rcdi=$('#rcd'); if(rcdi)rcdi.onchange=function(){rcDate=rcdi.value;};
   var rcsh=$('#rcsh'); if(rcsh)rcsh.onchange=function(){saveConfig({rcShuffle:rcsh.checked?1:0});};
