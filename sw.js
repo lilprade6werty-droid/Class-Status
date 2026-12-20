@@ -1,5 +1,6 @@
 /* Stamp Points admin: lets admin.html open without signal. Upload this file next to admin.html. */
-var CACHE='stamp-admin-v1';
+var CACHE='stamp-admin-v2';
+var FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 var LIBS=[
  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -25,6 +26,12 @@ self.addEventListener('activate',function(e){
 self.addEventListener('fetch',function(e){
   var req=e.request; if(req.method!=='GET')return;
   var url=new URL(req.url);
+  if(FONTS.test(req.url)){
+    e.respondWith(caches.match(req.url).then(function(hit){
+      return hit||fetch(req).then(function(r){var cp=r.clone(); caches.open(CACHE).then(function(c){c.put(req.url,cp);}); return r;}).catch(function(){return hit||Response.error();});
+    }));
+    return;
+  }
   if(LIBS.indexOf(req.url)>=0){
     e.respondWith(caches.match(req.url).then(function(hit){
       return hit||fetch(req).then(function(r){var cp=r.clone(); caches.open(CACHE).then(function(c){c.put(req.url,cp);}); return r;});
