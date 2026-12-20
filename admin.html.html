@@ -54,7 +54,9 @@ body{margin:0;background:var(--bg);color:var(--ink);
 
 /* masthead */
 .mast{padding:16px 0 9px;border-bottom:3px double var(--rule);margin-bottom:2px}
-.inst{margin:0 0 3px;font:600 12.5px/1.2 var(--sans);letter-spacing:.07em;color:var(--acc)}
+.mastrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:3px}
+.inst{margin:0;font:600 12.5px/1.2 var(--sans);letter-spacing:.07em;color:var(--acc)}
+.term{margin:0;font:600 12.5px/1.2 var(--sans);color:var(--mute);white-space:nowrap}
 .mark{font:700 23px/1.05 var(--serif);letter-spacing:-.01em;margin:0}
 .tag{margin:3px 0 0;color:var(--mute);font-size:13px}
 .bar{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:13.5px;color:var(--mute)}
@@ -125,6 +127,29 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc);width:auto;margin
 .p:active{transform:scale(.94)}
 .p:disabled{opacity:.45}
 .bigname{font:700 30px/1.15 var(--serif);margin:8px 0 2px;word-break:break-word}
+.rcname{font:700 32px/1.12 var(--serif);margin:10px 0 2px;word-break:break-word}
+.rcbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 4px}
+.sb{width:34px;height:38px;border-radius:3px;border:1px solid var(--rule);background:var(--card);
+  color:var(--mute);font:700 13px/1 var(--sans);cursor:pointer;padding:0}
+.sb.on[data-k="p"]{background:var(--s4);color:var(--s4i);border-color:var(--s4)}
+.sb.on[data-k="l"]{background:color-mix(in srgb,var(--warn) 26%,var(--card));color:var(--ink);border-color:var(--warn)}
+.sb.on[data-k="x"]{background:var(--s2);color:var(--s2i)}
+.sb.on[data-k="a"]{background:var(--bad);color:var(--card);border-color:var(--bad)}
+.sb:active{transform:scale(.94)}
+.rb{padding:20px 6px;border-radius:4px;border:1px solid var(--rule);font:600 17px/1 var(--sans);
+  cursor:pointer;color:var(--ink);background:var(--card);transition:transform .06s}
+.rb{width:100%}
+.rb.rp{background:var(--s4);color:var(--s4i);border-color:var(--s4)}
+.rb.rl{background:color-mix(in srgb,var(--warn) 18%,var(--card));border-color:var(--warn)}
+.rb.rx{background:var(--s1);color:var(--s1i)}
+.rb.ra{background:transparent;color:var(--bad);border-color:var(--bad)}
+.rb:active{transform:scale(.97)}
+.rcsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px;
+  border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.rcsum .stat{padding:11px 4px;text-align:left;border-left:1px solid var(--line)}
+.rcsum .stat:first-child{border-left:0}
+.rcsum .stat b{display:block;font:600 26px/1 var(--serif)}
+.rcsum .stat .mute{display:block;margin-top:4px;font-size:12px}
 .big{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:18px 0 8px}
 .big button{padding:18px 2px 14px;border-radius:4px;border:1px solid var(--rule);
   font:600 30px/1 var(--serif);cursor:pointer;color:var(--ink);box-shadow:inset 0 0 0 3px var(--card);transition:transform .06s}
@@ -276,6 +301,7 @@ details.per summary .chip{margin-left:8px}
 <div class="grid"><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden><b id="pc"></b><span class="mute" id="pl">Participation</span></div></div>
 <div id="hs"></div>
 <div id="ps"></div>
+<div id="as"></div>
 <div id="sc"></div>
 <p class="mute" id="up"></p>
 <button id="back" type="button">Look up another</button>
@@ -335,17 +361,30 @@ function renderHist(h,bo){
   if(bo){var rb=el('div','crow'); rb.appendChild(el('b',null,'Bonus '+(bo>0?'+':'')+bo)); rb.appendChild(el('span','mute','added by your instructor')); d.appendChild(rb);}
   box.appendChild(d);
 }
+function renderAtt(a){
+  var box=$('as'); if(!box)return; box.textContent='';
+  if(!a||!a.d)return;
+  var d=el('details','per'), sm=el('summary',null,'Roll call');
+  sm.appendChild(el('span','chip',a.s+' of '+a.d+' days'));
+  d.appendChild(sm);
+  [['p','Present'],['l','Late'],['x','Excused'],['a','Absent']].forEach(function(k){
+    if(!a[k[0]])return;
+    var row=el('div','crow'); row.appendChild(el('b',null,k[1])); row.appendChild(el('span','mute',a[k[0]]+' day'+(a[k[0]]===1?'':'s')));
+    d.appendChild(row);
+  });
+  box.appendChild(d);
+}
 function renderPart(pd,pb){
   var box=$('ps'), tile=$('pt'); box.textContent=''; tile.hidden=true;
   if(!pd||!pd.length||!pb)return;
   var rows=pd.map(function(d,i){return [d,pb.charAt(i)==='1'];}).sort(function(a,b){return b[0]-a[0];});
   var got=rows.filter(function(r){return r[1];}).length;
-  $('pc').textContent=got+' / '+rows.length; $('pl').textContent='Class days attended';
+  $('pc').textContent=got+' / '+rows.length; $('pl').textContent='Class days taken part';
   tile.hidden=false;
   var d=el('details','per'), sm=el('summary',null,'Participation');
   sm.appendChild(el('span','chip',got+' of '+rows.length+' days'));
   d.appendChild(sm);
-  rows.forEach(function(r){var row=el('div','crow'); row.appendChild(el('b',null,r[1]?'Participated':'Missed')); row.appendChild(el('span','mute',hDay(r[0]))); d.appendChild(row);});
+  rows.forEach(function(r){var row=el('div','crow'); row.appendChild(el('b',null,r[1]?'Took part':'Did not take part')); row.appendChild(el('span','mute',hDay(r[0]))); d.appendChild(row);});
   box.appendChild(d);
 }
 function renderSc(list){
@@ -398,7 +437,7 @@ $('f').onsubmit=function(ev){
     });
   }).then(function(pt){
     var r=JSON.parse(new TextDecoder().decode(pt));
-    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t;
+    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderAtt(r.at); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t;
     var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
     $('f').hidden=true; $('res').hidden=false;
   }).catch(function(e){fail(e&&e.message==='http'?'Could not load the points data. Please try again later.':'Student ID, code or name not recognized. Check them and try again.');}).then(idle);
@@ -471,7 +510,7 @@ function scHandle(text){
   var rec={sid:id,day:day,ts:now};
   scanDocs[docId]=rec; scanNew[docId]=rec; scanRebuild();                 /* shows on screen at once, even offline */
   SC.log.unshift({id:docId,name:st.name,ts:now}); scList();
-  SC.hold=performance.now()+900; scBeep(true); scShow('ok',st.name,(st.sch?st.sch+' · ':'')+'participation saved');
+  SC.hold=performance.now()+900; scBeep(true); scShow('ok',st.name,(st.sch?st.sch+' · ':'')+'class participation counted');
   db.dayScans.mark(day,id,now).catch(function(e){
     delete scanDocs[docId]; delete scanNew[docId]; scanRebuild(); SC.log=SC.log.filter(function(x){return x.id!==docId;}); scList();
     scShow('bad','NOT saved: '+st.name,'Error: '+((e&&e.code)||'unknown')+(e&&e.code==='permission-denied'?' (add a rule for the "scansd" collection)':''));
@@ -593,7 +632,7 @@ function scClear(all){
 }
 function viewScanTab(){
   var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length, ask=((scAsk==='t'&&todayN)||(scAsk==='a'&&tot))?scAsk:null;
-  return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and saves that student as present for today. One scan per student per day; scanning twice does nothing. No stamps are given here.</p>'+
+  return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and counts that student as taking part today. One scan per student per day; scanning twice does nothing. This is class participation, not your roll call, and no stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
     '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>Some scans are waiting to sync.</b>':'')+'</p>'+
     (tot?(ask
@@ -608,7 +647,7 @@ function viewScanTab(){
 var tab='award', sid=null, q='', expanded=null, armed=null, scAsk=null;
 var blk='', pv=null, tq='', tmode='summary';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
-var draft={roster:'',rblk:null,link:null,form:null,csv:''};
+var draft={roster:'',rblk:null,link:null,form:null,csv:'',period:''};
 var busy=false, usedraft='', useBusy=false, lastAw={};
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -766,7 +805,10 @@ function saveHi(n){
 }
 function configDoc(){var d={cap:Number(config.cap)||0,mode:config.mode,link:config.link||'',form:config.form||'',hi:Number(config.hi)||0,sec:config.sec||'',sv:config.sv||{}};
   /* keep the stamps other writers set, or saving a setting would clear them */
-  if(config.pub)d.pub=Number(config.pub)||0; if(config.bk)d.bk=Number(config.bk)||0; return d;}
+  if(config.pub)d.pub=Number(config.pub)||0; if(config.bk)d.bk=Number(config.bk)||0;
+  if(config.period)d.period=String(config.period); if(config.attL!=null)d.attL=Number(config.attL); if(config.attX!=null)d.attX=Number(config.attX); d.rcShuffle=config.rcShuffle?1:0; if(config.snapAt)d.snapAt=Number(config.snapAt)||0;
+  d.abk=config.abk?1:0; d.abkd=Math.max(1,Number(config.abkd)||1); d.abkeep=Math.max(1,Number(config.abkeep)||7);
+  return d;}
 function addNames(){
   if(!db){toast('Saving is not available in this view');return;}
   var names=draft.roster.split('\n').map(function(s){return s.trim();}).filter(Boolean).map(function(l){var m=/^(\d{2}-\d{4,7})\s*[|,\t]\s*(.+)$/.exec(l);return m?{sch:m[1],name:m[2].trim()}:{sch:'',name:l};});
@@ -1000,7 +1042,9 @@ function lkPart(st){
 function lkShard(st,n){return n>1?crypto.subtle.digest('SHA-256',lkEnc.encode('shard|'+lkId(st))).then(function(h){return new Uint8Array(h)[0]%n;}):Promise.resolve(0);}
 function lkBody(st,x){
   var sid=crypto.getRandomValues(new Uint8Array(16)), dk=crypto.getRandomValues(new Uint8Array(32)), iv=crypto.getRandomValues(new Uint8Array(12));
-  var pp=lkPart(st), body=lkEnc.encode(JSON.stringify({name:st.name,n:x.n,t:overall(st,x.sum,x.used),sc:scFor(st.id),h:lkHist(st.id,x),bo:st.bo||0,pd:pp.d,pb:pp.b}));
+  var pp=lkPart(st), rec={name:st.name,n:x.n,t:overall(st,x.sum,x.used),sc:scFor(st.id),h:lkHist(st.id,x),bo:st.bo||0,pd:pp.d,pb:pp.b};
+  if((config.sv||{}).att&&attDaysFor(st.blk)){var ac=attOf(st.id,st.blk); rec.at={p:ac.p,l:ac.l,x:ac.x,a:ac.a,d:attDaysFor(st.blk),s:attScore(st.id,st.blk)};}
+  var body=lkEnc.encode(JSON.stringify(rec));
   return crypto.subtle.importKey('raw',dk,'AES-GCM',false,['encrypt']).then(function(k){
     return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,body);
   }).then(function(ct){
@@ -1142,9 +1186,10 @@ function cardsHtml(codes){
   }).join('');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stamp cards</title><style>@page{margin:10mm}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:#16202E}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;padding:8mm}.c{border:1px dashed #8A8578;border-radius:0;padding:4mm;text-align:center;break-inside:avoid}.c svg{width:100%;height:auto;max-width:42mm}.nm{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:14px;margin-bottom:2mm;line-height:1.2}.id{font-size:11px;color:#5C6A78;margin-top:2mm}.cd{font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:1.5px;margin-top:1mm}.h{padding:6mm 8mm 0;font-size:12px;color:#5C6A78}@media print{.h{display:none}}</style></head><body><div class="h">Print this page (Ctrl/Cmd+P), then cut along the dashed lines.</div><div class="g">'+items+'</div></body></html>';
 }
+function fileStem(){var p=periodName().replace(/[^A-Za-z0-9 _-]+/g,' ').replace(/\s+/g,' ').trim(); return 'class-status'+(p?' '+p:'');}
 function csv(){
-  var t=totals(), rows=[['No','School ID','Block','Name','Stamps','Points','Bonus','Points used','Overall','Class participation (days)','Class days in block','Participation dates']], bd=blockDays();
-  view().forEach(function(s){var pd=partOf(s); rows.push([s.id,s.sch,s.blk,s.name,t[s.id].n,t[s.id].sum,bonusOf(s),t[s.id].used,overall(s,t[s.id].sum,t[s.id].used),pd.length,(bd[s.blk||'']||[]).length,pd.map(dayStr).join('; ')]);});
+  var t=totals(), rows=[['No','School ID','Block','Name','Stamps','Points','Bonus','Points used','Overall','Class participation (days)','Class days in block','Roll call score','Roll call days','Present','Late','Excused','Absent','Participation dates']], bd=blockDays();
+  view().forEach(function(s){var pd=partOf(s); var ac=attOf(s.id,s.blk); rows.push([s.id,s.sch,s.blk,s.name,t[s.id].n,t[s.id].sum,bonusOf(s),t[s.id].used,overall(s,t[s.id].sum,t[s.id].used),pd.length,(bd[s.blk||'']||[]).length,attScore(s.id,s.blk),attDaysFor(s.blk),ac.p,ac.l,ac.x,ac.a,pd.map(dayStr).join('; ')]);});
   return rows.map(function(r){return r.map(function(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');
 }
 function save(filename,data){
@@ -1205,8 +1250,11 @@ function detailPanel(s,x,sm){
   got.forEach(function(d){if(all.indexOf(d)<0)all.push(d);});
   all.sort(function(a,b){return b-a;});
   if(sm)h+='<div style="padding:2px 0 8px"><b>'+x.n+' stamp'+(x.n===1?'':'s')+' · '+x.sum+' pts'+(s.bo!=null?' · bonus '+s.bo:'')+(x.used?' · used '+x.used:'')+'</b></div>';
-  h+='<div class="mute">Participation dates</div>';
-  if(!all.length){h+='<div class="mute">'+(imp.at?'No participation scans for this student in the last import.':'No KoboToolbox file imported yet. Open the Import tab to load your export.')+'</div>';}
+  var ad=attDaysFor(s.blk);
+  if(ad){var ac=attOf(s.id,s.blk);
+    h+='<div class="mute">Roll call</div><div style="padding:2px 0 8px"><b>'+attScore(s.id,s.blk)+' of '+ad+'</b> \u00b7 '+ac.p+' present, '+ac.l+' late, '+ac.x+' excused, '+ac.a+' absent</div>';}
+  h+='<div class="mute">Class participation dates</div>';
+  if(!all.length){h+='<div class="mute">'+(imp.at?'No class participation scans for this student in the last import.':'No KoboToolbox file imported yet. Open the Import tab to load your export.')+'</div>';}
   else{
     var groups=[];
     all.forEach(function(n){var mk=Math.floor(n/100), g=groups[groups.length-1]; if(!g||g.mk!==mk){g={mk:mk,days:[]};groups.push(g);} g.days.push(n);});
@@ -1222,7 +1270,7 @@ function detailPanel(s,x,sm){
   return h;
 }
 function totalsTableHtml(){
-  var t=totals(), bd=blockDays(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, sm=tmode==='summary', cols=sm?3:5;
+  var t=totals(), bd=blockDays(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, sm=tmode==='summary', attShow=attAny(), cols=(sm?3:5)+(attShow?1:0);
   var sts=view().filter(function(s){return !term||s.name.toLowerCase().indexOf(term)>=0||(s.sch||'').toLowerCase().indexOf(term)>=0;});
   if(!sts.length)return '<div class="empty">'+(students().length?'No match.':'No students yet.')+'</div>';
   var body=sts.map(function(s){
@@ -1230,13 +1278,15 @@ function totalsTableHtml(){
     var nm='<td>'+esc(s.name)+(s.sch?'<div class="mute" style="font-size:12px">'+esc(s.sch)+'</div>':'')+'</td>';
     var pct=dn?Math.round(100*pdn/dn):null, low=pct!==null&&pct<50;
     var pc='<td'+(low?' style="color:var(--bad)"':'')+'><b>'+pdn+'</b>'+(dn?'<span class="mute">/'+dn+'</span><div class="mute sub"'+(low?' style="color:var(--bad)"':'')+'>'+pct+'%</div>':'')+'</td>';
+    var ad=attDaysFor(s.blk), ac=attOf(s.id,s.blk), asc=attScore(s.id,s.blk), apct=ad?Math.round(100*asc/ad):null;
+    var at=attShow?'<td'+(apct!==null&&apct<50?' style="color:var(--bad)"':'')+'><b>'+asc+'</b><span class="mute">/'+ad+'</span>'+(ac.l||ac.x?'<div class="mute sub">'+(ac.l?ac.l+' late':'')+(ac.l&&ac.x?', ':'')+(ac.x?ac.x+' excused':'')+'</div>':'')+'</td>':'';
     var mid=sm?'<td><b>'+overall(s,x.sum,x.used)+'</b>'+(x.used?'<div class="mute sub">'+x.used+' used</div>':'')+'</td>':'<td>'+x.n+'</td><td>'+x.sum+'</td><td>'+(s.bo!=null?s.bo:'–')+'</td>';
-    var h='<tr class="clk" data-ex="'+esc(s.id)+'">'+nm+mid+pc+'</tr>';
+    var h='<tr class="clk" data-ex="'+esc(s.id)+'">'+nm+mid+pc+at+'</tr>';
     if(open){h+='<tr><td colspan="'+cols+'" style="border-top:0"><div class="panel">'+detailPanel(s,x,sm)+'</div><div class="hist">'+stampHist(x,s.id)+'</div></td></tr>';}
     return h;
   }).join('');
   var cap=capOn?' (max '+Number(config.cap)+')':'';
-  var head=sm?'<th>Name</th><th>Earned'+cap+'</th><th>Participation</th>':'<th>Name</th><th>Stamps</th><th>Points</th><th>Bonus</th><th>Participation</th>';
+  var head=(sm?'<th>Name</th><th>Earned'+cap+'</th><th>Participation</th>':'<th>Name</th><th>Stamps</th><th>Points</th><th>Bonus</th><th>Participation</th>')+(attShow?'<th>Roll call</th>':'');
   var nodata=!imp.at&&!awards.length?'<div class="note">Nothing to show yet: no stamps have been given in this app and no KoboToolbox file has been imported. Go to <b>Import</b> and load your newest XLS export to fill in stamps and participation dates.</div>':'';
   return nodata+'<table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>'+(sm?'<p class="mute">Tap a name to see stamps and every date scanned.</p>':'');
 }
@@ -1258,6 +1308,7 @@ function viewTotals(){
     (draft.csv?'<label>Select all and copy:</label><textarea readonly id="csvbox">'+esc(draft.csv)+'</textarea>':'')+
     '</div>'+
     '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own stamps and total. After each Kobo import, tap <b>Export for students</b> and unzip the new <b>student-data.zip</b> and upload all of its files again.</p>'+
+    (attAny()?'<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0 0 10px"><input type="checkbox" data-sv="att"'+((config.sv||{}).att?' checked':'')+'>Show each student their own roll call</label>':'')+
     (sc.at?'<div class="mute">Show class record to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-sv="'+o[0]+'" style="width:auto"'+((config.sv||{})[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>':'<p class="mute">To show quizzes, projects and grades, import your class record in the Import tab first.</p>')+
     pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkexp">Export as files (GitHub)</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
     '<p class="mute">Unzip <b>student-data.zip</b>, then upload <b>index.html</b> and every file from the zip (student-data.json, data-0.json, data-1.json and so on) together to ONE GitHub Pages repository or Netlify Drop. One repository is enough, because each phone only downloads one small file. Give each student their own code from the codes file, and never upload that file.</p></div>';
@@ -1485,6 +1536,145 @@ function importFiles(files){
     });
   }).catch(function(e){impMsg('Could not import ('+((e&&(e.code||e.message))||'error')+').',true);});
 }
+/* ---------- writing into the official TMC E-Class Record ---------- */
+/* The workbook repeats the same 45-column block for each term, starting at column G (Prelim).
+   Inside a block: quizzes +0..+9, activities +12..+21, oral/participation +24..+28.
+   Only the participation columns are written: the Attendance column of the workbook is the roll call,
+   which this app does not keep. The file is edited as a zip, so every formula, merge and format survives. */
+var EC_T=['p','m','s','f'], EC_TN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'};
+var ecFile=null, ecTerm='p', ecSlot=1, ecDays=0, ecRoll=true, ecBusy=false;
+function ecMsg(t,bad){var el=$('#ecmsg'); if(!el)return; el.style.display='block'; el.style.borderLeftColor=bad?'var(--bad)':'var(--acc)'; el.textContent=t;}
+function ecCol(n){var s=''; while(n>0){var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26);} return s;}
+function ecNum(ref){var m=/^[A-Z]+/.exec(String(ref||'A')); m=m?m[0]:'A'; var n=0,i; for(i=0;i<m.length;i++)n=n*26+(m.charCodeAt(i)-64); return n;}
+function ecMatch(aoa){
+  var exact={}, byLast={}, rows=[], un=[];
+  Object.keys(roster).forEach(function(id){
+    var nm=String(roster[id].name||''), ix=nm.indexOf(','), last=ix>=0?nm.slice(0,ix):nm, first=ix>=0?nm.slice(ix+1):'';
+    var lk=scKey(last), fk=scKey(first), full=lk+fk;
+    (exact[full]=exact[full]||[]).push(id); (byLast[lk]=byLast[lk]||[]).push({id:id,full:full,first:fk});
+  });
+  for(var i=9;i<aoa.length;i++){
+    var row=aoa[i]||[], last=String(row[1]||'').trim(), first=String(row[3]||'').trim();
+    if(!last||!first||/^(MALE|FEMALE)$/i.test(last))continue;
+    var lk=scKey(last), fk=scKey(first), full=lk+fk, ids=exact[full], id=null;
+    if(ids&&ids.length===1)id=ids[0];
+    else if(!ids){
+      var c=(byLast[lk]||[]).filter(function(x){return x.full.indexOf(full)===0||full.indexOf(x.full)===0||scLev(x.full,full)<=2||(fk.length>=4&&x.first.slice(0,4)===fk.slice(0,4));});
+      if(c.length===1)id=c[0].id;
+    }
+    if(id)rows.push({r:i+1,id:id}); else un.push(last+', '+first);
+  }
+  return {rows:rows,un:un};
+}
+function ecSet(doc,ref,val){
+  var rn=String(ref).replace(/^[A-Z]+/,'');
+  var sd=doc.getElementsByTagName('sheetData')[0]; if(!sd)return false;
+  var rows=sd.getElementsByTagName('row'), r=null, i;
+  for(i=0;i<rows.length;i++){if(rows[i].getAttribute('r')===rn){r=rows[i];break;}}
+  if(!r)return false;
+  var cs=r.getElementsByTagName('c'), c=null, want=ecNum(ref);
+  for(i=0;i<cs.length;i++){if(cs[i].getAttribute('r')===ref){c=cs[i];break;}}
+  if(!c){
+    c=doc.createElementNS(sd.namespaceURI,'c'); c.setAttribute('r',ref);
+    var placed=false;
+    for(i=0;i<cs.length;i++){if(ecNum(cs[i].getAttribute('r'))>want){r.insertBefore(c,cs[i]);placed=true;break;}}
+    if(!placed)r.appendChild(c);
+  }
+  if(c.getAttribute('t'))c.removeAttribute('t');
+  while(c.firstChild)c.removeChild(c.firstChild);
+  var v=doc.createElementNS(sd.namespaceURI,'v'); v.appendChild(doc.createTextNode(String(val))); c.appendChild(v);
+  return true;
+}
+function ecSheetPaths(zip){
+  return Promise.all([zip.file('xl/workbook.xml').async('string'),zip.file('xl/_rels/workbook.xml.rels').async('string')])
+   .then(function(a){
+    var wx=a[0], rx=a[1], rel={}, m, re=/<Relationship\b[^>]*>/g, out={};
+    while((m=re.exec(rx))){
+      var id=/Id="([^"]+)"/.exec(m[0]), tg=/Target="([^"]+)"/.exec(m[0]);
+      if(id&&tg)rel[id[1]]=tg[1];
+    }
+    var re2=/<sheet\b[^>]*>/g;
+    while((m=re2.exec(wx))){
+      var nm=/name="([^"]+)"/.exec(m[0]), ri=/r:id="([^"]+)"/.exec(m[0]);
+      if(!nm||!ri)continue;
+      var t=String(rel[ri[1]]||'').replace(/^\/?xl\//,'').replace(/^\//,'');
+      if(t)out[nm[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")]='xl/'+t;
+    }
+    return {map:out,wbxml:wx};
+  });
+}
+function ecCalcOnLoad(wx){
+  if(/<calcPr\b[^>]*\/>/.test(wx))return wx.replace(/<calcPr\b([^>]*)\/>/,function(_,a){return '<calcPr'+a.replace(/\s*fullCalcOnLoad="[^"]*"/,'')+' fullCalcOnLoad="1"/>';});
+  if(/<calcPr\b[^>]*>/.test(wx))return wx.replace(/<calcPr\b([^>]*)>/,function(_,a){return '<calcPr'+a.replace(/\s*fullCalcOnLoad="[^"]*"/,'')+' fullCalcOnLoad="1">';});
+  return wx.replace('</workbook>','<calcPr fullCalcOnLoad="1"/></workbook>');
+}
+function ecFill(){
+  if(!ecFile){ecMsg('Choose your class record file first.',true);return;}
+  if(typeof XLSX==='undefined'||typeof JSZip==='undefined'){ecMsg('The spreadsheet tools did not load. Check your connection and reload.',true);return;}
+  if(!Object.keys(roster).length){ecMsg('Add your students in the Roster tab first.',true);return;}
+  if(ecBusy)return; ecBusy=true; ecMsg('Reading the workbook\u2026',false);
+  var t=totals(), ti=EC_T.indexOf(ecTerm); if(ti<0)ti=0;
+  var base=7+45*ti, slot=function(i){return base+24+(Math.max(1,Math.min(5,Number(i)||1))-1);};
+  var oral=slot(ecSlot), dcol=Number(ecDays)?slot(ecDays):0, acol=ecRoll?base+38:0;
+  if(dcol&&dcol===oral){ecMsg('Pick two different columns, or set the second one to "do not write".',true);return;}
+  var val={}; students().forEach(function(s){val[s.id]={p:overall(s,t[s.id].sum,t[s.id].used),a:partOf(s).length,
+    r:attDaysFor(s.blk)?attScore(s.id,s.blk):null};});   /* no roll call for that block: leave the cell alone */
+  var zip=null, done=[], unAll={}, wrote=0, name=ecFile.name||'class-record.xlsx';
+  readFile(ecFile).then(function(buf){
+    var wb=XLSX.read(buf,{type:'array'});
+    return JSZip.loadAsync(buf).then(function(z){zip=z; return ecSheetPaths(zip);}).then(function(info){
+      var p=Promise.resolve();
+      wb.SheetNames.forEach(function(nm){
+        var ws=wb.Sheets[nm]; if(!ws)return;
+        var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:''}); if(aoa.length<10)return;
+        var r1=(aoa[0]||[]).map(function(x){return String(x==null?'':x).toUpperCase().trim();});
+        if(r1.indexOf('PRELIM')<0&&r1.indexOf('MIDTERM')<0&&r1.indexOf('FINAL')<0)return;
+        var mm=ecMatch(aoa); if(!mm.rows.length)return;
+        var path=info.map[nm]; if(!path||!zip.file(path))return;
+        p=p.then(function(){return zip.file(path).async('string');}).then(function(xml){
+          var doc=new DOMParser().parseFromString(xml,'application/xml');
+          if(doc.getElementsByTagName('parsererror').length)throw new Error('This file could not be read as a workbook.');
+          var n=0;
+          mm.rows.forEach(function(x){
+            var v=val[x.id]; if(!v)return;
+            if(ecSet(doc,ecCol(oral)+x.r,v.p))n++;
+            if(dcol)ecSet(doc,ecCol(dcol)+x.r,v.a);
+            if(acol&&v.r!==null)ecSet(doc,ecCol(acol)+x.r,v.r);
+          });
+          mm.un.forEach(function(z2){unAll[z2]=1;});
+          wrote+=n; done.push(nm+' ('+n+')');
+          zip.file(path,new XMLSerializer().serializeToString(doc));
+        });
+      });
+      return p.then(function(){
+        if(!wrote)throw new Error('No students in this workbook matched your class list.');
+        zip.file('xl/workbook.xml',ecCalcOnLoad(info.wbxml));
+        return zip.generateAsync({type:'blob',compression:'DEFLATE'});
+      });
+    });
+  }).then(function(blob){
+    var un=Object.keys(unAll);
+    var out=name.replace(/\.xlsx$/i,'')+' '+EC_TN[ecTerm]+' filled.xlsx';
+    save(out,blob);
+    logEv('import','Wrote '+EC_TN[ecTerm]+' class participation into the class record for '+wrote+' students');
+    ecMsg('Wrote '+wrote+' student'+(wrote===1?'':'s')+' into '+done.join(', ')+'. Column '+ecCol(oral)+' holds the points'+(dcol?', column '+ecCol(dcol)+' the days taken part':'')+(acol?', column '+ecCol(acol)+' the roll call score':'')+'.'+(un.length?' '+un.length+' name'+(un.length===1?'':'s')+' in the workbook did not match your class list: '+un.slice(0,6).join('; ')+(un.length>6?'\u2026':''):''),false);
+  }).catch(function(e){
+    ecMsg('Could not write the file ('+((e&&(e.message||e.code))||'error')+').',true);
+  }).then(function(){ecBusy=false;});
+}
+function ecCard(){
+  return '<div class="card"><h2>Write points into your class record</h2>'+
+   '<p class="mute" style="margin-top:0">Choose your TMC E-Class Record workbook. What this app keeps is class participation, so it writes only into the <b>Oral / class participation</b> columns of the term you pick. The <b>Attendance</b> column is filled from your roll call, if you have taken one. Nothing else in the file is touched, and the totals and grades work themselves out when you open it in Excel.</p>'+
+   '<label for="ecf">Your class record file</label><input type="file" id="ecf" accept=".xlsx">'+
+   '<div class="flex" style="margin-top:10px;gap:10px;align-items:center"><label for="ect" style="margin:0">Term</label>'+
+   '<select id="ect" style="max-width:150px">'+EC_T.map(function(k){return '<option value="'+k+'"'+(ecTerm===k?' selected':'')+'>'+EC_TN[k]+'</option>';}).join('')+'</select>'+
+   '<label for="ecs" style="margin:0">Points go in</label><select id="ecs" style="max-width:165px">'+[1,2,3,4,5].map(function(i){return '<option value="'+i+'"'+(Number(ecSlot)===i?' selected':'')+'>Participation '+i+'</option>';}).join('')+'</select></div>'+
+   '<div class="flex" style="margin-top:10px;gap:10px;align-items:center"><label for="ecd" style="margin:0">Days taken part go in</label><select id="ecd" style="max-width:190px"><option value="0"'+(Number(ecDays)?'':' selected')+'>Do not write them</option>'+[1,2,3,4,5].map(function(i){return '<option value="'+i+'"'+(Number(ecDays)===i?' selected':'')+'>Participation '+i+'</option>';}).join('')+'</select></div>'+
+   (attAny()?'<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="ecr"'+(ecRoll?' checked':'')+'>Write the roll call score into the Attendance column</label>':'<p class="mute" style="margin:10px 0 0">The Attendance column stays empty until you take a roll call.</p>')+
+   '<div class="flex" style="margin-top:10px"><button class="btn" id="ecgo">Write and download</button></div>'+
+   '<div id="ecmsg" class="note" style="display:none"></div>'+
+   '<p class="mute" style="margin:10px 0 0">The perfect scores on row 8 are left alone, so set those yourself. Your original file is never changed \u2014 you get a new copy.</p></div>';
+}
 function skipCard(){
   var bd=blockDays(), seen={}, days=[], rows='';
   Object.keys(bd).forEach(function(k){bd[k].forEach(function(d){if(!seen[d]){seen[d]=1;days.push(d);}});});
@@ -1509,7 +1699,7 @@ function viewImport(){
       ((imp.hc||imp.hstale)?'<p class="mute">'+imp.hc+' imported item'+(imp.hc===1?'':'s')+' removed by you (stamps, point uses or dates)'+(imp.hstale?'; '+imp.hstale+' removal'+(imp.hstale===1?'':'s')+' no longer match this import':'')+'. <button class="btn '+(armed==='hideclr'?'danger':'ghost')+'" style="padding:4px 10px" id="hideclr">'+(armed==='hideclr'?'Sure?':'Restore all')+'</button></p>':'')+
       '<button class="btn '+(armed==='impclr'?'danger':'ghost')+'" id="impclr">'+(armed==='impclr'?'Sure?':'Clear import')+'</button>'
       :'<div class="empty">Nothing imported yet.</div>')+undoBox('imp')+'</div>'+
-    skipCard()+'<div class="card"><h2>Import class record</h2>'+
+    skipCard()+ecCard()+'<div class="card"><h2>Import class record</h2>'+
     '<p class="mute">Pick your TMC class record workbook (the one with the Prelim, Midterm, Semi-final and Final columns). Students are matched to your Roster by name, because the workbook has no student IDs. Each import replaces the previous one.</p>'+
     '<input type="file" id="scf" accept=".xlsx,.xls">'+
     '<div id="scmsg" class="note" style="display:none"></div>'+
@@ -1584,6 +1774,132 @@ function viewRoster(){
     }).join(''):'<div class="empty">Empty.</div>')+'</div>';
 }
 /* ---------- backup and restore ---------- */
+/* ---------- copies kept in your own database: automatic backups, and closed terms ---------- */
+var SNAP=[], snapBusy=false, snapTried=false, snapLoaded=false, termBusy=false;
+function snapCut(s){var o=[],i; for(i=0;i<s.length;i+=180000)o.push(s.slice(i,i+180000)); return o;}
+function snapListRead(){
+  if(!db)return Promise.resolve([]);
+  return db.collection('snapmeta').get().then(function(sn){
+    return sn.docs.map(function(d){var o=d.data()||{};
+      return {id:d.id,ts:Number(o.ts)||0,kind:o.kind||'auto',label:o.label||'',parts:Number(o.parts)||0,
+              bytes:Number(o.bytes)||0,nr:Number(o.nr)||0,na:Number(o.na)||0};})
+      .sort(function(a,b){return b.ts-a.ts;});
+  }).catch(function(){return [];});
+}
+function snapRefresh(){return snapListRead().then(function(l){SNAP=l; snapLoaded=true; render();});}
+function snapDelete(m){
+  var p=Promise.resolve(), i;
+  for(i=0;i<m.parts;i++)(function(k){p=p.then(function(){return db.doc('snapshots/'+m.id+'_'+k).delete();});})(i);
+  return p.then(function(){return db.doc('snapmeta/'+m.id).delete();});
+}
+function snapRead(m){
+  var p=Promise.resolve(), parts=[], i;
+  for(i=0;i<m.parts;i++)(function(k){p=p.then(function(){return db.doc('snapshots/'+m.id+'_'+k).get();})
+    .then(function(d){parts[k]=(d.exists&&(d.data()||{}).s)||'';});})(i);
+  return p.then(function(){return JSON.parse(parts.join(''));});
+}
+function snapPrune(){
+  var keep=Math.max(1,Number(config.abkeep)||7);
+  return snapListRead().then(function(l){
+    var autos=l.filter(function(x){return x.kind==='auto';}), p=Promise.resolve();
+    autos.slice(keep).forEach(function(m){p=p.then(function(){return snapDelete(m);});});
+    return p;
+  });
+}
+function snapTake(label,kind){
+  if(!db)return Promise.reject(new Error('nodb'));
+  if(snapBusy)return Promise.reject(new Error('busy'));
+  snapBusy=true;
+  return bkReadAll().then(function(c){
+    var body=JSON.stringify({app:'stamp-points',v:1,at:Date.now(),c:c}), parts=snapCut(body), gid=String(Date.now()), p=Promise.resolve();
+    parts.forEach(function(s,i){p=p.then(function(){return db.raw.set('snapshots',gid+'_'+i,{g:gid,i:i,n:parts.length,s:s});});});
+    return p.then(function(){
+      return db.raw.set('snapmeta',gid,{ts:Number(gid),kind:kind,label:label,parts:parts.length,bytes:body.length,
+        nr:Object.keys(c.roster||{}).length,na:Object.keys(c.awards||{}).length});
+    }).then(function(){return kind==='auto'?snapPrune():null;});
+  }).then(function(){snapBusy=false;return snapRefresh();},function(e){snapBusy=false;throw e;});
+}
+function snapAuto(){
+  if(snapTried||!db||!config.abk||!loaded.config||!loaded.roster)return;
+  if(!Object.keys(roster).length)return;
+  var iv=Math.max(1,Number(config.abkd)||1)*86400000;
+  if(Date.now()-(Number(config.snapAt)||0)<iv)return;
+  snapTried=true;
+  snapTake('Automatic copy','auto').then(function(){
+    config.snapAt=Date.now(); return db.doc('config/main').set(configDoc());
+  }).then(function(){logEv('backup','Saved an automatic copy in your database');}).catch(function(){});
+}
+function snapManual(){
+  toast('Saving a copy in your database\u2026');
+  snapTake(periodName()||'Manual copy','manual').then(function(){logEv('backup','Saved a copy in your database'); toast('Copy saved');})
+   .catch(function(e){toast(e&&e.message==='busy'?'Already working on one':'Could not save the copy');});
+}
+function snapRestore(m){
+  toast('Loading the copy\u2026');
+  snapRead(m).then(function(j){
+    if(!j||!j.c||typeof j.c.roster!=='object')throw new Error('bad');
+    bkPending=j; tab='backup'; render(); toast('Loaded. Check it, then tap Restore.');
+  }).catch(function(){toast('Could not read that copy');});
+}
+
+/* ---------- terms ---------- */
+function periodName(){return String(config.period||'').trim();}
+function delAll(n){
+  return db.collection(n).get().then(function(sn){
+    var ids=sn.docs.map(function(d){return d.id;}), p=Promise.resolve(), i;
+    for(i=0;i<ids.length;i+=400)(function(c){p=p.then(function(){var b=db.batch(); c.forEach(function(id){b.delete(db.doc(n+'/'+id));}); return b.commit();});})(ids.slice(i,i+400));
+    return p;
+  });
+}
+function termClose(){
+  var cur=periodName()||'Untitled term', nxt=String(draft.period||'').trim();
+  if(!nxt){toast('Type a name for the new term first');return;}
+  if(!db||termBusy)return; termBusy=true; render();
+  toast('Saving "'+cur+'"\u2026 keep this page open');
+  snapTake(cur,'period').then(function(){
+    var p=Promise.resolve();
+    ['awards','imports','scores','scans','scansd','attday','attsum'].forEach(function(n){p=p.then(function(){return delAll(n);});});
+    return p;
+  }).then(function(){
+    config.period=nxt; config.pub=0; config.snapAt=Date.now();
+    return db.doc('config/main').set(configDoc());
+  }).then(function(){
+    draft.period=''; tab='backup';
+    logEv('settings','Closed the term "'+cur+'" and started "'+nxt+'"');
+    toast('"'+cur+'" saved. "'+nxt+'" started with your class list kept.');
+  }).catch(function(e){toast('Could not close the term ('+((e&&e.code)||'error')+')');})
+   .then(function(){termBusy=false;render();});
+}
+function viewTerm(){
+  var cur=periodName(), n=(draft.period!==null&&draft.period!==undefined)?draft.period:'';
+  var periods=SNAP.filter(function(x){return x.kind==='period';});
+  var h='<div class="card"><h2>Term</h2><p class="mute" style="margin-top:0">'+
+    (cur?'This is <b>'+esc(cur)+'</b>.':'This term has no name yet.')+
+    ' Name it so your saved copies and exports say which term they belong to.</p>'+
+    '<label for="pnm">Name of the term</label><input type="text" id="pnm" placeholder="2026-2027, 1st Semester" value="'+esc(n||cur)+'" autocomplete="off">'+
+    '<div class="flex" style="margin-top:10px"><button class="btn ghost" id="psave">Save the name</button></div>';
+  h+='<div class="note" style="margin-top:14px"><b>Closing the term</b> keeps a full copy of it here, then clears stamps, imports, class records and scans so you can start fresh. Your class list, codes and settings stay. Download a backup file first as well.'+
+    '<label for="pnew" style="margin-top:8px">Name of the new term</label><input type="text" id="pnew" placeholder="2026-2027, 2nd Semester" value="'+esc(draft.period||'')+'" autocomplete="off">'+
+    '<div class="flex" style="margin-top:8px"><button class="btn '+(armed==='tclose'?'danger':'ghost')+'" id="tclose"'+((db&&!termBusy)?'':' disabled')+'>'+(armed==='tclose'?'Sure? Close '+esc(cur||'this term'):'Close this term and start a new one')+'</button></div></div>';
+  if(periods.length)h+='<div class="mute" style="margin-top:14px">Terms you have closed</div>'+periods.map(function(m){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span><b>'+esc(m.label||'Term')+'</b><div class="mute">'+esc(fmt(m.ts))+' \u00b7 '+m.nr+' students</div></span><button class="btn ghost" style="padding:4px 10px" data-snr="'+esc(m.id)+'">Open</button></div>';
+  }).join('');
+  return h+'</div>';
+}
+function snapCard(){
+  var h='<div class="card"><h2>Automatic copies</h2><p class="mute" style="margin-top:0">A full copy kept in your own database, taken by itself when you open this page. It protects you from a mistaken delete or import. It does not protect you if the database itself is lost, so keep downloading the file backup too.</p>'+
+    '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="abk"'+(config.abk?' checked':'')+'>Keep automatic copies</label>'+
+    '<div class="flex" style="margin-top:8px"><label for="abkd" style="margin:0">Every</label><input type="number" min="1" max="30" id="abkd" style="max-width:80px" value="'+(Math.max(1,Number(config.abkd)||1))+'"><span class="mute">day(s), keeping the newest</span><input type="number" min="1" max="30" id="abkeep" style="max-width:80px" value="'+(Math.max(1,Number(config.abkeep)||7))+'"></div>'+
+    '<div class="flex" style="margin-top:10px"><button class="btn ghost" id="snapnow"'+(db?'':' disabled')+'>Save a copy now</button></div>';
+  var l=SNAP.filter(function(x){return x.kind!=='period';});
+  if(!snapLoaded)h+='<div class="empty">Loading\u2026</div>';
+  else if(!l.length)h+='<div class="empty">No copies yet.</div>';
+  else h+=l.map(function(m){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span>'+esc(fmt(m.ts))+'<div class="mute">'+(m.kind==='auto'?'Automatic':'Saved by you')+' \u00b7 '+m.nr+' students \u00b7 '+Math.round(m.bytes/1024)+' KB</div></span><span class="flex"><button class="btn ghost" style="padding:4px 10px" data-snr="'+esc(m.id)+'">Open</button><button class="btn ghost" style="padding:4px 10px" data-snd="'+esc(m.id)+'">'+(armed===('snd'+m.id)?'Sure?':'Delete')+'</button></span></div>';
+  }).join('');
+  return h+'</div>';
+}
+
 /* ---------- safety net: undo for imports, merge, scan trash, backup reminder ---------- */
 var PREV={imp:null,sc:null}, TRASH=[], impMerge=true;
 var UNDO_DEFS={
@@ -1681,7 +1997,7 @@ function bkBanner(){
 
 /* ---------- not published yet ---------- */
 function pubChanges(){
-  var t=config.pub||0, n=0, K={stamp:1,use:1,bonus:1,remove:1,restore:1,undo:1,roster:1,import:1,scan:1,attend:1,settings:1};
+  var t=config.pub||0, n=0, K={stamp:1,use:1,bonus:1,remove:1,restore:1,undo:1,roster:1,import:1,scan:1,attend:1,roll:1,settings:1};
   LOG.forEach(function(e){if(e.ts>t&&K[e.k])n++;});
   Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&Number(o.ts)>t)n++;});
   return n;
@@ -1698,7 +2014,168 @@ function pubStatusLine(){
   return '<p class="mute" style="margin:8px 0"><b>'+(config.pub?'Last published: '+esc(fmt(config.pub))+'.':'Not published from this page yet.')+'</b>'+(config.pub?' '+n+(pubMore()?'+':'')+' change'+(n===1?'':'s')+' since then.':'')+'</p>';
 }
 
-/* ---------- fix tab: data check and manual attendance ---------- */
+/* ---------- roll call: calling names one by one ---------- */
+/* One small record per class day and block in "attday", plus a running total per block in "attsum"
+   so the page never has to read every day just to show a column. */
+var attSum={}, attLoaded=false, rc=null, rcBusy=false, rcBlk='', rcDate='';
+var ATT_K=['p','l','x','a'], ATT_N={p:'Present',l:'Late',x:'Excused',a:'Absent'}, ATT_L={p:'P',l:'L',x:'E',a:'A'};
+function slugOf(b){return String(b||'none').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'none';}
+function attWeight(k){
+  if(k==='p')return 1;
+  if(k==='l')return Math.max(0,Math.min(1,config.attL==null?0.5:Number(config.attL)));
+  if(k==='x')return Math.max(0,Math.min(1,config.attX==null?0.5:Number(config.attX)));
+  return 0;
+}
+function attDaysFor(blk){var s=attSum[slugOf(blk)]; return s&&s.days?Object.keys(s.days).length:0;}
+function attOf(sid,blk){var s=attSum[slugOf(blk)]; var e=s&&s.e&&s.e[sid]; return {p:(e&&e.p)||0,l:(e&&e.l)||0,x:(e&&e.x)||0,a:(e&&e.a)||0};}
+function attScore(sid,blk){var c=attOf(sid,blk); return Math.round((c.p*attWeight('p')+c.l*attWeight('l')+c.x*attWeight('x'))*100)/100;}
+function attAny(){return Object.keys(attSum).some(function(k){return attSum[k]&&attSum[k].days&&Object.keys(attSum[k].days).length;});}
+function ymdToday(){var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
+function ymdInput(n){n=Number(n)||ymdToday(); return Math.floor(n/10000)+'-'+('0'+(Math.floor(n/100)%100)).slice(-2)+'-'+('0'+(n%100)).slice(-2);}
+
+function rcStart(blk,day,existing,mode,preset){
+  var list=students().filter(function(s){return (s.blk||'')===blk;});
+  if(!list.length){toast('No students in that block');return;}
+  var order=list.map(function(s){return s.id;});
+  if(config.rcShuffle&&mode!=='list'){for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=order[i];order[i]=order[j];order[j]=t;}}
+  rc={blk:blk,day:day,order:order,i:0,mode:mode||'call',marks:(existing&&existing.e)?JSON.parse(JSON.stringify(existing.e)):{},
+      notes:(existing&&existing.n)?JSON.parse(JSON.stringify(existing.n)):{},editing:!!existing};
+  if(preset)order.forEach(function(id){if(!rc.marks[id])rc.marks[id]='p';});
+  if(rc.mode==='call'){while(rc.i<order.length&&rc.marks[order[rc.i]])rc.i++;}
+  render();
+}
+function rcModeBar(){
+  return '<div class="flex" style="margin:10px 0 0"><button class="btn'+(rc.mode==='call'?'':' ghost')+'" data-rcm="call">One by one</button>'+
+    '<button class="btn'+(rc.mode==='list'?'':' ghost')+'" data-rcm="list">Whole list</button></div>';
+}
+function rcSetAll(k){
+  if(!rc)return;
+  if(k)rc.order.forEach(function(id){rc.marks[id]=k;});
+  else {rc.marks={}; rc.notes={}; rc.i=0;}
+  render();
+}
+function rcListView(){
+  var done=rcDone(), total=rc.order.length, by={};
+  ATT_K.forEach(function(k){by[k]=rc.order.filter(function(id){return rc.marks[id]===k;}).length;});
+  var h='<div class="card"><div class="mute">'+esc(rc.blk||'No block')+' \u00b7 '+esc(dayStr(rc.day))+'</div>'+rcModeBar()+
+    '<p class="mute" style="margin:10px 0 0">'+done+' of '+total+' marked \u00b7 '+by.p+' present, '+by.l+' late, '+by.x+' excused, '+by.a+' absent</p>'+
+    '<div class="flex" style="margin-top:10px"><button class="btn" id="rcreview">Review and save</button>'+
+    '<button class="btn ghost" id="rcallp">All present</button><button class="btn ghost" id="rcclear">Clear</button>'+
+    '<button class="btn ghost" id="rccancel">Cancel</button></div></div>';
+  h+='<div class="card">'+rc.order.map(function(id){
+    var s=students().filter(function(x){return x.id===id;})[0]||{name:id}, k=rc.marks[id];
+    return '<div class="row"><div class="nm">'+esc(s.name)+(k==='x'&&rc.notes[id]?'<div class="mute sub">'+esc(rc.notes[id])+'</div>':'')+'</div>'+
+      '<div class="pts">'+ATT_K.map(function(a){return '<button class="sb'+(k===a?' on':'')+'" data-k="'+a+'" data-rcs="'+esc(id)+'|'+a+'" aria-label="'+ATT_N[a]+'">'+ATT_L[a]+'</button>';}).join('')+'</div></div>';
+  }).join('')+'</div>';
+  return h;
+}
+function rcMark(k){
+  if(!rc)return; var id=rc.order[rc.i]; if(!id)return;
+  rc.marks[id]=k;
+  if(k!=='x')delete rc.notes[id];
+  rc.i++; render();
+}
+function rcDone(){return rc?rc.order.filter(function(id){return rc.marks[id];}).length:0;}
+function rcSave(markRest){
+  if(!rc||!db||rcBusy)return; rcBusy=true;
+  var e={}, blk=rc.blk, day=rc.day, slug=slugOf(blk), id=day+'_'+slug;
+  rc.order.forEach(function(sid){var m=rc.marks[sid]; if(m)e[sid]=m; else if(markRest)e[sid]='a';});
+  var notes={}; Object.keys(rc.notes).forEach(function(k){if(e[k]==='x'&&rc.notes[k])notes[k]=String(rc.notes[k]).slice(0,120);});
+  toast('Saving the roll call\u2026');
+  db.doc('attday/'+id).get().then(function(d){
+    var prev=(d.exists&&(d.data()||{}).e)||null;
+    return db.raw.set('attday',id,{day:day,blk:blk,at:Date.now(),e:e,n:notes}).then(function(){return prev;});
+  }).then(function(prev){
+    var s=attSum[slug]||{blk:blk,days:{},e:{}};
+    var sum={blk:blk,days:Object.assign({},s.days||{}),e:JSON.parse(JSON.stringify(s.e||{}))};
+    if(prev)Object.keys(prev).forEach(function(sid){var c=sum.e[sid]; if(c&&c[prev[sid]])c[prev[sid]]--;});
+    Object.keys(e).forEach(function(sid){var c=sum.e[sid]||(sum.e[sid]={p:0,l:0,x:0,a:0}); c[e[sid]]=(c[e[sid]]||0)+1;});
+    sum.days[day]=1;
+    return db.raw.set('attsum',slug,sum);
+  }).then(function(){
+    var n=Object.keys(e).length;
+    logEv('roll','Roll call for '+(blk||'no block')+' on '+dayStr(day)+': '+n+' student'+(n===1?'':'s')+' recorded');
+    toast('Roll call saved for '+dayStr(day));
+    rc=null;
+  }).catch(function(err){toast('Could not save ('+((err&&err.code)||'error')+')');})
+   .then(function(){rcBusy=false;render();});
+}
+function rcDeleteDay(blk,day){
+  if(!db)return; var slug=slugOf(blk), id=day+'_'+slug;
+  db.doc('attday/'+id).get().then(function(d){
+    var prev=(d.exists&&(d.data()||{}).e)||{};
+    var s=attSum[slug]||{blk:blk,days:{},e:{}};
+    var sum={blk:blk,days:Object.assign({},s.days||{}),e:JSON.parse(JSON.stringify(s.e||{}))};
+    Object.keys(prev).forEach(function(sid){var c=sum.e[sid]; if(c&&c[prev[sid]])c[prev[sid]]--;});
+    delete sum.days[day];
+    return db.doc('attday/'+id).delete().then(function(){return db.raw.set('attsum',slug,sum);});
+  }).then(function(){logEv('roll','Deleted the roll call for '+(blk||'no block')+' on '+dayStr(day)); toast('Roll call deleted');})
+   .catch(function(){toast('Could not delete');});
+}
+function rcEdit(blk,day,mode,preset){
+  if(!db)return;
+  db.doc('attday/'+day+'_'+slugOf(blk)).get().then(function(d){
+    var ex=d.exists?d.data():null;
+    rcStart(blk,day,ex,mode||(ex?'list':'call'),preset);
+  }).catch(function(){toast('Could not open that day');});
+}
+function rcCardHtml(){
+  if(rc.mode==='list')return rcListView();
+  var id=rc.order[rc.i], total=rc.order.length, done=rcDone();
+  if(!id){
+    var miss=total-done;
+    return '<div class="card"><h2>Finish the roll call</h2><p class="mute" style="margin-top:0">'+esc(rc.blk||'No block')+' \u00b7 '+esc(dayStr(rc.day))+'</p>'+
+      '<div class="rcsum">'+ATT_K.map(function(k){var n=rc.order.filter(function(s){return rc.marks[s]===k;}).length;
+        return '<div class="stat"><b>'+n+'</b><span class="mute">'+ATT_N[k]+'</span></div>';}).join('')+'</div>'+
+      (miss?'<div class="note">'+miss+' student'+(miss===1?'':'s')+' not marked yet. Saving now records them absent.</div>':'')+rcModeBar()+
+      '<div class="flex" style="margin-top:12px"><button class="btn" id="rcsave"'+(rcBusy?' disabled':'')+'>Save the roll call</button>'+
+      '<button class="btn ghost" id="rcback">Go back</button><button class="btn ghost" id="rccancel">Cancel</button></div></div>'+rcListHtml();
+  }
+  var s=students().filter(function(x){return x.id===id;})[0]||{name:id};
+  return '<div class="card"><div class="mute">'+esc(rc.blk||'No block')+' \u00b7 '+esc(dayStr(rc.day))+' \u00b7 '+(rc.i+1)+' of '+total+'</div>'+
+    '<div class="rcname">'+esc(s.name)+'</div>'+(s.sch?'<div class="mute">'+esc(s.sch)+'</div>':'')+
+    '<div class="rcbtn">'+ATT_K.map(function(k){return '<button class="rb r'+k+'" data-rc="'+k+'">'+ATT_N[k]+'</button>';}).join('')+'</div>'+
+    '<div class="flex" style="margin-top:10px"><button class="btn ghost" id="rcback"'+(rc.i?'':' disabled')+'>Back</button>'+
+    '<button class="btn ghost" id="rcskip">Skip</button><button class="btn ghost" id="rcend">Stop and save</button></div></div>'+rcListHtml();
+}
+function rcListHtml(){
+  var marked=rc.order.filter(function(id){return rc.marks[id];});
+  if(!marked.length)return '';
+  return '<div class="card"><h2>Called so far ('+marked.length+')</h2>'+marked.slice().reverse().map(function(id){
+    var s=students().filter(function(x){return x.id===id;})[0]||{name:id}, k=rc.marks[id];
+    return '<div class="row"><div class="nm">'+esc(s.name)+(k==='x'&&rc.notes[id]?'<div class="mute sub">'+esc(rc.notes[id])+'</div>':'')+'</div>'+
+      '<span class="chip">'+ATT_N[k]+'</span>'+
+      (k==='x'?'<button class="btn ghost" style="padding:4px 10px" data-rcn="'+esc(id)+'">Reason</button>':'')+
+      '<button class="btn ghost" style="padding:4px 10px" data-rcu="'+esc(id)+'">Undo</button></div>';
+  }).join('')+'</div>';
+}
+function viewRoll(){
+  if(rc)return rcCardHtml();
+  var bl=blocks(), b=rcBlk||bl[0]||'', today=ymdToday();
+  var h='<div class="card"><h2>Roll call</h2><p class="mute" style="margin-top:0">Call your students one by one and tap how each one answers. One name fills the screen, so you can look up at the class instead of down at a list. This is your attendance register, separate from the scanned class participation.</p>';
+  if(!students().length)return h+'<div class="empty">Add your students in the Roster tab first.</div></div>';
+  if(bl.length>1)h+='<label for="rcb">Block</label><select id="rcb">'+bl.map(function(x){return '<option value="'+esc(x)+'"'+(x===b?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>';
+  h+='<label for="rcd">Date</label><input type="date" id="rcd" value="'+esc(rcDate||ymdInput(today))+'" max="'+ymdInput(today)+'" style="max-width:200px">'+
+    '<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="rcsh"'+(config.rcShuffle?' checked':'')+'>Call them in a random order, to learn the faces</label>'+
+    '<div class="flex" style="margin-top:12px"><button class="btn" id="rcgo"'+(db?'':' disabled')+'>Call them one by one</button>'+
+    '<button class="btn ghost" id="rcallgo"'+(db?'':' disabled')+'>Mark all present, then tap the few</button></div>'+
+    '<p class="mute" style="margin:8px 0 0">Calling one by one puts a single big name on the screen. The second way lists everyone as present, so on an ordinary day you only touch the ones who are late, excused or away.</p></div>';
+  var slug=slugOf(b), sm=attSum[slug], days=sm&&sm.days?Object.keys(sm.days).map(Number).sort(function(x,y){return y-x;}):[];
+  h+='<div class="card"><h2>Days recorded'+(bl.length>1?' for '+esc(b||'this block'):'')+'</h2>';
+  if(!attLoaded)h+='<div class="empty">Loading\u2026</div>';
+  else if(!days.length)h+='<div class="empty">No roll call yet for this block.</div>';
+  else h+=days.map(function(d){
+    var k='rcd'+slug+d;
+    return '<div class="row"><div class="nm">'+esc(dayStr(d))+'</div><button class="btn ghost" style="padding:4px 10px" data-rce="'+esc(b)+'|'+d+'">Open</button><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-rcx="'+esc(b)+'|'+d+'">'+(armed===k?'Sure?':'Delete')+'</button></div>';
+  }).join('');
+  h+='</div><div class="card"><h2>How much a late or excused day counts</h2><p class="mute" style="margin-top:0">A present day counts as 1. Set what the other two are worth when the attendance score is worked out.</p>'+
+    '<div class="flex"><label for="atl" style="margin:0">Late</label><input type="number" id="atl" min="0" max="1" step="0.1" style="max-width:90px" value="'+attWeight('l')+'">'+
+    '<label for="atx" style="margin:0">Excused</label><input type="number" id="atx" min="0" max="1" step="0.1" style="max-width:90px" value="'+attWeight('x')+'">'+
+    '<button class="btn ghost" id="atsave">Save</button></div></div>';
+  return h;
+}
+
+/* ---------- fix tab: data check and manual class participation ---------- */
 var attQ='', attSid=null;
 function checkIssues(){
   var g=[], st=students(), bl=blocks(), bd=blockDays();
@@ -1722,13 +2199,23 @@ function checkIssues(){
     var mem=st.filter(function(s){return (s.blk||'')===b;}); if(mem.length<10)return;
     bd[b].forEach(function(d){
       var n=mem.filter(function(s){return partOf(s).indexOf(d)>=0;}).length;
-      if(n<=Math.max(1,Math.floor(mem.length*0.1)))wrong.push(esc(b||'No block')+' \u00b7 '+esc(dayStr(d))+': only '+n+' of '+mem.length+' present'+(b?' <button class="btn ghost" style="padding:4px 10px;margin-left:6px" data-skd="'+esc(b)+'|'+d+'">Skip this day</button>':''));
+      if(n<=Math.max(1,Math.floor(mem.length*0.1)))wrong.push(esc(b||'No block')+' \u00b7 '+esc(dayStr(d))+': only '+n+' of '+mem.length+' took part'+(b?' <button class="btn ghost" style="padding:4px 10px;margin-left:6px" data-skd="'+esc(b)+'|'+d+'">Skip this day</button>':''));
     });
   });
-  add('Days with very few present, possibly a wrong date ('+wrong.length+')',wrong.slice(0,10));
+  add('Days when almost nobody took part, possibly a wrong date ('+wrong.length+')',wrong.slice(0,10));
   var never=[]; Object.keys(bd).forEach(function(b){if(bd[b].length<3)return; st.forEach(function(s){if((s.blk||'')===b&&!partOf(s).length)never.push(s.name);});});
-  add('Never marked present ('+never.length+')',never.length?[names(never)+'. Check their card or the dates, or they may really be absent.']:[]);
+  add('Never recorded as taking part ('+never.length+')',never.length?[names(never)+'. Check their card or the dates, or they may simply not have taken part yet.']:[]);
   if(imp.hstale>0)add('Removals that no longer match ('+imp.hstale+')',['These came from an earlier import. They do not change any totals.']);
+  var rcw=[];
+  Object.keys(attSum).forEach(function(k){
+    var sm=attSum[k], ds=Object.keys(sm.days||{}).map(Number), mem=st.filter(function(s){return slugOf(s.blk)===k;});
+    if(!ds.length||mem.length<5)return;
+    var none=mem.filter(function(s){var c=attOf(s.id,sm.blk); return !(c.p+c.l+c.x+c.a);});
+    if(none.length)rcw.push(esc(sm.blk||'No block')+': '+none.length+' student'+(none.length===1?'':'s')+' never called in '+ds.length+' roll call'+(ds.length===1?'':'s'));
+    var every=mem.length&&mem.every(function(s){var c=attOf(s.id,sm.blk); return c.a===ds.length;});
+    if(every)rcw.push(esc(sm.blk||'No block')+': everyone is absent on every day, which usually means a roll call was saved by mistake');
+  });
+  add('Roll call worth a look ('+rcw.length+')',rcw.slice(0,6));
   var pn=pubChanges(); if(pubReady()&&(!config.pub||pn))add('Not yet published',[config.pub?pn+(pubMore()?'+':'')+' change'+(pn===1?'':'s')+' since students last saw their points ('+esc(fmt(config.pub))+').':'Nothing has been published to students from this page yet.']);
   return g;
 }
@@ -1752,36 +2239,36 @@ function attStudentHtml(){
   var s=students().filter(function(x){return x.id===attSid;})[0]; if(!s)return '';
   var days=attDays(s), pres=partOf(s), ko=(imp.part&&imp.part[s.id])||[], kr=(imp.partRaw&&imp.partRaw[s.id])||[], sp=scanPart[s.id]||[];
   var td=new Date(), tv=td.getFullYear()+'-'+('0'+(td.getMonth()+1)).slice(-2)+'-'+('0'+td.getDate()).slice(-2);
-  var h='<div class="card"><h2>'+esc(s.name)+'</h2><p class="mute" style="margin-top:0">'+(s.blk?esc(s.blk)+' \u00b7 ':'')+pres.length+' of '+days.length+' class days present</p>'+
-    '<label for="attd" style="margin-top:0">Add a date</label><div class="flex" style="gap:8px;flex-wrap:wrap"><input type="date" id="attd" value="'+tv+'" max="'+tv+'" style="max-width:200px"><button class="btn" id="attadd">Mark present</button></div>';
+  var h='<div class="card"><h2>'+esc(s.name)+'</h2><p class="mute" style="margin-top:0">'+(s.blk?esc(s.blk)+' \u00b7 ':'')+pres.length+' of '+days.length+' class days taken part</p>'+
+    '<label for="attd" style="margin-top:0">Add a date</label><div class="flex" style="gap:8px;flex-wrap:wrap"><input type="date" id="attd" value="'+tv+'" max="'+tv+'" style="max-width:200px"><button class="btn" id="attadd">Add this day</button></div>';
   h+=days.map(function(d){
     var p=pres.indexOf(d)>=0, src=[]; if(ko.indexOf(d)>=0)src.push('Kobo'); if(sp.indexOf(d)>=0)src.push('scan'); if(!p&&kr.indexOf(d)>=0)src.push('Kobo scan removed');
-    var key='ap'+d, lab=p?(armed===key?'Sure? Mark absent':'Mark absent'):'Mark present';
-    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><b>'+esc(dayStr(d))+'</b><div class="mute">'+(p?'Present':'Absent')+(src.length?' \u00b7 '+esc(src.join(', ')):'')+'</div></div><button class="btn '+(p&&armed===key?'danger':'ghost')+'" style="padding:6px 12px" data-ap="'+d+'" data-st="'+(p?'0':'1')+'">'+lab+'</button></div>';
+    var key='ap'+d, lab=p?(armed===key?'Sure? Remove':'Remove'):'Add';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><div><b>'+esc(dayStr(d))+'</b><div class="mute">'+(p?'Took part':'Did not take part')+(src.length?' \u00b7 '+esc(src.join(', ')):'')+'</div></div><button class="btn '+(p&&armed===key?'danger':'ghost')+'" style="padding:6px 12px" data-ap="'+d+'" data-st="'+(p?'0':'1')+'">'+lab+'</button></div>';
   }).join('');
   return h+(days.length?'':'<div class="empty">No class days recorded for this block yet. Use Add a date.</div>')+'</div>';
 }
 function viewFix(){
-  return checkCard()+'<div class="card"><h2>Fix attendance</h2><p class="mute" style="margin-top:0">Mark a student present or absent on a past date, for a lost card or a scanning mistake. Search for the student first.</p><input type="text" id="attq" placeholder="Search a name or ID" value="'+esc(attQ)+'" autocomplete="off"><div id="attres">'+attResHtml()+'</div></div>'+(attSid&&roster[attSid]?attStudentHtml():'');
+  return checkCard()+'<div class="card"><h2>Fix class participation</h2><p class="mute" style="margin-top:0">Add or remove a class day for one student, for a lost card or a scanning mistake. This is the scanned class participation, not your roll call. Search for the student first.</p><input type="text" id="attq" placeholder="Search a name or ID" value="'+esc(attQ)+'" autocomplete="off"><div id="attres">'+attResHtml()+'</div></div>'+(attSid&&roster[attSid]?attStudentHtml():'');
 }
 function attPresent(s,d){
   if(!db)return;
   if(skipDays(s.blk).indexOf(d)>=0){toast('That day is skipped for this block. Restore it in the Import tab first.');return;}
-  if(partOf(s).indexOf(d)>=0){toast('Already marked present on that day');return;}
+  if(partOf(s).indexOf(d)>=0){toast('That day is already counted');return;}
   var raw=(imp.partRaw&&imp.partRaw[s.id])||[], kept=(imp.part&&imp.part[s.id])||[];
   if(raw.indexOf(d)>=0&&kept.indexOf(d)<0){setHide('m',s.id,d,false);return;}
   var y=Math.floor(d/10000), m=Math.floor(d/100)%100, dd=d%100, ts=new Date(y,m-1,dd,12,0,0).getTime(), key=d+'_'+s.id, rec={sid:s.id,day:d,ts:ts};
   scanDocs[key]=rec; scanNew[key]=rec; scanRebuild();
-  db.dayScans.mark(d,s.id,ts).then(function(){logEv('attend','Marked '+s.name+' present on '+dayStr(d),s.id);})
+  db.dayScans.mark(d,s.id,ts).then(function(){logEv('attend','Added class participation for '+s.name+' on '+dayStr(d),s.id);})
     .catch(function(){delete scanDocs[key]; delete scanNew[key]; scanRebuild(); render(); toast('Could not save');});
-  toast(s.name+' marked present on '+dayStr(d)); render();
+  toast(dayStr(d)+' counted for '+s.name); render();
 }
 function attAbsent(s,d){
   if(!db)return;
   var key=d+'_'+s.id, did=false, kept=(imp.part&&imp.part[s.id])||[];
-  if(key in scanDocs){scDelKeys([key]); scanMergeAll(); logEv('attend','Marked '+s.name+' absent on '+dayStr(d)+' (scan removed)',s.id); did=true;}
+  if(key in scanDocs){scDelKeys([key]); scanMergeAll(); logEv('attend','Removed class participation for '+s.name+' on '+dayStr(d),s.id); did=true;}
   if(kept.indexOf(d)>=0){setHide('m',s.id,d,true); did=true;}
-  if(!did)toast('Already absent on that day'); else toast(s.name+' marked absent on '+dayStr(d));
+  if(!did)toast('That day is not counted anyway'); else toast(dayStr(d)+' removed for '+s.name);
   render();
 }
 function bindAttRes(){Array.prototype.forEach.call(document.querySelectorAll('[data-att]'),function(b){b.onclick=function(){attSid=b.getAttribute('data-att'); attQ=''; render();};});}
@@ -1802,7 +2289,7 @@ function logLoadMore(){
     toast(LOGX.length+' entries loaded');
   }).catch(function(){toast('Could not load the older entries');}).then(function(){logBusy=false;render();});
 }
-var LOGK={stamp:'Stamp',use:'Points used',bonus:'Bonus',remove:'Removed',restore:'Restored',undo:'Undo',roster:'Students',import:'Import',scan:'Scan',attend:'Attendance',settings:'Settings',backup:'Backup',publish:'Publish'};
+var LOGK={stamp:'Stamp',use:'Points used',bonus:'Bonus',remove:'Removed',restore:'Restored',undo:'Undo',roster:'Students',import:'Import',scan:'Scan',attend:'Participation',roll:'Roll call',settings:'Settings',backup:'Backup',publish:'Publish'};
 function logEv(k,t,sid){ if(!db)return; try{db.collection('log').add({ts:Date.now(),k:k,t:String(t).slice(0,300),sid:sid||''}).catch(function(){});}catch(e){} }
 function logHide(kind,id,key,on){
   var s0=roster[id], nm=s0?s0.name:id, what;
@@ -1842,7 +2329,7 @@ function logCsv(){
   }).catch(function(){toast('Could not read the log');});
 }
 
-var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config','scans','scansd','log'];
+var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config','scans','scansd','attday','attsum','log'];
 function viewBackup(){
   var ok=db&&!bkRun;
   var h='<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, awards, bonuses, Kobo imports, class records and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
@@ -1851,7 +2338,7 @@ function viewBackup(){
     var c=bkPending.c, cn=function(k){return Object.keys(c[k]||{}).length;};
     h+='<div class="note">Backup from '+esc(new Date(bkPending.at).toLocaleString())+': '+cn('roster')+' students, '+cn('awards')+' awards, '+cn('imports')+' import records, '+cn('scores')+' class record records.</div><div class="flex" style="margin-top:10px"><button class="btn '+(armed==='bkgo'?'danger':'')+'" id="bkgo"'+(ok?'':' disabled')+'>'+(armed==='bkgo'?'Sure? Replace everything':'Restore this backup')+'</button><button class="btn ghost" id="bkcancel">Cancel</button></div>';
   }else h+='<input type="file" id="bkfile" accept=".json,application/json"'+(ok?'':' disabled')+'>';
-  return h+'</div>';
+  return h+'</div>'+viewTerm()+snapCard();
 }
 function bkReadAll(){
   var out={}, p=Promise.resolve();
@@ -1869,7 +2356,7 @@ function backupAll(){
     if(!Object.keys(c.roster).length&&!Object.keys(c.awards).length&&!Object.keys(c.imports).length){toast('Nothing to back up yet');return;}
     var d=new Date(), ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
     logEv('backup','Downloaded a backup'); db.doc('config/main').update({bk:Date.now()}).catch(function(){});
-    save('stamp-points-backup-'+ds+'.json',new Blob([JSON.stringify({app:'stamp-points',v:1,at:Date.now(),c:c})],{type:'application/json'}));
+    save(fileStem()+' backup '+ds+'.json',new Blob([JSON.stringify({app:'stamp-points',v:1,at:Date.now(),c:c})],{type:'application/json'}));
   }).catch(function(){toast('Could not read everything. Check your connection and try again.');}).then(function(){bkRun=false;render();});
 }
 function pickRestore(f){
@@ -1886,7 +2373,7 @@ function doRestore(){
     BK_COLS.forEach(function(name){
       var inb=c[name]||{};
       Object.keys(cur[name]||{}).forEach(function(id){if(!(id in inb))jobs.push(function(){return db.collection(name).doc(id).delete();});});
-      Object.keys(inb).forEach(function(id){jobs.push(function(){return name==='scansd'?db.raw.set(name,id,inb[id]):db.collection(name).doc(id).set(inb[id]);});});
+      Object.keys(inb).forEach(function(id){jobs.push(function(){return (name==='scansd'||name==='attday'||name==='attsum')?db.raw.set(name,id,inb[id]):db.collection(name).doc(id).set(inb[id]);});});
     });
     function worker(){
       if(i>=jobs.length)return Promise.resolve();
@@ -1951,11 +2438,10 @@ function render0(app){
   if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
   else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
-  var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['fix','Fix'],['backup','Backup'],['log','Log']];
-  html+='<header class="mast"><p class="inst">Trinidad Municipal College</p><p class="mark">Class Status</p><p class="tag">Stamp points and attendance record kept by Ryan Greg</p></header><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
-  html+=bkBanner();
-  html+=pubBanner();
-  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
+  var tabs=[['award','Award'],['scan','Scan'],['totals','Totals'],['import','Import'],['roster','Roster'],['cards','Cards'],['roll','Roll call'],['fix','Fix'],['backup','Backup'],['log','Log']];
+  html+='<header class="mast"><div class="mastrow"><p class="inst">Trinidad Municipal College</p>'+(periodName()?'<p class="term">'+esc(periodName())+'</p>':'')+'</div><p class="mark">Class Status</p><p class="tag">Stamp points and class participation record kept by Ryan Greg</p></header><div class="tabs">'+tabs.map(function(x){return '<button class="tab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>';
+  if(!(tab==='roll'&&rc)){html+=bkBanner(); html+=pubBanner();}
+  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='roll'?viewRoll(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
   app.innerHTML=html; bind();
 }
 
@@ -1980,6 +2466,67 @@ function bind(){
   var lgk=$('#lgk'); if(lgk)lgk.onchange=function(){logK=lgk.value; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();};
   var lgc=$('#lgcsv'); if(lgc)lgc.onclick=logCsv;
   var lgm=$('#lgmore'); if(lgm)lgm.onclick=logLoadMore;
+  var rcb=$('#rcb'); if(rcb)rcb.onchange=function(){rcBlk=rcb.value;render();};
+  var rcdi=$('#rcd'); if(rcdi)rcdi.onchange=function(){rcDate=rcdi.value;};
+  var rcsh=$('#rcsh'); if(rcsh)rcsh.onchange=function(){saveConfig({rcShuffle:rcsh.checked?1:0});};
+  var rcgo=$('#rcgo'); if(rcgo)rcgo.onclick=function(){
+    var bl=blocks(), b=rcBlk||bl[0]||'', v=(rcdi&&rcdi.value)||ymdInput(ymdToday()), day=Number(String(v).replace(/-/g,''));
+    if(!day||day>ymdToday()){toast('Pick a date that is not in the future');return;}
+    rcEdit(b,day);};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rc]'),function(b){b.onclick=function(){rcMark(b.getAttribute('data-rc'));};});
+  var rcbk=$('#rcback'); if(rcbk)rcbk.onclick=function(){if(rc&&rc.i>0){rc.i--;delete rc.marks[rc.order[rc.i]];render();}};
+  var rcsk=$('#rcskip'); if(rcsk)rcsk.onclick=function(){if(rc){rc.i++;render();}};
+  var rcen=$('#rcend'); if(rcen)rcen.onclick=function(){if(rc){rc.i=rc.order.length;render();}};
+  var rcsv=$('#rcsave'); if(rcsv)rcsv.onclick=function(){rcSave(true);};
+  var rcap=$('#rcallgo'); if(rcap)rcap.onclick=function(){
+    var bl=blocks(), b=rcBlk||bl[0]||'', v=(rcdi&&rcdi.value)||ymdInput(ymdToday()), day=Number(String(v).replace(/-/g,''));
+    if(!day||day>ymdToday()){toast('Pick a date that is not in the future');return;}
+    rcEdit(b,day,'list',true);};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rcm]'),function(b){b.onclick=function(){
+    if(!rc)return; rc.mode=b.getAttribute('data-rcm');
+    if(rc.mode==='call'){rc.i=0; while(rc.i<rc.order.length&&rc.marks[rc.order[rc.i]])rc.i++;}
+    render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rcs]'),function(b){b.onclick=function(){
+    var q=b.getAttribute('data-rcs').split('|'), id=q[0], k=q[1]; if(!rc)return;
+    if(rc.marks[id]===k){delete rc.marks[id]; delete rc.notes[id];}
+    else {rc.marks[id]=k; if(k!=='x')delete rc.notes[id];
+      if(k==='x'){var v=window.prompt('Reason for the excused absence (optional)',rc.notes[id]||'');
+        if(v&&String(v).trim())rc.notes[id]=String(v).trim();}}
+    render();};});
+  var rcrv=$('#rcreview'); if(rcrv)rcrv.onclick=function(){if(rc){rc.mode='call'; rc.i=rc.order.length; render();}};
+  var rcap2=$('#rcallp'); if(rcap2)rcap2.onclick=function(){rcSetAll('p');};
+  var rccl=$('#rcclear'); if(rccl)rccl.onclick=function(){rcSetAll(null);};
+  var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){rc=null;render();};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rcu]'),function(b){b.onclick=function(){
+    var id=b.getAttribute('data-rcu'); if(!rc)return; delete rc.marks[id]; delete rc.notes[id];
+    var ix=rc.order.indexOf(id); if(ix>=0&&ix<rc.i)rc.i=ix; render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rcn]'),function(b){b.onclick=function(){
+    var id=b.getAttribute('data-rcn'); if(!rc)return;
+    var v=window.prompt('Reason for the excused absence',rc.notes[id]||'');
+    if(v!==null){if(String(v).trim())rc.notes[id]=String(v).trim(); else delete rc.notes[id];} render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rce]'),function(b){b.onclick=function(){
+    var q=b.getAttribute('data-rce').split('|'); rcEdit(q.slice(0,-1).join('|'),Number(q[q.length-1]));};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rcx]'),function(b){b.onclick=function(){
+    var q=b.getAttribute('data-rcx').split('|'), blk=q.slice(0,-1).join('|'), day=Number(q[q.length-1]);
+    confirmThen('rcd'+slugOf(blk)+day,function(){rcDeleteDay(blk,day);});};});
+  var ats=$('#atsave'); if(ats)ats.onclick=function(){
+    saveConfig({attL:Math.max(0,Math.min(1,Number($('#atl').value))),attX:Math.max(0,Math.min(1,Number($('#atx').value)))});};
+  var pnm=$('#pnm'); if(pnm)pnm.oninput=function(){draft.pname=pnm.value;};
+  var psv=$('#psave'); if(psv)psv.onclick=function(){var v=(draft.pname!==undefined?draft.pname:(pnm?pnm.value:'')); saveConfig({period:String(v||'').trim()});};
+  var pnew=$('#pnew'); if(pnew)pnew.oninput=function(){draft.period=pnew.value;};
+  var tcl=$('#tclose'); if(tcl)tcl.onclick=function(){confirmThen('tclose',termClose);};
+  var abk=$('#abk'); if(abk)abk.onchange=function(){saveConfig({abk:abk.checked?1:0});};
+  var abkd=$('#abkd'); if(abkd)abkd.onchange=function(){saveConfig({abkd:Math.max(1,Number(abkd.value)||1)});};
+  var abkp=$('#abkeep'); if(abkp)abkp.onchange=function(){saveConfig({abkeep:Math.max(1,Number(abkp.value)||7)});};
+  var snn=$('#snapnow'); if(snn)snn.onclick=snapManual;
+  Array.prototype.forEach.call(app.querySelectorAll('[data-snr]'),function(b){b.onclick=function(){
+    var m=SNAP.filter(function(x){return x.id===b.getAttribute('data-snr');})[0]; if(m)snapRestore(m);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-snd]'),function(b){b.onclick=function(){
+    var id=b.getAttribute('data-snd'); confirmThen('snd'+id,function(){
+      var m=SNAP.filter(function(x){return x.id===id;})[0]; if(!m)return;
+      snapDelete(m).then(function(){toast('Copy deleted'); return snapRefresh();}).catch(function(){toast('Could not delete');});});};});
+  if(tab==='backup'&&db&&!snapLoaded&&!snapBusy){snapLoaded=true; snapRefresh();}
+  snapAuto();
   var atq=$('#attq'); if(atq)atq.oninput=function(){attQ=atq.value; var c=$('#attres'); if(c){c.innerHTML=attResHtml(); bindAttRes();}};
   bindAttRes();
   Array.prototype.forEach.call(app.querySelectorAll('[data-ap]'),function(b){b.onclick=function(){
@@ -2004,7 +2551,7 @@ function bind(){
   var tqi=$('#tq'); if(tqi)tqi.oninput=function(){tq=tqi.value;var c=$('#ttab');c.innerHTML=totalsTableHtml();bindTotalsRows(c);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rm');confirmThen('rm'+id,function(){ if(db){var r0=roster[id]; db.doc('roster/'+id).delete().then(function(){logEv('roster','Removed student '+(r0?r0.name:id)+' ('+id+')'+(r0&&r0.blk?', block '+r0.blk:''),id);}).catch(function(){toast('Could not remove');}); } });};});
   var sc=$('#savecap'); if(sc)sc.onclick=function(){saveConfig({cap:Math.max(0,Number($('#cap').value)||0)});};
-  var dc=$('#dlcsv'); if(dc)dc.onclick=function(){save('stamp-points.csv',csv());};
+  var dc=$('#dlcsv'); if(dc)dc.onclick=function(){save(fileStem()+'.csv',csv());};
   var le=$('#lkexp'); if(le)le.onclick=function(){exportStudents(false);};
   var lpb=$('#lkpub'); if(lpb)lpb.onclick=function(){exportStudents(true);};
   var bkd=$('#bkdl'); if(bkd)bkd.onclick=backupAll;
@@ -2025,6 +2572,12 @@ function bind(){
   var pa=$('#pvadd'); if(pa)pa.onclick=addPreview;
   var pc=$('#pvclr'); if(pc)pc.onclick=function(){pv=null;render();};
   var fi=$('#impf'); if(fi)fi.onchange=function(){importFiles(fi.files);};
+  var ecf=$('#ecf'); if(ecf)ecf.onchange=function(){ecFile=(ecf.files&&ecf.files[0])||null; if(ecFile)ecMsg('Ready: '+ecFile.name,false);};
+  var ect=$('#ect'); if(ect)ect.onchange=function(){ecTerm=ect.value;};
+  var ecs=$('#ecs'); if(ecs)ecs.onchange=function(){ecSlot=Number(ecs.value)||1;};
+  var ecd=$('#ecd'); if(ecd)ecd.onchange=function(){ecDays=Number(ecd.value)||0;};
+  var ecr=$('#ecr'); if(ecr)ecr.onchange=function(){ecRoll=ecr.checked;};
+  var ecg=$('#ecgo'); if(ecg)ecg.onclick=ecFill;
   var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
   var scc=$('#scclr'); if(scc)scc.onclick=function(){confirmThen('scclr',function(){ if(!db)return; var p4=snapBefore('sc').then(function(){return db.doc('scores/main').delete();}); (sc.docs||[]).forEach(function(id){p4=p4.then(function(){return db.doc('scores/'+id).delete();});}); p4.then(function(){logEv('remove','Cleared the class record'); toast('Class record cleared');}).catch(function(){toast('Could not clear');}); });};
   Array.prototype.forEach.call(app.querySelectorAll('[data-sv]'),function(el){el.onchange=function(){var sv=Object.assign({},config.sv||{}); sv[el.getAttribute('data-sv')]=el.checked?1:0; saveConfig({sv:sv});};});
@@ -2143,7 +2696,7 @@ function wrapDb(fs){
   return {collection:function(n){return cr(fs.collection(n));},doc:function(p){return dr(fs.doc(p));},batch:bt,dayScans:ds,raw:rw};
 }
 var dlShim={save:function(o){return new Promise(function(res){
-  var ext=String(o.filename).split('.').pop().toLowerCase(), mt={html:'text/html',json:'application/json',csv:'text/csv',zip:'application/zip'}[ext]||'application/octet-stream';
+  var ext=String(o.filename).split('.').pop().toLowerCase(), mt={html:'text/html',json:'application/json',csv:'text/csv',zip:'application/zip',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[ext]||'application/octet-stream';
   var b=(o.data instanceof Blob)?o.data:new Blob([o.data],{type:mt});
   var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=o.filename; document.body.appendChild(a); a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href); a.remove(); res();},500);
@@ -2205,6 +2758,10 @@ function init(){
       LOG=sn.docs.map(function(d){var o=d.data()||{};return {id:d.id,ts:Number(o.ts)||0,k:o.k||'',t:o.t||'',sid:o.sid||''};});
       logLoaded=true; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();
     },function(){logLoaded=true;});
+    db.collection('attsum').onSnapshot(function(sn){
+      var m={}; sn.docs.forEach(function(d){var o=d.data()||{}; m[d.id]={blk:o.blk||'',days:o.days||{},e:o.e||{}};});
+      attSum=m; attLoaded=true; render();
+    },function(){attLoaded=true;});
     db.collection('scans').onSnapshot(function(sn){
       var nd={}, pend=0; sn.docs.forEach(function(d){nd[d.id]=d.data(); if(d.hasPendingWrites)pend++;});
       scanOld=nd; scanPendOld=pend; scanMergeAll(); scList(); render();
