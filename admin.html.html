@@ -136,6 +136,15 @@ table.wt{border-collapse:collapse;margin:0 0 8px} table.wt td{padding:5px 18px 5
 #scanov .kpa button{font-size:16px;font-weight:600}
 #scanov .kpa .kok{background:#17503F;border-color:#17503F}
 #scanov .kpmsg{text-align:center;opacity:.8;padding:12px 0}
+#scanov.score .top{background:#17503F;border-bottom-color:#17503F}
+#scanov.stamp .top{background:#7A5A12;border-bottom-color:#7A5A12}
+#scanov .stp{display:none;padding:10px 14px 12px;background:#121921}
+#scanov.stamp .stp{display:block}
+#scanov .stl{font-size:13px;opacity:.75;margin-bottom:6px}
+#scanov .stg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#scanov .stg button{padding:12px 0;font:600 22px/1 var(--serif);border-radius:4px;border:1px solid #3B4753;background:#1A222B;color:#F2F5F8}
+#scanov .stg button.on{background:#C9952B;border-color:#C9952B;color:#16202E}
+#scanov .stq{font-size:17px;font-weight:600;margin-bottom:8px}
 button.chip{border:0;cursor:pointer;font:inherit;font-size:13px}
 .sjrow{padding:10px 0;border-top:1px solid var(--line)}
 .sheettools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
@@ -548,7 +557,7 @@ function scDelKeys(keys){
   return Promise.all(jobs);
 }
 function unionDays(a,b){var o=a.slice(); b.forEach(function(d){if(o.indexOf(d)<0)o.push(d);}); return o.sort(function(x,y){return x-y;});}
-var SC={mode:'part',cur:null,slog:[],slogFor:null,stream:null,raf:0,det:null,cv:null,last:'',lastAt:0,busy:false,log:[],tick:0,frames:0,err:'',hold:0,timer:0,open:false,rt:0};
+var SC={pts:1,ask:null,stlog:[],mode:'part',cur:null,slog:[],slogFor:null,stream:null,raf:0,det:null,cv:null,last:'',lastAt:0,busy:false,log:[],tick:0,frames:0,err:'',hold:0,timer:0,open:false,rt:0};
 function scToday(){var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
 function scBeep(ok){try{var a=SC.ac||(SC.ac=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(ok?.12:.3));}catch(e){} try{navigator.vibrate&&navigator.vibrate(ok?40:[80,60,80]);}catch(e){}}
 function scFind(text){
@@ -580,6 +589,7 @@ function scHandle(text){
   var id=scFind(text);
   if(!id){scBeep(false); scShow('bad','Not a student card','Read: '+String(text).slice(0,60)); return;}
   if(SC.mode==='score'){gbScanHit(id);return;}
+  if(SC.mode==='stamp'){stHit(id);return;}
   var st=roster[id], day=scToday(), docId=day+'_'+id;
   if(blkOnId(id,st.blk,day)===null){scBeep(false); scShow('bad',st.name,'Marked as not enrolled today. If they are back, change it in Setup \u2192 Roster.'); return;}
   if(scanDocs[docId]){scBeep(false); scShow('dup',st.name,'Already counted today'); return;}
@@ -680,9 +690,10 @@ function scOpen(){
     document.body.appendChild(o);
     document.getElementById('scx').onclick=function(){scStop();render();};
   }
-  var sm=SC.mode==='score'; o.classList.toggle('score',sm); var tb=o.querySelector('.top b'); if(tb)tb.textContent=sm?'Scan to score \u00b7 '+((GB.items[gbOpen]||{}).n||''):'Scan participation';
+  var sm=SC.mode==='score', stm=SC.mode==='stamp'; o.classList.toggle('score',sm); o.classList.toggle('stamp',stm); var tb=o.querySelector('.top b'); if(tb)tb.textContent=sm?'Scan to score \u00b7 '+((GB.items[gbOpen]||{}).n||''):(stm?'Giving stamps':'Class participation');
+  if(!document.getElementById('scstp')){var sp=document.createElement('div'); sp.className='stp'; sp.id='scstp'; o.insertBefore(sp,document.getElementById('sclst'));}
   if(!document.getElementById('sckp')){var kp=document.createElement('div'); kp.className='kp'; kp.id='sckp'; o.insertBefore(kp,document.getElementById('sclst'));}
-  o.classList.add('on'); SC.open=true; SC.last=''; SC.frames=0; SC.err=''; SC.hold=0; SC.cur=null; if(sm){gbScanList(); gbKp();} else scList();
+  o.classList.add('on'); SC.open=true; SC.last=''; SC.frames=0; SC.err=''; SC.hold=0; SC.cur=null; SC.ask=null; if(sm){gbScanList(); gbKp();} else if(stm){stBar(); stList();} else scList();
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scShow('bad','Camera not available','Open this page directly in Chrome or Safari (not inside Messenger, Facebook or another app)'); return;}
   SC.det=null; try{ if(window.BarcodeDetector)SC.det=new BarcodeDetector({formats:['qr_code']}); }catch(e){SC.det=null;}
   var tries=[{video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false},{video:{facingMode:'environment'},audio:false},{video:true,audio:false}], i=0;
@@ -692,7 +703,7 @@ function scOpen(){
       SC.stream=st; var v=document.getElementById('scvid'); v.srcObject=st;
       var go=function(){v.play().catch(function(){}); };
       go(); v.onloadedmetadata=go;
-      scShow('', 'Ready',SC.mode==='score'?'Scan the student card on the first paper':'Hold ONE QR code in the middle of the frame, fairly close'); scStatus(); clearTimeout(SC.timer); scLoop();
+      scShow('', 'Ready',SC.mode==='score'?'Scan the student card on the first paper':(SC.mode==='stamp'?'Pick the points, then scan a card':'Hold ONE QR code in the middle of the frame, fairly close')); scStatus(); clearTimeout(SC.timer); scLoop();
     }).catch(next);
   }
   next(null);
@@ -711,7 +722,10 @@ function scClear(all){
 }
 function viewScanTab(){
   var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length, ask=((scAsk==='t'&&todayN)||(scAsk==='a'&&tot))?scAsk:null;
-  return '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and counts that student as taking part today. One scan per student per day; scanning twice does nothing. This is class participation, not your roll call, and no stamps are given here.</p>'+
+  return '<div class="card"><h2>Give stamps</h2><p class="mute" style="margin-top:0">Pick 1 to 5 points, then scan each student\'s card. The points stay picked until you change them. Scanning the same card again within a minute asks before giving another stamp, and every stamp has an Undo.</p>'+
+    '<label class="opt"><input type="checkbox" id="stpart"'+(config.stpart?' checked':'')+'>A stamp also counts as taking part in class that day</label>'+
+    '<div class="flex" style="margin-top:6px"><button class="btn" id="stopen">Open stamp scanner</button></div></div>'+
+    '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and counts that student as taking part today. One scan per student per day; scanning twice does nothing. This is class participation, not your roll call, and no stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
     '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>Some scans are waiting to sync.</b>':'')+'</p>'+
     (tot?(ask
@@ -787,7 +801,7 @@ function totals(){
    e.g. "20261201:3#1". The list lives in its own document (imports/hide), so a new import never erases it. */
 function keyed(arr){var seen={};return (arr||[]).map(function(e){e=String(e);var n=seen[e]||0;seen[e]=n+1;return {e:e,k:e+'#'+n};});}
 function applyHide(ni,h){
-  h=h||{}; var hs=h.s||{}, hu=h.u||{}, hm=h.m||{}, matched=0, total=0, tot={}, used={}, stamps={}, uses={}, part={};
+  h=h||{}; var kc=koboCut(ni); var hs=h.s||{}, hu=h.u||{}, hm=h.m||{}, matched=0, total=0, tot={}, used={}, stamps={}, uses={}, part={};
   [hs,hu,hm].forEach(function(o){Object.keys(o).forEach(function(k){total+=(o[k]||[]).length;});});
   Object.keys(ni.tot).forEach(function(k){tot[k]=ni.tot[k];});
   Object.keys(ni.used).forEach(function(k){used[k]=ni.used[k];});
@@ -807,6 +821,7 @@ function applyHide(ni,h){
     var hid=hm[id]||[];
     part[id]=(ni.part[id]||[]).filter(function(d){if(hid.indexOf(d)>=0){matched++;return false;}return true;});
   });
+  ni.kcut=kc;
   ni.stampsRaw=ni.stamps; ni.usesRaw=ni.uses; ni.partRaw=ni.part;
   ni.tot=tot; ni.used=used; ni.stamps=stamps; ni.uses=uses; ni.part=part;
   ni.hc=matched; ni.hstale=Math.max(0,total-matched); ni.hdoc=h;
@@ -1769,6 +1784,9 @@ function viewImport(){
     '<p class="mute">In KoboToolbox, open your project, go to Data → Downloads, choose XLS, and export. Then pick the downloaded file here. If your submissions are in more than one Kobo project, pick all their exports together.</p>'+
     '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px;font-weight:400"><input type="checkbox" id="impmerge"'+(impMerge?' checked':'')+' style="margin-top:3px"><span>Add to the current import. Days in the new file replace those same days, and every other day is kept. Untick it to replace everything with this file.</span></label>'+
     '<input type="file" id="impf" accept=".xlsx,.xls,.csv" multiple>'+
+    '<div class="note" style="margin-top:12px"><b>Stopped using Kobo?</b> Set the day you started giving stamps and scanning participation with this page instead. Kobo stamps, participation and point uses dated on or after it are left out, so nothing is counted twice; everything before it still counts.'+
+    '<div class="flex" style="margin-top:8px"><input type="date" id="kstop" style="max-width:200px" value="'+(draft.kstop!==undefined?esc(draft.kstop):(config.kstop?ymdInput(config.kstop):''))+'"><button class="btn ghost" id="kstopsave">Save</button></div>'+
+    (config.kstop?'<p class="mute" style="margin:6px 0 0">Kobo is used up to '+esc(dayStr(Number(config.kstop)-1>0?prevDay(config.kstop):config.kstop))+'. '+(imp.kcut?imp.kcut+' Kobo entr'+(imp.kcut===1?'y':'ies')+' dated on or after '+esc(dayStr(config.kstop))+' '+(imp.kcut===1?'is':'are')+' left out.':'No Kobo entries are dated after that.')+' To use Kobo again, clear the date and save.</p>':'')+'</div>'+
     '<div id="impmsg" class="note" style="display:none"></div></div>'+
     '<div class="card"><h2>Current import</h2>'+
     (imp.at?'<p>'+imp.cnt+' stamps, '+(imp.pcnt||0)+' participation scans and '+(imp.ucnt||0)+' point uses, imported '+esc(fmt(imp.at))+'.'+(unl.length?' <b>'+unl.length+' scan'+(unl.length>1?'s':'')+' not matched:</b> '+esc(unl.slice(0,8).join('; '))+(unl.length>8?'…':''):' All matched.')+'</p>'+
@@ -3069,6 +3087,7 @@ function recImport(file){
 function viewRecs(){
   if(!students().length)return '<div class="card"><div class="empty">Add your students in Setup \u2192 Roster first.</div></div>';
   var ri=recDraft.ri||recRI(), cls=recClasses(), pr=recProblems(cls);
+  if(recLast&&recLast.bad&&/^Fix these first/.test(recLast.t)&&!pr.length)recLast=null;   /* the problem it named is fixed */
   var h='<div class="card"><h2>Official class record and grade sheet</h2><p class="mute" style="margin-top:0">Both are made from the data in this app at the moment you tap the button, so they always agree with it and with each other. The class record is the TMC E-Class Record with every class, student, score, class participation and attendance filled in; the grade sheet is the GS page of that record, ready to print and sign.</p>'+
     '<div class="flex"><button class="btn" id="recx"'+(db&&!recBusy?'':' disabled')+'>Download the full class record</button><button class="btn ghost" id="gsall">Print all grade sheets</button></div>'+
     '<div id="recmsg" class="note" style="'+(recLast?'border-left-color:'+(recLast.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(recLast?esc(recLast.t):'')+'</div>'+
@@ -3115,6 +3134,87 @@ function bindRecs(app){
   var ri2=$('#recimp'); if(ri2)ri2.onchange=function(){if(ri2.files&&ri2.files[0])recImport(ri2.files[0]);};
 }
 
+/* ---- Stamp mode of the scanner: pick 1 to 5, scan a card, the stamp is saved ---- */
+function stOpen(){SC.mode='stamp'; SC.pts=SC.pts||1; SC.ask=null; SC.stlog=SC.stlog||[]; scOpen();}
+function stHit(id){
+  var st=roster[id], day=scToday(), now=Date.now();
+  if(blkOnId(id,st.blk,day)===null){scBeep(false); scShow('bad',st.name,'Marked as not enrolled today. If they are back, change it in Setup \u2192 Roster.'); return;}
+  if(!db){scBeep(false); scShow('bad','Not saved','Saving is not available in this view'); return;}
+  /* the same card again within a minute is most likely a double scan: ask instead of adding */
+  var prev=SC.stlog.filter(function(e){return e.sid===id;})[0];
+  if(prev&&now-prev.ts<60000){SC.hold=Infinity; SC.ask={sid:id}; scBeep(false);
+    scShow('dup',st.name,'Got +'+prev.pts+' '+Math.max(1,Math.round((now-prev.ts)/1000))+' seconds ago. Give another +'+SC.pts+'?'); stBar(); return;}
+  stGive(id);
+}
+function stGive(id){
+  var st=roster[id], now=Date.now(), p=SC.pts||1, aid='a'+now.toString(36)+Math.random().toString(36).slice(2,7), e={id:aid,sid:id,name:st.name,pts:p,ts:now,part:null};
+  /* saved on this device at once and uploaded by itself, so offline stamps are never lost */
+  db.collection('awards').doc(aid).set({sid:id,pts:p,ts:now}).catch(function(err){
+    SC.stlog=SC.stlog.filter(function(x){return x!==e;}); stList();
+    scShow('bad','NOT saved: '+st.name,'Error: '+((err&&err.code)||'unknown'));
+  });
+  logEv('stamp','Stamp +'+p+' to '+st.name+' (scanner)',id);
+  var also='';
+  if(config.stpart){
+    var day=scToday(), docId=day+'_'+id;
+    if(!scanDocs[docId]){var rec={sid:id,day:day,ts:now}; scanDocs[docId]=rec; scanNew[docId]=rec; scanRebuild(); e.part=docId;
+      db.dayScans.mark(day,id,now).catch(function(){delete scanDocs[docId]; delete scanNew[docId]; scanRebuild();});
+      also=' \u00b7 class participation counted';}
+  }
+  SC.stlog.unshift(e); SC.ask=null;
+  SC.hold=performance.now()+900; scBeep(true); scShow('ok',st.name+'  +'+p,(st.sch?st.sch+' \u00b7 ':'')+'stamp saved'+also); stBar(); stList();
+}
+function stUndo(e){
+  if(!db)return;
+  db.doc('awards/'+e.id).delete().catch(function(){});
+  if(e.part){scDelKeys([e.part]).catch(function(){}); scanMergeAll();}
+  logEv('stamp','Undid stamp +'+e.pts+' to '+e.name+' (scanner)',e.sid);
+  SC.stlog=SC.stlog.filter(function(x){return x!==e;}); stList(); scShow('','Removed','+'+e.pts+' for '+e.name+' taken back');
+}
+function stBar(){
+  var b=document.getElementById('scstp'); if(!b)return;
+  if(SC.ask){var nm=(roster[SC.ask.sid]||{}).name||'';
+    b.innerHTML='<div class="stq">Give '+esc(nm)+' another +'+(SC.pts||1)+'?</div><div class="kpa"><button data-sta="no">No</button><button data-sta="yes" class="kok">Yes, give it</button></div>';}
+  else b.innerHTML='<div class="stl">Points for each scan</div><div class="stg">'+[1,2,3,4,5].map(function(n){return '<button data-stp="'+n+'"'+((SC.pts||1)===n?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+n+'</button>';}).join('')+'</div>';
+  Array.prototype.forEach.call(b.querySelectorAll('[data-stp]'),function(x){x.onclick=function(){SC.pts=Number(x.getAttribute('data-stp')); stBar();};});
+  Array.prototype.forEach.call(b.querySelectorAll('[data-sta]'),function(x){x.onclick=function(){stAnswer(x.getAttribute('data-sta')==='yes');};});
+}
+function stAnswer(yes){
+  if(!SC.ask)return; var id=SC.ask.sid; SC.ask=null;
+  if(yes)stGive(id); else {SC.hold=performance.now()+900; SC.lastAt=Date.now(); scShow('','Not given','Scan the next card'); stBar();}
+}
+function stList(){
+  var l=document.getElementById('sclst'), h=document.getElementById('scn'); if(!l)return;
+  var sum=SC.stlog.reduce(function(a,e){return a+e.pts;},0);
+  if(h)h.textContent=SC.stlog.length+' stamp'+(SC.stlog.length===1?'':'s')+' this session \u00b7 +'+sum;
+  l.innerHTML='';
+  SC.stlog.slice(0,40).forEach(function(e){
+    var d=document.createElement('div'), s=document.createElement('span');
+    s.textContent=new Date(e.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'  '+e.name+'  +'+e.pts; d.appendChild(s);
+    var b=document.createElement('button'); b.textContent='Undo'; b.onclick=function(){stUndo(e);}; d.appendChild(b); l.appendChild(d);
+  });
+}
+addEventListener('keydown',function(e){
+  if(!SC.open||SC.mode!=='stamp')return;
+  var k=e.key;
+  if(SC.ask){if(k==='Enter'||k==='y'||k==='Y')stAnswer(true); else if(k==='Escape'||k==='n'||k==='N')stAnswer(false); else return;}
+  else if(/^[1-5]$/.test(k)){SC.pts=Number(k); stBar();} else return;
+  e.preventDefault();
+});
+/* Kobo entries dated on or after the day you stopped using Kobo are left out, so nothing is counted twice */
+var impBase=null, impKs=null;
+function impReapply(){if(!impBase)return; imp=applyHide(JSON.parse(JSON.stringify(impBase.ni)),impBase.hd); impKs=Number(config.kstop)||0; fresh();}
+function koboCut(ni){
+  var ks=Number(config.kstop)||0, cut=0; if(!ks)return 0;
+  ni.tot=Object.assign({},ni.tot); ni.used=Object.assign({},ni.used); ni.stamps=Object.assign({},ni.stamps); ni.uses=Object.assign({},ni.uses); ni.part=Object.assign({},ni.part);
+  var late=function(e){var d=parseInt(e,10)||0; return d>=ks;};
+  Object.keys(ni.stamps||{}).forEach(function(id){var a=ni.stamps[id]||[], k=a.filter(function(e){return !late(e);}); if(k.length!==a.length){cut+=a.length-k.length; ni.stamps[id]=k; var n=0,s=0; k.forEach(function(e){n++; s+=Number(String(e).split(':')[1])||0;}); ni.tot[id]=[n,Math.round(s*100)/100];}});
+  Object.keys(ni.uses||{}).forEach(function(id){var a=ni.uses[id]||[], k=a.filter(function(e){return !late(e);}); if(k.length!==a.length){cut+=a.length-k.length; ni.uses[id]=k; var s=0; k.forEach(function(e){s+=Number(String(e).split(':')[1])||0;}); ni.used[id]=Math.round(s*100)/100;}});
+  Object.keys(ni.part||{}).forEach(function(id){var a=ni.part[id]||[], k=a.filter(function(d){return d<ks;}); if(k.length!==a.length){cut+=a.length-k.length; ni.part[id]=k;}});
+  return cut;
+}
+
+function prevDay(n){n=Number(n); var d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100-1); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
 /* ---- Scores tab ---- */
 var gbT=null, gbBlk=null, gbOpen=null, gbForm=null, gbPaste='', gbBad={};
 function gbTerm(){return gbT||termNow()||'p';}
@@ -3775,6 +3875,10 @@ function bind(){
     var v=b.getAttribute('data-tab'); tab=(v.charAt(0)==='@')?(grpLast[v.slice(1)]||GROUPS[v.slice(1)][0][0]):v; armed=null;scAsk=null;render();};});
   bindAward(app);
   var sob=$('#scopen'); if(sob)sob.onclick=function(){SC.mode='part'; scOpen();};
+  var stob=$('#stopen'); if(stob)stob.onclick=stOpen;
+  var stpc=$('#stpart'); if(stpc)stpc.onchange=function(){saveConfig({stpart:stpc.checked?1:0});};
+  var kst=$('#kstop'); if(kst)kst.onchange=function(){draft.kstop=kst.value;};
+  var kss=$('#kstopsave'); if(kss)kss.onclick=function(){var v=String(draft.kstop!==undefined?draft.kstop:(kst?kst.value:'')); saveConfig({kstop:v?Number(v.replace(/-/g,'')):0}); draft.kstop=undefined;};
   var sct=$('#scclt'); if(sct)sct.onclick=function(){scAsk='t';render();};
   var sca=$('#sccla'); if(sca)sca.onclick=function(){scAsk='a';render();};
   var scn=$('#scno'); if(scn)scn.onclick=function(){scAsk=null;render();};
@@ -4204,7 +4308,7 @@ function init(){
         else if(d.id==='kobo'){ni.tot=o.tot||{};ni.cnt=Number(o.cnt)||0;ni.pcnt=Number(o.pcnt)||0;ni.at=Number(o.at)||0;ni.un=o.un||[];ni.used=o.used||{};ni.ucnt=Number(o.ucnt)||0;}
         else if(/^p\d+$/.test(d.id)){ni.pdocs.push(d.id); var m=o.m||{}, ss=o.s||{}, uu=o.u||{}; Object.keys(uu).forEach(function(k){ni.uses[k]=uu[k];}); Object.keys(m).forEach(function(k){ni.part[k]=m[k];}); Object.keys(ss).forEach(function(k){ni.stamps[k]=ss[k];});}
       });
-      imp=applyHide(ni,hd); loaded.imp=true; render();
+      impBase={ni:JSON.parse(JSON.stringify(ni)),hd:hd}; imp=applyHide(ni,hd); impKs=Number(config.kstop)||0; loaded.imp=true; render();
     },onErr);
     db.collection('scores').onSnapshot(function(sn){
       var ns={at:0,n:0,rows:0,un:[],fz:[],docs:[],by:{}};
@@ -4234,6 +4338,7 @@ function init(){
       loaded.config=true;
       if(!curTinit){curTinit=true; curT=termNow();}
       if(config.autopub)pubSilent();
+      if(impBase&&impKs!==(Number(config.kstop)||0))impReapply();
       render();
     },function(){render();},true);
     render();
