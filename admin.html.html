@@ -408,7 +408,7 @@ function derive(id,cd,nn,v,it,salt){
   });
 }
 getJ('manifest','student-data.json')
-.then(function(d){data=d;idle();var ue=$('upd'); if(ue&&d.at)ue.textContent='Points last updated '+new Date(d.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});})
+.then(function(d){data=d;idle();var ue=$('upd'); if(ue&&d.at)ue.textContent='Last updated '+new Date(d.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});})
 .catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quizzes','Q'],['a','Activities','A'],['o','Class participation','O'],['j','Projects','P']];
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
@@ -466,7 +466,7 @@ function renderSc(list){
     box.appendChild(el('div','sub',(sub.c||'Subject')+(sub.d?' \u00b7 '+sub.d:'')));
     keys.forEach(function(k){
       var p=sub.p[k], d=el('details','per'), sm=el('summary',null,PN[k]), bits=[];
-      if(p.g!=null)bits.push('Score '+p.g); if(p.r!=null)bits.push('Grade '+p.r);
+      if(p.g!=null)bits.push('Score '+p.g); if(p.r!=null)bits.push('Grade '+p.r); else if(p.g!=null&&/so far/.test(p.g))bits.push('no grade until the term is complete');
       if(bits.length)sm.appendChild(el('span','chip',bits.join(' \u00b7 ')));
       d.appendChild(sm);
       CN.forEach(function(c){
@@ -1119,7 +1119,7 @@ function lkHist(id,x){
 var lkBD=null;
 /* Class days for the student's block (every day any classmate was scanned) plus a 1/0 string saying which of those days this student was scanned. Uses the same data as the Totals tab, so counts match. */
 function lkPart(st){
-  var got=partOf(st), days=((lkBD||blockDays())[st.blk||'']||[]).slice();
+  var got=partOf(st), days=clsDayList(st);
   got.forEach(function(d){if(days.indexOf(d)<0)days.push(d);});
   days.sort(function(a,b){return a-b;});
   return {d:days,b:days.map(function(d){return got.indexOf(d)>=0?'1':'0';}).join('')};
@@ -1366,7 +1366,7 @@ function gradeBreak(s,T){
   return '<div class="mute">'+TN[T]+' grade</div><table class="gb"><tbody>'+GW.map(function(w){var c=g.c[w[0]], ex='';
       if(w[0]==='o'&&c.max>0){var bb=[]; if(c.pts!==null)bb.push(c.pts+' of '+c.pm+' points'); if(c.days!==null)bb.push(c.days+' of '+c.cd+' days'); ex='<div class="sub">'+bb.join(' + ')+'</div>';}
       if(w[0]==='at'&&c.max>0)ex='<div class="sub">out of '+c.max+' roll call day'+(c.max===1?'':'s')+'</div>';
-      return '<tr><td>'+w[1]+ex+'</td><td>'+(c.max>0?r2(c.got)+' / '+r2(c.max):'<span class="mute">none yet</span>')+'</td><td>'+(c.w===null?'\u2013':r2(c.w)+' <span class="mute">of '+w[2]+'</span>')+'</td></tr>';}).join('')+
+      return '<tr><td>'+w[1]+ex+'</td><td>'+(c.max>0?r2(c.got)+' / '+r2(c.max):'<span class="mute">'+(c.ex?'left out: not enrolled':'none yet')+'</span>')+'</td><td>'+(c.w===null?'\u2013':r2(c.w)+' <span class="mute">of '+w[2]+'</span>')+'</td></tr>';}).join('')+
     '<tr class="gtot"><td>'+(g.full?'Grade':'Grade so far')+'</td><td>'+(g.pct===null?'\u2013':g.pct+'%')+'</td><td>'+gradeCell(g.r,g.full)+'</td></tr></tbody></table>'+gbChips(s,T);
 }
 function gbChips(s,T){
@@ -2415,10 +2415,16 @@ function gradeOf(s,t,sj){
     C.o={got:r2(og),max:r2(om),pts:pv,pm:pm,days:pd,cd:cd};
     var ad=attDaysS(s.id,blk,t); C.at={got:ad?attScore(s.id,blk,t):0,max:ad};
     var sum=0, ws=0, full=true;
-    GW.forEach(function(w){var c=C[w[0]]; if(c.max>0){c.w=c.got/c.max*w[2]; sum+=c.w; ws+=w[2];} else {c.w=null; full=false;}});
+    /* A part the block has but this student was not enrolled for (joined late, dropped) is left out of their grade,
+       and the other parts are scaled up, so their term can still be complete. A part the block has not had yet keeps the term "so far". */
+    var exc=false;
+    GW.forEach(function(w){var c=C[w[0]]; if(c.max>0){c.w=c.got/c.max*w[2]; sum+=c.w; ws+=w[2]; return;} c.w=null;
+      var has=w[0]==='at'?attDaysFor(blk,t)>0:(w[0]==='o'?(((bdM(t)[blk]||[]).length>0&&u!=='p')||(u!=='d'&&ptsPerfect(blk,t)>0)):gbItems(blk,t,w[0],sj).length>0);
+      if(has&&hasTl(s.id)&&sjTakes(sj,blk)){c.ex=true; exc=true;} else full=false;});
     if(!sjTakes(sj,blk))return {c:C,pct:null,full:false,any:false,r:null,no:true};
-    var pct=full?xr1(sum):(ws?xr1(sum/ws*100):null);
-    return {c:C,pct:pct,full:full,any:ws>0,r:trans(pct)};
+    if(exc&&!['q','a','j','e'].some(function(k){return C[k].max>0;}))full=false;   /* not enrolled for any graded work this term */
+    var pct=full?(exc?xr1(sum/ws*100):xr1(sum)):(ws?xr1(sum/ws*100):null);
+    return {c:C,pct:pct,full:full,any:ws>0,r:trans(pct),exc:exc};
   });
 }
 function finalOf(s,sj){
@@ -3046,19 +3052,25 @@ function seedRecord(recs){
 }
 
 /* ---- what students see: the same grades as the Table, built from the score sheets ---- */
+/* What students see. Each part is written out in full ("15/20", "5 of 6 days"), so the page shows it the same way
+   whichever version of the lookup page is on GitHub. A term appears once it has at least one quiz, activity, project
+   or exam for the student, and its grade only when the term is complete; before that only the score so far is shown. */
 function gbPub(s){
   var sv=config.sv||{}, blk=s.blk||'', out=[];
   subjects().forEach(function(sj){
     if(!sjTakes(sj.id,blk)||!gbList().some(function(it){return it.sj===sj.id;}))return;
     var P={}, any=false;
     TK.forEach(function(t){
-      if(!sv[t])return; var g=gradeOf(s,t,sj.id); if(!g.any)return; var p={};
+      if(!sv[t])return; var g=gradeOf(s,t,sj.id); if(!g.any)return;
+      var work=['q','a','j','e'].some(function(c){return gbItemsS(s,t,c,sj.id).length>0;}); if(!work)return;
+      var p={};
       ['q','a','j'].forEach(function(c){var its=gbItemsS(s,t,c,sj.id); if(!its.length)return; var x=g.c[c];
-        p[c]={i:its.map(function(it,i){var v=gbScore(it.id,s.id); return [i+1,v===null?'\u2013':v,it.mx];}),m:its[0].mx,t:x.got,tm:x.max};});
-      if(g.c.o.max>0)p.o={i:[],t:g.c.o.got,tm:g.c.o.max};
+        p[c]={i:its.map(function(it,i){var v=gbScore(it.id,s.id); return [i+1,(v===null?'\u2013':v)+'/'+it.mx];}),m:null,t:x.got,tm:x.max};});
+      var o=g.c.o;
+      if(o.max>0){var bb=[]; if(o.days!==null)bb.push(o.days+' of '+o.cd+' class days'); if(o.pts!==null)bb.push(o.pts+' of '+o.pm+' points'); p.o={i:[],t:bb.join(' + '),tm:null};}
       if(g.c.at.max>0)p.at={s:g.c.at.got,m:g.c.at.max};
       var ex=gbItemsS(s,t,'e',sj.id)[0]; if(ex){var ev=gbScore(ex.id,s.id); p.e={s:ev===null?'\u2013':ev,m:ex.mx};}
-      if(g.pct!==null){p.g=g.pct+'%'+(g.full?'':' so far'); p.r=fmtR(g.r)+(g.full?'':' so far');}
+      if(g.pct!==null){if(g.full){p.g=g.pct+'%'; p.r=fmtR(g.r);} else p.g=g.pct+'% so far';}
       P[t]=p; any=true;
     });
     var fr=null; if(sv.x){var f=finalOf(s,sj.id); if(f.full)fr=f.v;}
