@@ -723,7 +723,7 @@ function scClear(all){
 function viewScanTab(){
   var days=scToday(), todayN=Object.keys(scanDocs).filter(function(k){return scanDocs[k].day===days;}).length, tot=Object.keys(scanDocs).length, ask=((scAsk==='t'&&todayN)||(scAsk==='a'&&tot))?scAsk:null;
   return '<div class="card"><h2>Give stamps</h2><p class="mute" style="margin-top:0">Pick 1 to 5 points, then scan each student\'s card. The points stay picked until you change them. Scanning the same card again within a minute asks before giving another stamp, and every stamp has an Undo.</p>'+
-    '<label class="opt"><input type="checkbox" id="stpart"'+(config.stpart?' checked':'')+'>A stamp also counts as taking part in class that day</label>'+
+    '<p class="mute" style="margin:0">Stamps and class participation are kept apart: a stamp never counts as taking part, and a participation scan never gives a stamp.</p>'+
     '<div class="flex" style="margin-top:6px"><button class="btn" id="stopen">Open stamp scanner</button></div></div>'+
     '<div class="card"><h2>Scan participation</h2><p class="mute" style="margin-top:0">Camera scans each student card and counts that student as taking part today. One scan per student per day; scanning twice does nothing. This is class participation, not your roll call, and no stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+
@@ -3155,7 +3155,7 @@ function stGive(id){
   });
   logEv('stamp','Stamp +'+p+' to '+st.name+' (scanner)',id);
   var also='';
-  if(config.stpart){
+  if(false){   /* stamps never count as class participation */
     var day=scToday(), docId=day+'_'+id;
     if(!scanDocs[docId]){var rec={sid:id,day:day,ts:now}; scanDocs[docId]=rec; scanNew[docId]=rec; scanRebuild(); e.part=docId;
       db.dayScans.mark(day,id,now).catch(function(){delete scanDocs[docId]; delete scanNew[docId]; scanRebuild();});
@@ -3876,7 +3876,6 @@ function bind(){
   bindAward(app);
   var sob=$('#scopen'); if(sob)sob.onclick=function(){SC.mode='part'; scOpen();};
   var stob=$('#stopen'); if(stob)stob.onclick=stOpen;
-  var stpc=$('#stpart'); if(stpc)stpc.onchange=function(){saveConfig({stpart:stpc.checked?1:0});};
   var kst=$('#kstop'); if(kst)kst.onchange=function(){draft.kstop=kst.value;};
   var kss=$('#kstopsave'); if(kss)kss.onclick=function(){var v=String(draft.kstop!==undefined?draft.kstop:(kst?kst.value:'')); saveConfig({kstop:v?Number(v.replace(/-/g,'')):0}); draft.kstop=undefined;};
   var sct=$('#scclt'); if(sct)sct.onclick=function(){scAsk='t';render();};
