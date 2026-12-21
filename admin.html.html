@@ -162,6 +162,21 @@ tr.drp td{opacity:.6}
 #scanov.omr .top{background:#24456B;border-bottom-color:#24456B}
 #scanov.omr .box{display:none}
 #scanov.omr .vid{flex-basis:52%}
+#scanov .omtb{display:none;gap:6px;padding:7px 12px;background:#121921;border-bottom:1px solid #263039}
+#scanov.omr .omtb{display:flex}
+#scanov .omtb button{flex:1;padding:9px 6px;border-radius:4px;border:1px solid #3B4753;background:#1A222B;color:#DCE3EA;font-weight:600;font-size:14.5px}
+#scanov .omtb button.on{background:#24456B;border-color:#4E79A8;color:#fff}
+#scanov.omr .vid{flex:1 1 60%;min-height:220px}
+#scanov.omr video{object-fit:contain}
+#scanov .omcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#scanov.omr .omcv{display:block}
+#scanov .omph{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;text-align:center;background:#0B0F13}
+#scanov.omr.photo .omph{display:flex}
+#scanov.omr.photo video,#scanov.omr.photo .omcv{display:none}
+#scanov.omr.photo .vid{flex:0 0 auto;min-height:200px}
+#scanov .omcapb{display:block;width:100%;max-width:340px;padding:18px 10px;border-radius:6px;background:#24456B;color:#fff;font:600 19px/1.2 var(--sans);cursor:pointer}
+#scanov .omphn{font-size:14px;opacity:.8;max-width:340px;line-height:1.4}
+@media (orientation:landscape) and (max-height:520px){#scanov.omr .top{padding:5px 12px}#scanov.omr .omtb{padding:4px 12px}#scanov.omr .omtb button{padding:6px}#scanov.omr .res{min-height:0;padding:6px 14px;font-size:16px}#scanov.omr .vid{flex:1 1 70%}}
 #scanov .omrp{display:none;padding:10px 14px 12px;background:#121921;max-height:48vh;overflow:auto}
 .omrv .omq{font-size:17px;font-weight:600;margin-bottom:6px}
 .omrv .omw{font-size:13px;opacity:.85;margin:6px 0}
@@ -719,6 +734,7 @@ function scOpen(){
   if(!document.getElementById('scstp')){var sp=document.createElement('div'); sp.className='stp'; sp.id='scstp'; o.insertBefore(sp,document.getElementById('sclst'));}
   if(!document.getElementById('sckp')){var kp=document.createElement('div'); kp.className='kp'; kp.id='sckp'; o.insertBefore(kp,document.getElementById('sclst'));}
   o.classList.add('on'); SC.open=true; SC.last=''; SC.frames=0; SC.err=''; SC.hold=0; SC.cur=null; SC.ask=null; if(sm){gbScanList(); gbKp();} else if(stm){stBar(); stList();} else if(omm){omList();} else scList();
+  if(omm){omCamUI(); if(OMCAM==='photo'){omCamStop(); var st1=document.getElementById('scst'); if(st1)st1.textContent=''; scShow('','Ready','Tap Take photo, photograph one answer sheet, then the next'); return;}} else {var otb=document.getElementById('omtb'); if(otb)o.classList.remove('photo');}
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scShow('bad','Camera not available','Open this page directly in Chrome or Safari (not inside Messenger, Facebook or another app)'); return;}
   SC.det=null; try{ if(window.BarcodeDetector)SC.det=new BarcodeDetector({formats:['qr_code']}); }catch(e){SC.det=null;}
   var tries=[{video:{facingMode:{ideal:'environment'},width:{ideal:omm?1920:1280},height:{ideal:omm?1080:720}},audio:false},{video:{facingMode:'environment'},audio:false},{video:true,audio:false}], i=0;
@@ -726,7 +742,7 @@ function scOpen(){
     if(i>=tries.length){scShow('bad','Camera blocked or busy',(err&&err.name?err.name+': ':'')+'Allow camera for this site, close other apps using the camera, then tap Open scanner again'); return;}
     navigator.mediaDevices.getUserMedia(tries[i++]).then(function(st){
       SC.stream=st; var v=document.getElementById('scvid'); v.srcObject=st;
-      var go=function(){v.play().catch(function(){}); };
+      var go=function(){v.play().catch(function(){}); if(SC.mode==='omr')setTimeout(function(){omCamCheckRes(v);},800);};
       go(); v.onloadedmetadata=go;
       scShow('', 'Ready',SC.mode==='score'?'Scan the student card on the first paper':(SC.mode==='stamp'?'Pick the points, then scan a card':(SC.mode==='omr'?'Hold an answer sheet flat with its four black corner squares in view':'Hold ONE QR code in the middle of the frame, fairly close'))); scStatus(); clearTimeout(SC.timer); scLoop();
     }).catch(next);
@@ -3481,7 +3497,7 @@ function omRead(img,o){
     [[L.W*0.28,0],[L.W*0.72,0],[L.W/2,L.H]].forEach(function(z){var p=omMap(Hm,z[0],z[1]); paper+=omSample(g,W,H,p[0],p[1],sc*0.8);});
     var v=bar/7-paper/3; if(!best||v>best.v)best={v:v,Hm:Hm,sc:sc};
   }
-  if(!best||best.v<18)return {ok:false,why:'orientation'};
+  if(!best||best.v<18)return {ok:false,why:'orientation',q:q};
   var Hm=best.Hm, sc=best.sc, rad=Math.max(1.2,L.d/2*0.62*sc);
   var D=L.b.map(function(r){return r.xs.map(function(x){var m=omMap(Hm,x,r.y); return omSample(g,W,H,m[0],m[1],rad);});});
   /* Each row is judged against itself: its lightest circle is the paper there, so a shadow over part of the sheet
@@ -3510,7 +3526,7 @@ function omRead(img,o){
   var qp=txt&&/^CSA1\|([^|]+)\|(.+)$/.exec(String(txt));
   /* no code and a quarter of the items unclear: this is not one of our sheets (or only part of one) */
   if(!qp&&fl.length>Math.max(4,o.n*0.15))return {ok:false,why:'corners'};
-  return {ok:true,item:qp?qp[1]:null,sid:qp?qp[2]:null,qr:!!qp,set:set,setFl:setFl,ans:ans,fl:fl,light:span<60};
+  return {ok:true,q:q,item:qp?qp[1]:null,sid:qp?qp[2]:null,qr:!!qp,set:set,setFl:setFl,ans:ans,fl:fl,light:span<60};
 }
 /* ---- scoring and saving ---- */
 function omKeyFor(it,set){var o=omOf(it); return o&&o.keys?String(o.keys[set]||''):'';}
@@ -3539,6 +3555,72 @@ var OMS={it:null,last:null,same:0,busy:false,rev:null,saved:{},auto:true,t:0};
 function omOpen(){var it=GB.items[gbOpen]; if(!it||!omOf(Object.assign({id:gbOpen},it))){toast('Turn on answer sheets for this first');return;}
   OMS.it=Object.assign({id:gbOpen},it); OMS.last=null; OMS.same=0; OMS.rev=null; OMS.log=OMS.log&&OMS.logFor===gbOpen?OMS.log:[]; OMS.logFor=gbOpen; OMS.auto=config.omauto!==0;
   SC.mode='omr'; scOpen();}
+/* ===================== Answer-sheet camera: live picture or phone photo =====================
+   Live: the whole camera picture is shown (nothing cropped), with a sheet-shaped guide that turns green
+   when the four corner squares are found. The sheet may lie sideways: the reader turns it.
+   Photo: the phone's own camera app takes a full-resolution still, which old phones do far better
+   than their live picture. The choice is remembered on this device. */
+var OMCAM=(function(){try{return localStorage.getItem('omcam')||'live';}catch(e){return 'live';}})();
+function omCamSet(m){OMCAM=m; try{localStorage.setItem('omcam',m);}catch(e){}}
+function omCamStop(){clearTimeout(SC.timer); if(SC.stream){SC.stream.getTracks().forEach(function(t){t.stop();});} SC.stream=null; var v=document.getElementById('scvid'); if(v)v.srcObject=null;}
+function omCamUI(){
+  var o=document.getElementById('scanov'); if(!o)return;
+  var vid=o.querySelector('.vid');
+  if(!document.getElementById('omtb')){
+    var tb=document.createElement('div'); tb.className='omtb'; tb.id='omtb';
+    tb.innerHTML='<button id="omlive">Live camera</button><button id="omphoto">Take photo</button>';
+    o.insertBefore(tb,vid);
+    var cv=document.createElement('canvas'); cv.className='omcv'; cv.id='omcv'; vid.appendChild(cv);
+    var ph=document.createElement('div'); ph.className='omph'; ph.id='omph';
+    ph.innerHTML='<label for="omcap" class="omcapb">Take photo of a sheet</label><input type="file" id="omcap" accept="image/*" capture="environment" style="display:none">'+
+      '<div class="omphn">Your phone\'s camera opens. Fill the picture with one answer sheet, all four black corner squares in view; sideways is fine. Then take the next one.</div>';
+    vid.appendChild(ph);
+    document.getElementById('omlive').onclick=function(){if(OMCAM==='live')return; omCamSet('live'); scOpen();};
+    document.getElementById('omphoto').onclick=function(){if(OMCAM==='photo')return; omCamSet('photo'); omCamStop(); omCamMode(); var st0=document.getElementById('scst'); if(st0)st0.textContent=''; scShow('','Ready','Tap Take photo, photograph one answer sheet, then the next');};
+    document.getElementById('omcap').onchange=function(){var f=this.files&&this.files[0]; this.value=''; if(f)omCamPhoto(f);};
+  }
+  omCamMode();
+}
+function omCamMode(){
+  var o=document.getElementById('scanov'); if(!o)return; o.classList.toggle('photo',OMCAM==='photo');
+  var a=document.getElementById('omlive'), b=document.getElementById('omphoto'); if(a)a.classList.toggle('on',OMCAM==='live'); if(b)b.classList.toggle('on',OMCAM==='photo');
+  var c=document.getElementById('omcv'); if(c){var x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height);}
+}
+function omCamPhoto(f){
+  if(OMS.rev){omSay('bad','Finish the sheet on screen first','');return;}
+  omSay('','Reading the photo\u2026','');
+  omImg(f).then(function(img){
+    var r=omRead(img,omOf(OMS.it));
+    if(!r.ok){omBeep(false); omSay('bad','No answer sheet found in the photo',r.why==='corners'?'Take it again with the whole sheet and all four black corner squares in the picture':'Take it again with the sheet flat and in good light'); return;}
+    omGot(r,'cam');
+  }).catch(function(){omSay('bad','Could not open the photo','Take it again');});
+}
+/* the guide and what was found, drawn over the live picture */
+function omCamDraw(v,r,k){
+  var c=document.getElementById('omcv'); if(!c||OMCAM!=='live')return;
+  var vr=v.getBoundingClientRect(), d=window.devicePixelRatio||1, W=Math.round(vr.width*d), H=Math.round(vr.height*d);
+  if(c.width!==W||c.height!==H){c.width=W; c.height=H;}
+  var x=c.getContext('2d'); x.clearRect(0,0,W,H);
+  var vw=v.videoWidth, vh=v.videoHeight; if(!vw||!vh)return;
+  var s=Math.min(W/vw,H/vh), ox=(W-vw*s)/2, oy=(H-vh*s)/2, cw=vw*s, ch=vh*s;
+  /* guide: the sheet's shape, turned whichever way fills the picture more */
+  var L=omLayout(omOf(OMS.it)), ar=L.W/L.H, gw, gh;
+  if(cw>=ch){gw=Math.min(cw*0.92,ch*0.92*ar); gh=gw/ar;} else {gh=Math.min(ch*0.92,cw*0.92*ar); gw=gh/ar;}
+  var gx=ox+(cw-gw)/2, gy=oy+(ch-gh)/2, ok=r&&r.q;
+  x.setLineDash([10*d,8*d]); x.lineWidth=2*d; x.strokeStyle='rgba(255,255,255,.75)'; x.strokeRect(gx,gy,gw,gh); x.setLineDash([]);
+  var cs=Math.min(gw,gh)*0.07; x.fillStyle='rgba(255,255,255,.55)';
+  [[gx,gy],[gx+gw-cs,gy],[gx,gy+gh-cs],[gx+gw-cs,gy+gh-cs]].forEach(function(p){x.fillRect(p[0],p[1],cs,cs);});
+  if(ok){var q=r.q.map(function(p){return [ox+p[0]/k*s,oy+p[1]/k*s];});
+    x.lineWidth=4*d; x.strokeStyle=r.ok?'#3DDC84':'#F2B233'; x.beginPath(); x.moveTo(q[0][0],q[0][1]); for(var i=1;i<4;i++)x.lineTo(q[i][0],q[i][1]); x.closePath(); x.stroke();
+    x.fillStyle=r.ok?'#3DDC84':'#F2B233'; q.forEach(function(p){x.beginPath(); x.arc(p[0],p[1],7*d,0,7); x.fill();});}
+}
+/* a live picture this small often cannot show the bubbles clearly */
+function omCamCheckRes(v){
+  if(OMCAM!=='live'||!v||!v.videoWidth)return;
+  var px=v.videoWidth*v.videoHeight, st=document.getElementById('scst');
+  if(px<900000&&st)st.textContent='This phone\u2019s live camera picture is small ('+v.videoWidth+'\u00d7'+v.videoHeight+'). If sheets are not read, tap Take photo.';
+}
+
 function omFrame(v){
   if(OMS.busy||OMS.rev)return; var now=performance.now(); if(now-OMS.t<300)return; OMS.t=now;
   var w=v.videoWidth, h=v.videoHeight; if(!w||!h)return;
@@ -3547,8 +3629,8 @@ function omFrame(v){
   var cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(v,0,0,cw,ch);
   OMS.busy=true; var r;
   try{r=omRead(cx.getImageData(0,0,cw,ch),omOf(OMS.it));}catch(e){r={ok:false,why:'error'};}
-  OMS.busy=false;
-  if(!r.ok){OMS.last=null; OMS.same=0; omHint(r.why==='corners'?'Show the whole sheet: all four black corner squares in view':'Hold the sheet flat and the right way up'); return;}
+  OMS.busy=false; try{omCamDraw(v,r,k);}catch(e){}
+  if(!r.ok){OMS.last=null; OMS.same=0; omHint(r.why==='corners'?'Fill the dashed box with the sheet, all four black corner squares in view (sideways is fine)':'Hold the sheet flat, in good light'); return;}
   var sig=[r.sid,r.set,r.ans.join('')].join('|');
   if(OMS.last===sig)OMS.same++; else {OMS.last=sig; OMS.same=1;}
   if(OMS.same<2){omHint('Reading\u2026 hold still'); return;}
