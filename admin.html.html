@@ -4649,7 +4649,7 @@ function render(){
   if(fk){
     var ne=app.querySelector(fk);
     if(ne&&ne!==document.activeElement){
-      if(ne.tagName!=='SELECT'&&ne.type!=='checkbox'&&fv!=null&&ne.value!==fv)ne.value=fv;
+      if(ne.tagName!=='SELECT'&&ne.type!=='checkbox'&&ne.type!=='file'&&ne.type!=='radio'&&fv!=null&&ne.value!==fv)ne.value=fv;
       try{ne.focus({preventScroll:true});}catch(x){}
       try{if(fs!=null)ne.setSelectionRange(fs,fe);}catch(x){}
     }
