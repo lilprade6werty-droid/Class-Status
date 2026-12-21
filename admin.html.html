@@ -322,6 +322,7 @@ td .sub{font-size:11.5px;font-weight:400;color:var(--mute);letter-spacing:.01em}
 #scanov .top button{padding:8px 14px;border-radius:3px;border:1px solid #3B4753;background:#1A222B;color:#F2F5F8;font-weight:600}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.qzw{margin:8px 0 0;padding-left:20px;font-size:.92em;color:var(--mute,#555)}.qzw li{margin:2px 0}.qzks{margin:8px 0 0;font-size:.9em}.qzks div{margin:3px 0;word-break:break-all}.qzks code{font-family:ui-monospace,monospace;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -3533,6 +3534,391 @@ function omNextPhoto(){
   render();
 }
 function omMsg(t,bad){OMS.msg={t:t,bad:!!bad}; var e=document.getElementById('ommsg'); if(e){e.style.display='block'; e.style.borderLeftColor=bad?'var(--bad)':'var(--acc)'; e.textContent=t;}}
+/* ===================== Sets from a questionnaire (Word .docx) =====================
+   The teacher's own .docx is read in this browser only. Each set is the same file with the questions
+   moved to other places and the choices moved inside each question; nothing else in the file changes. */
+var QW='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+var QZ=null, QZK={};
+function qzKids(p){var o=[]; for(var n=p.firstChild;n;n=n.nextSibling)if(n.nodeType===1)o.push(n); return o;}
+function qzIs(n,ln){return n&&n.nodeType===1&&n.namespaceURI===QW&&n.localName===ln;}
+function qzRuns(p){return qzKids(p).filter(function(n){return qzIs(n,'r');});}
+function qzTxt(n){var t=n.getElementsByTagNameNS(QW,'t'), s=''; for(var i=0;i<t.length;i++)s+=t[i].textContent; return s;}
+/* every run of a paragraph holds one piece only: a bit of text, a line break, a tab or an object */
+function qzNorm(p){
+  var deep=false;
+  qzKids(p).forEach(function(k){
+    if(k.namespaceURI!==QW){return;}
+    var ln=k.localName;
+    if(ln==='proofErr'){p.removeChild(k);return;}
+    if(ln!=='r'){if(ln!=='pPr'&&ln!=='bookmarkStart'&&ln!=='bookmarkEnd')deep=true; return;}
+    var rpr=null, parts=[];
+    qzKids(k).forEach(function(c){if(qzIs(c,'rPr'))rpr=c; else if(qzIs(c,'lastRenderedPageBreak'))k.removeChild(c); else parts.push(c);});
+    if(parts.length===0){p.removeChild(k);return;}
+    if(parts.length===1)return;
+    parts.forEach(function(c){var r=k.cloneNode(false); if(rpr)r.appendChild(rpr.cloneNode(true)); r.appendChild(c.cloneNode(true)); p.insertBefore(r,k);});
+    p.removeChild(k);
+  });
+  return !deep;
+}
+function qzAtom(r){
+  var c=qzKids(r).filter(function(x){return !qzIs(x,'rPr');})[0]; if(!c)return {k:'o',s:''};
+  var ln=c.namespaceURI===QW?c.localName:'';
+  if(ln==='t')return {k:'t',s:c.textContent};
+  if(ln==='br'||ln==='cr')return {k:'br',s:'\n'};
+  if(ln==='tab'||ln==='ptab')return {k:'tab',s:'\t'};
+  if(ln==='noBreakHyphen')return {k:'x',s:'-'};
+  if(ln==='softHyphen')return {k:'x',s:''};
+  if(ln==='fldChar'||ln==='instrText')return {k:'f',s:''};
+  return {k:'o',s:'\ufffc'};
+}
+function qzSetT(r,s){var t=r.getElementsByTagNameNS(QW,'t')[0]; t.textContent=s; t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');}
+/* make a prefix ("12. " or "B. ") one run of its own, so it can stay while the rest is swapped */
+function qzIsolate(p,a0,len){
+  var runs=qzRuns(p), need=len, take=[], i=a0;
+  while(need>0&&i<runs.length){var at=qzAtom(runs[i]); if(at.k!=='t'){if(at.s===''){i++;continue;} return false;}
+    var n=Math.min(need,at.s.length); take.push({r:runs[i],n:n,s:at.s}); need-=n; i++;}
+  if(need>0||!take.length)return false;
+  var pre=take.map(function(x){return x.s.slice(0,x.n);}).join(''), last=take[take.length-1];
+  if(take.length===1&&last.n===last.s.length)return true;
+  if(last.n<last.s.length){var rest=last.r.cloneNode(true); qzSetT(rest,last.s.slice(last.n)); p.insertBefore(rest,last.r.nextSibling);}
+  qzSetT(take[0].r,pre);
+  for(var j=1;j<take.length;j++)p.removeChild(take[j].r);
+  if(take.length===1)qzSetT(take[0].r,pre);
+  return true;
+}
+var QZ_NUM=/^(\s*)(\d{1,3})\s*[.)]\s*/, QZ_CH=/^\s*\(?([A-Ha-h])\s*[.)]\s*/;
+/* read the document into questions and choices */
+function qzScan(doc){
+  var body=doc.getElementsByTagNameNS(QW,'body')[0], P=qzKids(body).filter(function(n){return qzIs(n,'p')||qzIs(n,'tbl')||qzIs(n,'sdt');});
+  var lines=[], plain=[];
+  P.forEach(function(p,pi){
+    if(!qzIs(p,'p')){lines.push({pi:pi,a:[],s:'',tbl:1}); return;}
+    plain[pi]=qzNorm(p);
+    var runs=qzRuns(p), cur={pi:pi,a:[],s:''}; lines.push(cur);
+    runs.forEach(function(r,ri){var at=qzAtom(r); if(at.k==='br'){cur={pi:pi,a:[],s:'',br:ri}; lines.push(cur); return;} cur.a.push(ri); cur.s+=at.s;});
+    if(!plain[pi]){var t=qzTxt(p); if(!runs.length||t.trim()&&!cur.s.trim())cur.s=t;}
+  });
+  var items=[], it=null, last=0, sec=0, gap=false;
+  function close(){if(it){items.push(it); it=null;}}
+  lines.forEach(function(L){
+    var s=L.s, mn=QZ_NUM.exec(s), mc=QZ_CH.exec(s);
+    if(it&&mc&&mc[1].toUpperCase()===OM_L[it.ch.length]&&!(L.tbl)){
+      /* choices on one line, split by tabs: "A. x <tab> B. y" */
+      var segs=[{st:0}], k;
+      for(k=0;k<L.a.length;k++){var at=qzAtom(qzRuns(P[L.pi])[L.a[k]]); if(at.k==='tab'){var j=k+1; while(j<L.a.length&&qzAtom(qzRuns(P[L.pi])[L.a[j]]).k==='tab')j++;
+        var rest=L.a.slice(j).map(function(x){return qzAtom(qzRuns(P[L.pi])[x]).s;}).join(''), m2=QZ_CH.exec(rest);
+        if(m2&&m2[1].toUpperCase()===OM_L[it.ch.length+segs.length]){segs[segs.length-1].en=k; segs.push({st:j}); k=j-1;}}}
+      segs[segs.length-1].en=L.a.length;
+      segs.forEach(function(g){var rr=qzRuns(P[L.pi]), ids=L.a.slice(g.st,g.en);
+        while(ids.length&&qzAtom(rr[ids[ids.length-1]]).k==='tab')ids.pop();
+        while(ids.length&&qzAtom(rr[ids[0]]).k!=='t'&&!qzAtom(rr[ids[0]]).s.trim())ids.shift();
+        while(ids.length>1&&qzAtom(rr[ids[0]]).k==='t'&&!qzAtom(rr[ids[0]]).s.trim()&&QZ_CH.test(ids.slice(1).map(function(x){return qzAtom(rr[x]).s;}).join('')))ids.shift();
+        var tx=ids.map(function(x){return qzAtom(rr[x]).s;}).join(''), m=QZ_CH.exec(tx)||['',''];
+        it.ch.push({pi:L.pi,ids:ids,pre:m[0].length,s:tx.slice(m[0].length).trim(),plain:plain[L.pi]});});
+      it.pe=L.pi; it.lastLine=L; return;
+    }
+    var want=it||items.length?last+1:null;
+    if(mn&&!L.tbl&&(want===null||Number(mn[2])===want||Number(mn[2])===1)&&(!it||it.ch.length||Number(mn[2])===want)){
+      if(Number(mn[2])===1&&items.length)sec++;
+      close(); if(gap)sec++; gap=false; last=Number(mn[2]);
+      var rr=qzRuns(P[L.pi]), fa=0; while(fa<L.a.length&&!(qzAtom(rr[L.a[fa]]).k==='t'&&qzAtom(rr[L.a[fa]]).s.trim()))fa++;
+      var tx2=L.a.slice(fa).map(function(x){return qzAtom(rr[x]).s;}).join(''), m3=QZ_NUM.exec(tx2);
+      it={num:last,sec:sec,ps:L.pi,pe:L.pi,first:L,fa:L.a[fa],ch:[],stem:s.slice(mn[0].length),pre:m3?m3[0].length:0,plain:plain[L.pi],lastLine:L}; return;
+    }
+    if(it&&!it.ch.length&&!L.tbl&&L.pi===it.pe&&s.trim()){it.stem+=' '+s.trim(); it.lastLine=L; return;}
+    if(it&&!it.ch.length&&!L.tbl&&L.pi===it.pe+1&&s.trim()&&!QZ_NUM.test(s)){it.stem+=' '+s.trim(); it.pe=L.pi; it.lastLine=L; return;}
+    if(it&&it.ch.length&&L.pi===it.pe&&s.trim()&&!L.tbl){var c=it.ch[it.ch.length-1]; c.s+=' '+s.trim(); c.wrap=1; it.lastLine=L; return;}
+    if(it&&L.pi===it.pe&&!s.trim())return;
+    if(it){close(); if(s.trim()||L.tbl)gap=true; return;}
+    if(items.length&&(s.trim()||L.tbl))gap=true;
+  });
+  close();
+  return {P:P,items:items,lines:lines,plain:plain};
+}
+/* which formatting marks a single choice (the answer), if any */
+var QZ_MK=[['b','bold'],['highlight','highlight'],['u','underline'],['color','colour'],['shd','shading']];
+function qzMarks(P,it){
+  var has=it.ch.map(function(c){var p=P[c.pi], runs=qzRuns(p), f={};
+    c.ids.forEach(function(ri,x){var r=runs[ri], at=qzAtom(r); if(at.k!=='t'||!at.s.trim())return; var rp=qzKids(r).filter(function(n){return qzIs(n,'rPr');})[0]; if(!rp)return;
+      QZ_MK.forEach(function(m){var e=qzKids(rp).filter(function(n){return qzIs(n,m[0]);})[0]; if(!e)return; var v=e.getAttributeNS(QW,'val'); if(v==='0'||v==='false'||v==='none'||(m[0]==='color'&&(v==='000000'||v==='auto'))||(m[0]==='shd'&&(!e.getAttributeNS(QW,'fill')||/^(auto|FFFFFF)$/i.test(e.getAttributeNS(QW,'fill')))))return; f[m[0]]=1;});});
+    return f;});
+  var out={}, some={};
+  QZ_MK.forEach(function(m){var w=[]; has.forEach(function(f,j){if(f[m[0]])w.push(j);}); if(w.length===1)out[m[0]]=w[0]; if(w.length&&w.length<has.length)some[m[0]]=1;});
+  return {u:out,some:some};
+}
+function qzStrip(runs,props){
+  runs.forEach(function(r){var rp=qzKids(r).filter(function(n){return qzIs(n,'rPr');})[0]; if(!rp)return;
+    qzKids(rp).forEach(function(e){if(e.namespaceURI!==QW)return; var ln=e.localName;
+      if(props.indexOf(ln)>=0||(ln==='bCs'&&props.indexOf('b')>=0)||(ln==='uCs'&&props.indexOf('u')>=0))rp.removeChild(e);});});
+}
+/* choices that must stay where they are */
+var QZ_PIN=/^(all|none|neither)\s+(of\s+)?(the\s+)?(above|these|the choices|the options|of the above)\b|^(all|none) of the above|^none\b.*\babove\b|^all\b.*\babove\b/i,
+    QZ_REF=/\b[A-H]\s*(,|and|&|or|AND|OR)\s*[A-H]\b|\b([Oo]nly|[Bb]oth|[Nn]either|[Ee]ither)\s+[A-H]\b|\b[Ll]etters?\s+[A-H]\b|\b[A-H]\s+(only|and)\b(?=.*\b[A-H]\b)/;
+function qzNum(s){var t=String(s).replace(/[,\s%₱$]/g,'').replace(/\.$/,''); return /^-?\d+(\.\d+)?$/.test(t)?Number(t):null;}
+function qzRead(buf,name){
+  return JSZip.loadAsync(buf).then(function(z){
+    var f=z.file('word/document.xml'); if(!f)throw new Error('This is not a Word (.docx) file.');
+    return f.async('string').then(function(xml){
+      var doc=new DOMParser().parseFromString(xml,'application/xml'); if(doc.getElementsByTagName('parsererror').length)throw new Error('The Word file could not be read.');
+      /* pass 1: find prefixes and give each its own run */
+      var S=qzScan(doc);
+      S.items.forEach(function(it){var P=S.P;
+        if(it.plain&&it.fa!==undefined&&it.pre)qzIsolate(P[it.ps],it.fa,it.pre);
+        it.ch.slice().reverse().forEach(function(c){if(c.plain&&c.ids.length&&c.pre)qzIsolate(P[c.pi],c.ids[0],c.pre);});});
+      var xml2=new XMLSerializer().serializeToString(doc), doc2=new DOMParser().parseFromString(xml2,'application/xml'), S2=qzScan(doc2);
+      return qzCheck({name:name,zip:z,xml:xml2,xml0:xml,S:S2,pg:qzPage(doc2)});
+    });
+  });
+}
+function qzPage(doc){var s=doc.getElementsByTagNameNS(QW,'sectPr'), z=s.length?s[s.length-1].getElementsByTagNameNS(QW,'pgSz')[0]:null; return z?{w:Number(z.getAttributeNS(QW,'w')),h:Number(z.getAttributeNS(QW,'h'))}:null;}
+function qzCheck(Q){
+  var S=Q.S, P=S.P, warn=[], bad=[], mc=[], skip=[], owner={};
+  S.items.forEach(function(it,ix){
+    if(it.ch.length<2){skip.push(it.num); return;}
+    if(it.ch.length>8){bad.push('No. '+it.num+' has more than 8 choices.'); return;}
+    for(var p=it.ps;p<=it.pe;p++){if(owner[p]!==undefined){bad.push('No. '+it.num+' shares a paragraph with No. '+owner[p]+'. Put each question in its own paragraph.'); return;} owner[p]=it.num;}
+    /* the question must start its paragraph and its last choice must end it */
+    var fr=qzRuns(P[it.ps]), firstText=0; while(firstText<fr.length&&!qzAtom(fr[firstText]).s.trim())firstText++;
+    if(it.first.br!==undefined||it.plain&&it.fa!==firstText){bad.push('No. '+it.num+' does not start its own paragraph.'); return;}
+    var lc=it.ch[it.ch.length-1], lr=qzRuns(P[lc.pi]), after=lc.ids.length?lc.ids[lc.ids.length-1]+1:0;
+    for(;after<lr.length;after++){var a=qzAtom(lr[after]); if(a.s.trim()&&a.k!=='br'&&a.k!=='tab'){bad.push('After the last choice of No. '+it.num+' there is more text in the same paragraph.'); return;}}
+    it.lockCh=''; it.pin=[];
+    var txt=it.ch.map(function(c){return c.s;});
+    if(!it.ch.every(function(c){return c.plain&&!c.wrap&&c.ids.length;})||it.ch.some(function(c){return c.ids.some(function(ri){return qzAtom(qzRuns(P[c.pi])[ri]).k==='f';});}))it.lockCh='its choices have special Word content (a field, link or picture spread over lines)';
+    else if(txt.some(function(t){return QZ_REF.test(t);}))it.lockCh='a choice names other letters (like "Both A and B")';
+    else if(txt.every(function(t){return qzNum(t)!==null;}))it.lockCh='the choices are numbers in order';
+    else if(it.ch.length===2&&/^(true|false|yes|no|fact|opinion|agree|disagree)$/i.test(txt[0])&&/^(true|false|yes|no|fact|opinion|agree|disagree)$/i.test(txt[1]))it.lockCh='true or false';
+    else txt.forEach(function(t,j){if(QZ_PIN.test(t))it.pin.push(j);});
+    var mm=qzMarks(P,it); it.mk=mm.u; it.some=mm.some; it.ix=mc.length; mc.push(it);
+  });
+  if(!mc.length)bad.push('No numbered questions with lettered choices were found. Number the questions "1." "2." and letter the choices "A." "B." in the text (not with Word\'s automatic numbering).');
+  if(mc.length>100)bad.push('The answer sheet holds up to 100 questions; this file has '+mc.length+'.');
+  var secs={}; mc.forEach(function(it){secs[it.sec]=1;}); Q.nsec=Object.keys(secs).length;
+  if(skip.length)warn.push('No. '+skip.slice(0,8).join(', ')+(skip.length>8?'\u2026':'')+' '+(skip.length===1?'has':'have')+' no choices, so '+(skip.length===1?'it stays':'they stay')+' where '+(skip.length===1?'it is':'they are')+' and '+(skip.length===1?'is':'are')+' not on the answer sheet.');
+  var nums=mc.map(function(it){return it.num;}); if(nums.some(function(n,i){return n!==i+1;})&&!skip.length)warn.push('The numbers restart or skip (for example in a new test part). The answer sheet numbers run 1 to '+mc.length+' straight, so tell the class which answer-sheet number each part starts at, or number the questions straight through.');
+  if(Q.nsec>1)warn.push('Found '+Q.nsec+' parts. Questions move only within their own part.');
+  var grp={}, gl=function(k,n){(grp[k]=grp[k]||[]).push(n);};
+  mc.forEach(function(it){if(it.lockCh)gl(it.lockCh,it.num); else if(it.pin.length)gl('pin',it.num);
+    if(/\b(refer to|passage|selection|the (poem|story|text|graph|table|picture) (above|below)|number \d+|no\.\s*\d+|items? \d+)/i.test(it.stem))gl('ref',it.num);});
+  var nl=function(a){return (a.length===1?'No. ':'Nos. ')+a.slice(0,10).join(', ')+(a.length>10?'\u2026':'');};
+  Object.keys(grp).forEach(function(k){var a=grp[k];
+    if(k==='pin')warn.push(nl(a)+': "All/None of the above" keeps its place; the other choices move.');
+    else if(k==='ref')warn.push(nl(a)+' '+(a.length===1?'mentions':'mention')+' another question or a passage. Check '+(a.length===1?'it':'them')+' after the questions move.');
+    else warn.push(nl(a)+': choices keep their order because '+k.replace(/ \(".*"\)/,'')+'. The question still moves.');});
+  /* answers marked in the file */
+  var by={}; QZ_MK.forEach(function(m){by[m[0]]=mc.filter(function(it){return it.mk[m[0]]!==undefined;}).length;});
+  /* formatting used to single out choices anywhere in the file is removed from the choices of every question that has it */
+  var used=QZ_MK.filter(function(m){return by[m[0]]>=Math.max(1,mc.length*0.2);}).map(function(m){return m[0];});
+  mc.forEach(function(it){it.strip=used.filter(function(t){return it.some[t];}); Object.keys(it.mk).forEach(function(t){if(it.strip.indexOf(t)<0)it.strip.push(t);});});
+  var full=QZ_MK.filter(function(m){return by[m[0]]===mc.length;})[0], part=QZ_MK.filter(function(m){return by[m[0]]>0&&by[m[0]]<mc.length;});
+  Q.mkey=full?mc.map(function(it){return OM_L[it.mk[full[0]]];}).join(''):'';
+  Q.mkind=full?full[1]:''; Q.mpart=part.map(function(m){return {k:m[1],n:by[m[0]]};});
+  Q.mc=mc; Q.warn=warn; Q.bad=bad; Q.c=mc.reduce(function(a,it){return Math.max(a,it.ch.length);},0);
+  return Q;
+}
+/* ---- shuffling ---- */
+function qzRng(seed){var s=(seed>>>0)||1; return function(){s^=s<<13; s>>>=0; s^=s>>>17; s^=s<<5; s>>>=0; return s/4294967296;};}
+function qzShuf(a,R){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(R()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t;} return a;}
+/* the order of the questions for one set: each part shuffled on its own, few questions on the same number as in other sets */
+function qzOrder(Q,prev,R){
+  var best=null;
+  for(var t=0;t<60;t++){
+    var ord=[], bySec={}; Q.mc.forEach(function(it,i){(bySec[it.sec]=bySec[it.sec]||[]).push(i);});
+    var sh={}; Object.keys(bySec).forEach(function(s){sh[s]=qzShuf(bySec[s],R);});
+    var at={}; Q.mc.forEach(function(it){ord.push(sh[it.sec][(at[it.sec]=(at[it.sec]||0)+1)-1]);});
+    var sc=0; prev.forEach(function(p){ord.forEach(function(x,k){if(p.ord[k]===x)sc+=3;});});
+    ord.forEach(function(x,k){if(x===k)sc+=2; if(k&&ord[k-1]===x-1)sc+=1;});
+    if(!best||sc<best.sc)best={ord:ord,sc:sc}; if(sc===0)break;
+  }
+  return best.ord;
+}
+function qzAllowed(it,ci){var c=it.ch.length; if(it.lockCh||it.pin.indexOf(ci)>=0)return [ci]; var o=[]; for(var j=0;j<c;j++)if(it.pin.indexOf(j)<0)o.push(j); return o;}
+function qzPeriodic(seq){
+  var n=seq.length;
+  for(var p=1;p<=4;p++){var L=p===1?3:(p===2?5:2*p); if(n<L)continue; var ok=true; for(var i=n-L;i<n-p;i++)if(seq[i]!==seq[i+p]){ok=false;break;} if(ok)return true;}
+  for(var q=3;q<=Math.min(5,n);q++){var up=true, dn=true; for(var k=n-q+1;k<n;k++){if(seq[k]!==seq[k-1]+1)up=false; if(seq[k]!==seq[k-1]-1)dn=false;} if(up||dn)return true;}
+  return false;
+}
+/* which letter is right at each number: even counts, no long runs, no patterns, unlike the other sets */
+function qzLetters(Q,ord,key,prev,R){
+  var n=ord.length, C=Q.c, best=null;
+  var al=ord.map(function(x){var it=Q.mc[x]; return key[x]==='*'?[-1]:qzAllowed(it,OM_L.indexOf(key[x]));});
+  for(var t=0;t<400;t++){
+    var seq=[], cnt=[0,0,0,0,0,0,0,0], left=al.filter(function(a){return a.length>1;}).length, flex=left, sc=0;
+    al.forEach(function(a){if(a.length===1&&a[0]>=0)cnt[a[0]]++;});
+    for(var k=0;k<n;k++){
+      var a=al[k]; if(a.length===1){seq.push(a[0]); continue;}
+      var tot=cnt.slice(0,C).reduce(function(x,y){return x+y;},0)+left, ideal=tot/C;
+      var opt=a.map(function(x){var s=(cnt[x]+1-ideal)*2+R()*1.2;
+        if(k>=2&&seq[k-1]===x&&seq[k-2]===x)s+=50; else if(k>=1&&seq[k-1]===x)s+=0.3;
+        var tmp=seq.concat([x]); if(qzPeriodic(tmp))s+=20;
+        prev.forEach(function(p){if(p.let[k]===x)s+=1.5;});
+        return {x:x,s:s};}).sort(function(u,v){return u.s-v.s;});
+      var x=opt[0].x; seq.push(x); cnt[x]++; left--;
+    }
+    var mx=0, mn=1e9; for(var j=0;j<C;j++){mx=Math.max(mx,cnt[j]); mn=Math.min(mn,cnt[j]);}
+    var runs=0, pat=0; for(k=2;k<n;k++)if(seq[k]>=0&&seq[k]===seq[k-1]&&seq[k]===seq[k-2])runs++;
+    for(k=4;k<=n;k++)if(qzPeriodic(seq.slice(0,k)))pat++;
+    var col=0; prev.forEach(function(p){seq.forEach(function(x,k2){if(x>=0&&p.let[k2]===x)col++;});});
+    sc=(mx-mn)*10+runs*40+pat*8+col*0.5;
+    if(!best||sc<best.sc)best={seq:seq,sc:sc,spread:mx-mn,runs:runs,pat:pat,col:col};
+  }
+  return best;
+}
+/* the whole plan: for each set the order of questions and the order of choices inside each */
+function qzPlan(Q,key,k,seed){
+  var R=qzRng(seed), sets=[];
+  for(var s=0;s<k;s++){
+    var ord=qzOrder(Q,sets,R), L=qzLetters(Q,ord,key,sets,R), perms=[];
+    ord.forEach(function(x,pos){var it=Q.mc[x], c=it.ch.length, ci=key[x]==='*'?-1:OM_L.indexOf(key[x]), tgt=L.seq[pos], perm=new Array(c);
+      if(it.lockCh){for(var j=0;j<c;j++)perm[j]=j;}
+      else{it.pin.forEach(function(j){perm[j]=j;});
+        var free=[]; for(j=0;j<c;j++)if(it.pin.indexOf(j)<0)free.push(j);
+        var rest=free.filter(function(j){return j!==ci;});
+        if(ci>=0&&it.pin.indexOf(ci)<0){perm[tgt]=ci;}
+        var slots=free.filter(function(j){return perm[j]===undefined;}); rest=qzShuf(rest,R);
+        /* avoid leaving the choices exactly as in the file when there is another way */
+        if(rest.length>1&&slots.every(function(j,i){return rest[i]===j;}))rest.push(rest.shift());
+        slots.forEach(function(j,i){perm[j]=rest[i];});}
+      perms.push(perm);});
+    var key2=ord.map(function(x,pos){return key[x]==='*'?'*':OM_L[perms[pos].indexOf(OM_L.indexOf(key[x]))];}).join('');
+    sets.push({ord:ord,perms:perms,let:L.seq,key:key2,L:L});
+  }
+  return sets;
+}
+/* ---- writing one set's Word file ---- */
+function qzBuild(Q,set,label){
+  var doc=new DOMParser().parseFromString(Q.xml,'application/xml'), S=qzScan(doc), P=S.P, mc=[];
+  S.items.forEach(function(it){if(it.ch.length>=2)mc.push(it);});
+  var groups=mc.map(function(it){var g=[]; for(var p=it.ps;p<=it.pe;p++)g.push(P[p].cloneNode(true)); return g;});
+  var out=set.ord.map(function(x,pos){
+    var it=mc[x], M=Q.mc[x], g=groups[x], slot=mc[pos], perm=set.perms[pos], marks=M.strip||[];
+    /* number: the number this place had in the file */
+    var r0=qzRuns(g[0]), fi=it.fa; if(it.plain&&fi!==undefined&&r0[fi]){var t=qzAtom(r0[fi]).s; qzSetT(r0[fi],t.replace(/\d+/,String(slot.num)));}
+    /* the formatting that marked one choice (often the answer) is removed so it gives nothing away */
+    if(marks.length)it.ch.forEach(function(c){var rr=qzRuns(g[c.pi-it.ps]); qzStrip(c.ids.map(function(ri){return rr[ri];}).filter(Boolean),marks);});
+    if(!M.lockCh){
+      var oldB=it.ch.map(function(c){var rr=qzRuns(g[c.pi-it.ps]); return c.ids.slice(1).map(function(ri){return rr[ri];});});
+      var anchor=it.ch.map(function(c,j){var rr=qzRuns(g[c.pi-it.ps]), last=oldB[j].length?oldB[j][oldB[j].length-1]:rr[c.ids[0]]; return {p:g[c.pi-it.ps],next:last.nextSibling};});
+      var src=it.ch.map(function(c){var rr=qzRuns(P[c.pi]), b=c.ids.slice(1).map(function(ri){return rr[ri].cloneNode(true);}); if(marks.length)qzStrip(b,marks); return b;});
+      oldB.forEach(function(b){b.forEach(function(r){r.parentNode.removeChild(r);});});
+      it.ch.forEach(function(c,j){var nb=src[perm[j]]; nb.forEach(function(r){anchor[j].p.insertBefore(r,anchor[j].next);});});
+    }
+    return g;
+  });
+  /* put them in: each place takes its new question */
+  mc.forEach(function(slot,pos){var ref=P[slot.ps]; out[pos].forEach(function(p){ref.parentNode.insertBefore(p,ref);});});
+  mc.forEach(function(it){for(var p=it.ps;p<=it.pe;p++)P[p].parentNode.removeChild(P[p]);});
+  qzLabel(doc,P,mc[0]?P[mc[0].ps]:null,label,out[0]?out[0][0]:null);
+  return new XMLSerializer().serializeToString(doc);
+}
+function qzLabel(doc,P,firstOld,label,firstNew){
+  var body=doc.getElementsByTagNameNS(QW,'body')[0], before=[];
+  for(var i=0;i<P.length;i++){if(P[i]===firstOld)break; if(qzIs(P[i],'p'))before.push(P[i]);}
+  var hit=before.filter(function(p){return /^\s*(exam\s*)?code\s*:/i.test(qzTxt(p));})[0];
+  var sp=before.filter(function(p){return /^\s*set\s*[:\-]?\s*[_\s.]*$/i.test(qzTxt(p));})[0];
+  function addRun(p,text,bold){var rr=qzRuns(p), r=rr.length?rr[rr.length-1].cloneNode(true):doc.createElementNS(QW,'w:r');
+    qzKids(r).forEach(function(c){if(!qzIs(c,'rPr'))r.removeChild(c);});
+    var t=doc.createElementNS(QW,'w:t'); r.appendChild(t); qzSetT(r,text);
+    if(bold){var rp=qzKids(r).filter(function(n){return qzIs(n,'rPr');})[0]; if(!rp){rp=doc.createElementNS(QW,'w:rPr'); r.insertBefore(rp,r.firstChild);} if(!qzKids(rp).some(function(n){return qzIs(n,'b');}))rp.insertBefore(doc.createElementNS(QW,'w:b'),rp.firstChild);}
+    p.appendChild(r);}
+  if(sp){qzRuns(sp).forEach(function(r){sp.removeChild(r);}); addRun(sp,'Set '+label,true); return;}
+  if(hit){addRun(hit,'\u2003\u2003Set '+label,true); return;}
+  var np=doc.createElementNS(QW,'w:p'), src=before.filter(function(p){return qzTxt(p).trim();}).pop();
+  if(src){var pp=qzKids(src).filter(function(n){return qzIs(n,'pPr');})[0]; if(pp)np.appendChild(pp.cloneNode(true)); var rr=qzRuns(src); if(rr.length){var r=rr[0].cloneNode(true); qzKids(r).forEach(function(c){if(!qzIs(c,'rPr'))r.removeChild(c);}); np.appendChild(r); r.appendChild(doc.createElementNS(QW,'w:t')); qzSetT(r,'Set '+label);}}
+  if(!qzRuns(np).length)addRun(np,'Set '+label,true);
+  if(firstNew)firstNew.parentNode.insertBefore(np,firstNew); else body.appendChild(np);
+}
+/* a small Word file with every set's answer key */
+function qzKeysDoc(Q,sets,title){
+  var x=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  var cell=function(t,b,w){return '<w:tc><w:tcPr><w:tcW w:w="'+(w||1000)+'" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr>'+(b?'<w:b/>':'')+'<w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r></w:p></w:tc>';};
+  var par=function(t,b,sz){return '<w:p><w:pPr><w:spacing w:after="80"/></w:pPr><w:r><w:rPr>'+(b?'<w:b/>':'')+'<w:sz w:val="'+(sz||20)+'"/></w:rPr><w:t xml:space="preserve">'+x(t)+'</w:t></w:r></w:p>';};
+  var hdr='<w:tr>'+cell('No.',1,700)+sets.map(function(s,i){return cell('Set '+OM_L[i],1,1300);}).join('')+'</w:tr>';
+  var rows=Q.mc.map(function(it,pos){return '<w:tr>'+cell(pos+1,1,700)+sets.map(function(s){return cell(s.key[pos]+'  (Q'+(s.ord[pos]+1)+')',0,1300);}).join('')+'</w:tr>';}).join('');
+  var b='<w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders>';
+  var pg=Q.pg||{w:12240,h:15840};
+  var body=par(title+' \u2014 answer keys',1,26)+par('Each cell is the right letter for that number, and (Q12) is the question\'s number in your original questionnaire.',0,18)+
+    '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/>'+b+'</w:tblPr>'+hdr+rows+'</w:tbl>'+par('',0)+
+    par('Original key: '+Q.okey.replace(/(.{5})/g,'$1 ').trim(),0,18)+
+    '<w:sectPr><w:pgSz w:w="'+pg.w+'" w:h="'+pg.h+'"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
+  var z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="'+QW+'"><w:body>'+body+'</w:body></w:document>');
+  return z.generateAsync({type:'uint8array'});
+}
+function qzFileName(s){return String(s||'Exam').replace(/[^A-Za-z0-9\u00C0-\u024F .\-_]/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'Exam';}
+/* make the sets, download them, and save the keys into the exam */
+function qzMake(it,key,k){
+  var Q=QZ; if(!Q||!db)return;
+  var o=omOf(it), nres=Object.keys(GB.res[it.id]||{}).length;
+  if(nres){toast(nres+' sheet'+(nres===1?' is':'s are')+' already checked with the current keys. New sets would not match them.');return;}
+  Q.okey=key; var seed=window.__qzSeed||(function(){var a=new Uint32Array(1); crypto.getRandomValues(a); return a[0];})();
+  var sets=qzPlan(Q,key,k,seed), nm=qzFileName(it.n), out=new JSZip(), base=Q.zip;
+  qzMsg('Making the sets\u2026');
+  var p=Promise.resolve(), jobs=sets.map(function(s,i){return function(){var xml=qzBuild(Q,s,OM_L[i]); base.file('word/document.xml',xml); return base.generateAsync({type:'uint8array',compression:'DEFLATE'}).then(function(u){out.file(nm+' - Set '+OM_L[i]+'.docx',u);});};});
+  jobs.forEach(function(j){p=p.then(j);});
+  return p.then(function(){return qzKeysDoc(Q,sets,it.n);}).then(function(u){out.file(nm+' - Answer keys.docx',u); return base.file('word/document.xml',Q.xml0);}).then(function(){
+    return out.generateAsync({type:'blob',compression:'DEFLATE'});}).then(function(blob){
+    var keys={}, map={}; OM_L.split('').forEach(function(L,i){map[L]=i<k?sets[i].ord.map(function(x,pos){return x+':'+sets[i].perms[pos].map(function(j){return OM_L[j];}).join('');}).join(','):'';});
+    sets.forEach(function(s,i){keys[OM_L[i]]=s.key;});
+    var nom=Object.assign({},o,{n:Q.mc.length,c:Math.max(4,Q.c),k:k,keys:keys,qz:{f:Q.name,at:Date.now(),ok:key,map:map}});
+    GB.items[it.id]=Object.assign({},GB.items[it.id],{om:nom,mx:Q.mc.length});
+    db.raw.merge('gbi',it.id,{om:nom,mx:Q.mc.length}).catch(function(e){toast('Keys not saved ('+((e&&e.code)||'error')+')');});
+    logEv('grading','Made sets '+OM_L.slice(0,k).split('').join(', ')+' of "'+it.n+'" from '+Q.name);
+    save(nm+' - Sets.zip',blob);
+    QZ.done={k:k,stats:sets.map(function(s){var c={}; s.key.split('').forEach(function(x){c[x]=(c[x]||0)+1;}); return {c:c,runs:s.L.runs,pat:s.L.pat};})}; QZK={k:k};
+    qzMsg(''); fresh(); render(); toast('Sets ready \u00b7 keys saved');
+    return sets;
+  });
+}
+function qzMsg(t){var e=document.getElementById('qzmsg'); if(e){e.textContent=t; e.style.display=t?'block':'none';}}
+/* the keys of every set follow the original key */
+function qzKeysFrom(qz,ok,k){
+  var keys={};
+  OM_L.slice(0,k).split('').forEach(function(L){var m=String(qz.map[L]||''); if(!m)return;
+    keys[L]=m.split(',').map(function(e){var p=e.split(':'), x=Number(p[0]), a=ok[x]; if(a==='*')return '*'; var j=p[1].indexOf(a); return j<0?'?':OM_L[j];}).join('');});
+  return keys;
+}
+function qzCard(it){
+  var o=omOf(it), h='<h2 style="margin-top:16px">Make the sets from your questionnaire</h2>';
+  if(o.qz)h+='<p class="mute" style="margin-top:0">Sets '+OM_L.slice(0,o.k).split('').join(', ')+' were made from '+esc(o.qz.f)+' on '+esc(new Date(o.qz.at).toLocaleDateString())+'. Making them again gives new orders and new keys.</p>';
+  else h+='<p class="mute" style="margin-top:0">Choose the Word file (.docx) of the whole questionnaire. For each set the app moves the questions to new numbers and the choices to new letters, spreads the right answers evenly over A\u2013'+OM_L[(o.c||4)-1]+', and fills in the keys. Your file stays on this device; only the keys are saved.</p>';
+  h+='<input type="file" id="qzf" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">';
+  h+='<div id="qzmsg" class="note" style="display:none"></div>';
+  var Q=QZ; if(!Q||Q.for!==it.id)return h;
+  if(Q.err)return h+'<div class="note" style="border-left-color:var(--bad)">'+esc(Q.err)+'</div>';
+  if(Q.bad.length)return h+'<div class="note" style="border-left-color:var(--bad)"><b>'+esc(Q.name)+' could not be used:</b><br>'+Q.bad.slice(0,6).map(esc).join('<br>')+'</div>';
+  var n=Q.mc.length, k=Number(QZK.k||(o.k>1?o.k:4)), nres=Object.keys(GB.res[it.id]||{}).length;
+  h+='<div class="note">'+esc(Q.name)+': <b>'+n+' questions</b>, '+(Q.c===4?'A\u2013D':'A\u2013'+OM_L[Q.c-1])+(Q.nsec>1?', '+Q.nsec+' parts':'')+'.'+(n!==o.n?' This exam is set to '+o.n+' items; making the sets changes it to '+n+'.':'')+'</div>';
+  if(Q.warn.length)h+='<ul class="qzw">'+Q.warn.slice(0,12).map(function(w){return '<li>'+esc(w)+'</li>';}).join('')+(Q.warn.length>12?'<li>and '+(Q.warn.length-12)+' more</li>':'')+'</ul>';
+  var kd=QZK.key!==undefined?QZK.key:(o.qz&&o.qz.ok&&o.qz.ok.length===n?o.qz.ok:''), clean=String(kd).toUpperCase().replace(/[^A-H*]/g,'');
+  if(Q.mkey)h+='<p style="margin:10px 0 4px">Every question has one choice in <b>'+esc(Q.mkind)+'</b>. If those are the answers, tap <b>Use the '+esc(Q.mkind)+' choices</b> and check the key before making the sets. Either way the '+esc(Q.mkind)+' is removed in the sets so it gives nothing away.</p><div class="flex" style="margin:0 0 6px"><button class="btn ghost" id="qzmk">Use the '+esc(Q.mkind)+' choices</button></div>';
+  else if(Q.mpart.length)h+='<p style="margin:10px 0 4px">'+Q.mpart.map(function(m){return 'Only '+m.n+' of the '+n+' questions have one choice in '+esc(m.k);}).join('; ')+', so that was not taken as the key. The '+esc(Q.mpart[0].k)+' is removed in the sets so it gives nothing away.</p>';
+  h+='<label for="qzkey">Answer key of your questionnaire, in its own order <span class="mute">('+clean.length+' of '+n+')</span></label><input type="text" id="qzkey" value="'+esc(kd)+'" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.08em" placeholder="e.g. BADCB ACDBA \u2026">';
+  h+='<div class="flex" style="margin-top:10px"><label for="qzk" style="margin:0">Sets</label><select id="qzk">'+[2,3,4,5,6,7,8].map(function(x){return '<option value="'+x+'"'+(x===k?' selected':'')+'>'+x+' (A\u2013'+OM_L[x-1]+')</option>';}).join('')+'</select>'+
+    '<button class="btn" id="qzmake"'+(nres?' disabled':'')+'>Make Sets A\u2013'+OM_L[k-1]+'</button></div>';
+  if(nres)h+='<p class="mute">'+nres+' sheet'+(nres===1?' is':'s are')+' already checked for this exam, so the sets cannot be made again.</p>';
+  if(Q.done)h+='<div class="note">Downloaded '+esc(qzFileName(it.n))+' - Sets.zip with Sets A\u2013'+OM_L[Q.done.k-1]+' as Word files and a Word file of the answer keys. The keys are saved above. Right answers per letter ('+OM_L.slice(0,Q.c).split('').join('/')+'): '+Q.done.stats.map(function(s,i){return 'Set '+OM_L[i]+' '+OM_L.slice(0,Q.c).split('').map(function(L){return s.c[L]||0;}).join('/');}).join(', ')+'.</div>';
+  return h;
+}
+function bindQz(it){
+  var f=$('#qzf'); if(f)f.onchange=function(){var fl=f.files&&f.files[0]; if(!fl)return; QZK={}; qzMsg('Reading '+fl.name+'\u2026');
+    fl.arrayBuffer().then(function(buf){return qzRead(buf,fl.name);}).then(function(Q){Q.for=it.id; QZ=Q; render();})
+      .catch(function(e){QZ={for:it.id,err:(e&&e.message&&/Word|docx|zip|end of central/i.test(e.message))?(/central/i.test(e.message)?'This is not a Word (.docx) file. In Word, use Save As and choose Word Document (.docx).':e.message):'The file could not be read ('+((e&&e.message)||'error')+').'}; render();});};
+  var kk=$('#qzkey'); if(kk)kk.oninput=function(){QZK.key=kk.value; var l=kk.previousElementSibling&&kk.previousElementSibling.querySelector('.mute'); if(l&&QZ&&QZ.mc)l.textContent='('+kk.value.toUpperCase().replace(/[^A-H*]/g,'').length+' of '+QZ.mc.length+')';};
+  var um=$('#qzmk'); if(um)um.onclick=function(){QZK.key=QZ.mkey.replace(/(.{5})/g,'$1 ').trim(); render();};
+  var ks=$('#qzk'); if(ks)ks.onchange=function(){QZK.k=Number(ks.value); render();};
+  var mk=$('#qzmake'); if(mk)mk.onclick=function(){
+    var Q=QZ, n=Q.mc.length, k=Number(QZK.k||(omOf(it).k>1?omOf(it).k:4));
+    var raw=QZK.key!==undefined?QZK.key:($('#qzkey')?$('#qzkey').value:''), key=String(raw).toUpperCase().replace(/[\s,.\-0-9]/g,'');
+    if(/[^A-H*]/.test(key)){toast('The key takes letters and * only');return;}
+    if(key.length!==n){toast('The key has '+key.length+' answers; the questionnaire has '+n);return;}
+    for(var i=0;i<n;i++){if(key[i]!=='*'&&OM_L.indexOf(key[i])>=Q.mc[i].ch.length){toast('No. '+Q.mc[i].num+' has no choice '+key[i]);return;}}
+    mk.disabled=true; qzMake(it,key,k);};
+}
+
 /* ---- the sheet's OMR card in Scores ---- */
 var omKeyDraft={};
 function omCard(it,b){
@@ -3543,25 +3929,42 @@ function omCard(it,b){
     '<div class="flex" style="margin-top:8px"><input type="number" id="omblank" min="1" max="200" value="'+(omKeyDraft.blank||4)+'" style="width:80px"><button class="btn ghost" id="omprintb">Print blank sheets</button><label class="opt" style="margin:0 0 0 auto"><input type="checkbox" id="omauto"'+(config.omauto!==0?' checked':'')+'>Save clear sheets by themselves</label></div>'+
     '<label for="omf" style="margin-top:12px">Or check photos or scanned images of the sheets</label><input type="file" id="omf" accept="image/*" multiple>'+
     '<div id="ommsg" class="note" style="'+(OMS.msg?'border-left-color:'+(OMS.msg.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(OMS.msg?esc(OMS.msg.t):'')+'</div><div id="omrev" class="omrev" style="display:'+(OMS.rev&&OMS.rev.src==='photo'?'block':'none')+'">'+(OMS.rev&&OMS.rev.src==='photo'?omRevHtml():'')+'</div>';
+  if(o.qz){var okd=omKeyDraft.ok!==undefined?omKeyDraft.ok:(o.qz.ok||''), okc=okd.toUpperCase().replace(/[^A-H*]/g,'');
+    h+='<h2 style="margin-top:16px">Answer key</h2><p class="mute" style="margin-top:0">The sets were made from your questionnaire, so you keep one key in the questionnaire\'s own order and every set follows it. Use * for a question that counts for everyone. Changing it re-scores every sheet already checked.</p>'+
+      '<label for="qzok">Key of '+esc(o.qz.f)+' <span class="mute">('+okc.length+' of '+o.n+')</span></label><input type="text" id="qzok" value="'+esc(okd)+'" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.08em">'+
+      '<div class="qzks">'+sets.map(function(x){return '<div><b>Set '+x+'</b> <code>'+esc(String((o.keys&&o.keys[x])||'').replace(/(.{5})/g,'$1 ').trim())+'</code></div>';}).join('')+'</div>'+
+      '<div class="flex" style="margin-top:10px"><button class="btn ghost" id="omkeys">Save the key</button><button class="btn ghost" id="qzdrop">Type each set\'s key myself instead</button></div>';
+    if(nres)h+=omAnalysis(it);
+    return h+qzCard(it)+'</div>';}
   h+='<h2 style="margin-top:16px">Answer key</h2><p class="mute" style="margin-top:0">Type the '+o.n+' answers in order, letters only (spaces are fine). Use * for a question that counts for everyone. Changing a key re-scores every sheet already checked.</p>';
   h+=sets.map(function(x){var v=omKeyDraft[x]!==undefined?omKeyDraft[x]:(o.keys&&o.keys[x])||'', clean=v.toUpperCase().replace(/[^A-H*]/g,'');
     return '<label for="omk_'+x+'">'+(o.k>1?'Set '+x:'Key')+' <span class="mute">('+clean.length+' of '+o.n+')</span></label><input type="text" id="omk_'+x+'" data-omk="'+x+'" value="'+esc(v)+'" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.08em">';}).join('')+
     '<div class="flex" style="margin-top:10px"><button class="btn ghost" id="omkeys">Save the key'+(o.k>1?'s':'')+'</button></div>';
   if(nres)h+=omAnalysis(it);
-  return h+'</div>';
+  return h+qzCard(it)+'</div>';
+}
+/* answers turned back into the questionnaire's own numbers and letters */
+function qzBack(o,a,s){
+  var m=o.qz&&o.qz.map&&o.qz.map[s]; if(!m)return null; var out=[];
+  m.split(',').forEach(function(e,pos){var p=e.split(':'), x=a[pos]||'-', j=OM_L.indexOf(x); out[Number(p[0])]=j>=0&&j<p[1].length?p[1][j]:x;});
+  for(var i=0;i<out.length;i++)if(out[i]===undefined)out[i]='-';
+  return out.join('');
 }
 function omAnalysis(it){
-  var o=omOf(it), R=GB.res[it.id]||{}, rows=[], i;
-  var list=Object.keys(R).map(function(sid){var r=R[sid]; return {a:String(r.a||''),s:r.s||'A',sc:omScore(it,String(r.a||''),r.s||'A')};}).filter(function(x){return x.sc!==null;});
+  var o=omOf(it), R=GB.res[it.id]||{}, rows=[], i, orig=!!(o.qz&&o.qz.ok&&o.qz.map);
+  var list=Object.keys(R).map(function(sid){var r=R[sid], a=String(r.a||''), s=r.s||'A', sc=omScore(it,a,s); if(orig){var b=qzBack(o,a,s); if(b===null)orig=false; else return {a:b,s:'Q',sc:sc};} return {a:a,s:s,sc:sc};}).filter(function(x){return x.sc!==null;});
+  if(orig&&list.some(function(x){return x.s!=='Q';}))orig=false;
+  var kf=function(s){return omKeyFor(it,s);}, kk=o.k;
+  if(orig){var kq=o.qz.ok; kf=function(){return kq;}; kk=1;}
   if(list.length<2)return '';
   list.sort(function(a,b){return b.sc-a.sc;}); var g=Math.max(1,Math.round(list.length*0.27)), hi=list.slice(0,g), lo=list.slice(-g);
   for(i=0;i<o.n;i++){
-    var cnt={}, ok=0; list.forEach(function(x){var k=omKeyFor(it,x.s)[i], a=x.a[i]||'-'; cnt[a]=(cnt[a]||0)+1; if(k==='*'||a===k)ok++;});
-    var ph=hi.filter(function(x){var k=omKeyFor(it,x.s)[i]; return k==='*'||x.a[i]===k;}).length/g, pl=lo.filter(function(x){var k=omKeyFor(it,x.s)[i]; return k==='*'||x.a[i]===k;}).length/g;
+    var cnt={}, ok=0; list.forEach(function(x){var k=kf(x.s)[i], a=x.a[i]||'-'; cnt[a]=(cnt[a]||0)+1; if(k==='*'||a===k)ok++;});
+    var ph=hi.filter(function(x){var k=kf(x.s)[i]; return k==='*'||x.a[i]===k;}).length/g, pl=lo.filter(function(x){var k=kf(x.s)[i]; return k==='*'||x.a[i]===k;}).length/g;
     var p=ok/list.length, di=ph-pl, note=p<0.3?'Hard':(p>0.9?'Easy':''); if(di<0)note=(note?note+'; ':'')+'Check the key or wording';
-    rows.push('<tr><td>'+(i+1)+'</td><td>'+esc(o.k>1?OM_L.slice(0,o.k).split('').map(function(x){return omKeyFor(it,x)[i]||'?';}).join('/'):(omKeyFor(it,'A')[i]||'?'))+'</td><td>'+Math.round(p*100)+'%</td><td>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return (cnt[x]||0);}).join(' \u00b7 ')+'</td><td>'+di.toFixed(2)+'</td><td>'+note+'</td></tr>');
+    rows.push('<tr><td>'+(i+1)+'</td><td>'+esc(kk>1?OM_L.slice(0,o.k).split('').map(function(x){return omKeyFor(it,x)[i]||'?';}).join('/'):(kf('A')[i]||'?'))+'</td><td>'+Math.round(p*100)+'%</td><td>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return (cnt[x]||0);}).join(' \u00b7 ')+'</td><td>'+di.toFixed(2)+'</td><td>'+note+'</td></tr>');
   }
-  return '<h2 style="margin-top:16px">How each question went</h2><p class="mute" style="margin-top:0">From '+list.length+' checked sheets. "Got it" is the share who answered right; the counts are '+OM_L.slice(0,o.c).split('').join(', ')+' and blank; D is how much better the top 27% did than the bottom 27% (below 0 means the weaker students did better \u2014 worth checking the key).</p>'+
+  return '<h2 style="margin-top:16px">How each question went</h2><p class="mute" style="margin-top:0">From '+list.length+' checked sheets'+(orig?', all sets together, by the numbers and letters of your original questionnaire':'')+'. "Got it" is the share who answered right; the counts are '+OM_L.slice(0,o.c).split('').join(', ')+' and blank; D is how much better the top 27% did than the bottom 27% (below 0 means the weaker students did better \u2014 worth checking the key).</p>'+
     '<div style="overflow-x:auto"><table class="oma"><thead><tr><th>No.</th><th>Key</th><th>Got it</th><th>Answers</th><th>D</th><th></th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
 }
 function bindOmr(app){
@@ -3573,8 +3976,23 @@ function bindOmr(app){
   var au=$('#omauto'); if(au)au.onchange=function(){saveConfig({omauto:au.checked?1:0});};
   var f=$('#omf'); if(f)f.onchange=function(){if(f.files&&f.files.length)omPhotos(f.files);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-omk]'),function(el){el.oninput=function(){omKeyDraft[el.getAttribute('data-omk')]=el.value;};});
+  var qo=$('#qzok'); if(qo)qo.oninput=function(){omKeyDraft.ok=qo.value; var l=qo.previousElementSibling&&qo.previousElementSibling.querySelector('.mute'); if(l)l.textContent='('+qo.value.toUpperCase().replace(/[^A-H*]/g,'').length+' of '+omOf(it).n+')';};
+  var qd=$('#qzdrop'); if(qd)qd.onclick=function(){var o=omOf(it), nom=Object.assign({},o); delete nom.qz; GB.items[it.id]=Object.assign({},GB.items[it.id],{om:nom});
+    db.raw.merge('gbi',it.id,{om:{qz:db.del()}}).catch(function(){}); omKeyDraft={blank:omKeyDraft.blank}; fresh(); render(); toast('Each set\'s key can now be typed on its own');};
+  bindQz(it);
   var ks=$('#omkeys'); if(ks)ks.onclick=function(){
     var o=omOf(it), keys=Object.assign({},o.keys||{}), bad=[];
+    if(o.qz){var ok=String(omKeyDraft.ok!==undefined?omKeyDraft.ok:o.qz.ok||'').toUpperCase().replace(/[\s,.\-0-9]/g,'');
+      if(/[^A-H*]/.test(ok)){toast('Only letters A\u2013'+OM_L[o.c-1]+' and *');return;}
+      if(ok.length!==o.n){toast(ok.length+' answers, needs '+o.n);return;}
+      var perm={}; String(o.qz.map.A||'').split(',').forEach(function(e){var p=e.split(':'); perm[Number(p[0])]=p[1].length;});
+      for(var q=0;q<o.n;q++){if(ok[q]!=='*'&&OM_L.indexOf(ok[q])>=(perm[q]||o.c)){toast('Question '+(q+1)+' has no choice '+ok[q]);return;}}
+      var qn=Object.assign({},o,{keys:qzKeysFrom(o.qz,ok,o.k),qz:Object.assign({},o.qz,{ok:ok})});
+      GB.items[it.id]=Object.assign({},GB.items[it.id],{om:qn}); omKeyDraft={blank:omKeyDraft.blank};
+      db.raw.merge('gbi',it.id,{om:qn}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
+      fresh(); var rq=omRescore(Object.assign({id:it.id},GB.items[it.id]));
+      logEv('grading','Saved the answer key for "'+it.n+'"'+(rq.n?'; re-scored '+rq.n+' sheet'+(rq.n===1?'':'s'):''));
+      toast('Key saved'+(rq.n?' \u00b7 '+rq.n+' score'+(rq.n===1?'':'s')+' updated':'')); render(); return;}
     OM_L.slice(0,o.k).split('').forEach(function(x){var v=omKeyDraft[x]!==undefined?omKeyDraft[x]:(keys[x]||''), cl=String(v).toUpperCase().replace(/[\s,.\-0-9]/g,'');
       if(/[^A-H*]/.test(cl)||cl.split('').some(function(ch){return ch!=='*'&&OM_L.indexOf(ch)>=o.c;})){bad.push((o.k>1?'Set '+x+': ':'')+'only letters A\u2013'+OM_L[o.c-1]+' and *');return;}
       if(cl&&cl.length!==o.n){bad.push((o.k>1?'Set '+x+': ':'')+cl.length+' answers, needs '+o.n);return;}
