@@ -1,5 +1,5 @@
 /* Stamp Points admin: lets admin.html open without signal. Upload this file next to admin.html. */
-var CACHE='stamp-admin-v11';
+var CACHE='stamp-admin-v12';
 var FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 var LIBS=[
  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',

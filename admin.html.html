@@ -1261,14 +1261,18 @@ function exportCodes(){
    and index.html never needs uploading again. */
 function loaderHtml(){
   if(/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId))return lookupHtml();
-  var P=JSON.stringify({apiKey:PUB_CONFIG.apiKey,projectId:PUB_CONFIG.projectId});
+  var P=JSON.stringify({apiKey:PUB_CONFIG.apiKey,projectId:PUB_CONFIG.projectId}), F=JSON.stringify(lookupHtml()).replace(/<\//g,'<\\/');
   return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Class Status</title>'+
     '<style>body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#EDEAE2;color:#16202E}p{max-width:460px;margin:48px auto;padding:0 16px}@media (prefers-color-scheme:dark){body{background:#0E1318;color:#E6EBF0}}</style></head>\n'+
-    '<body><p id="ld">Loading\u2026</p>\n<script>/*CLASS-STATUS-LOADER v1*/\n(function(){var P='+P+';\n'+
+    '<body><p id="ld">Loading\u2026</p>\n<script>/*CLASS-STATUS-LOADER v2*/\n(function(){var P='+P+', done=false;\n'+
+    /* a full copy of the page travels inside this file, so it always opens; the newest published page is used when it can be read */
+    'var FALLBACK='+F+';\n'+
+    'function show(h){if(done)return;done=true;document.open();document.write(h);document.close();}\n'+
+    'var t=setTimeout(function(){show(FALLBACK);},6000);\n'+
     'fetch("https://firestore.googleapis.com/v1/projects/"+P.projectId+"/databases/(default)/documents/pub/page?key="+encodeURIComponent(P.apiKey),{cache:"no-store"})\n'+
     '.then(function(r){if(!r.ok)throw new Error("http");return r.json();})\n'+
-    '.then(function(d){var h=JSON.parse(d.fields.j.stringValue);document.open();document.write(h);document.close();})\n'+
-    '.catch(function(){document.getElementById("ld").textContent="The page could not load. Check your connection and try again.";});})();\n'+
+    '.then(function(d){var h=JSON.parse(d.fields.j.stringValue);if(!/id="go"/.test(h))throw new Error("bad");clearTimeout(t);show(h);})\n'+
+    '.catch(function(){clearTimeout(t);show(FALLBACK);});})();\n'+
     '<\/script></body></html>\n';
 }
 /* Which lookup page is on GitHub right now: checked once per session, from the same site as this page. */
@@ -1276,10 +1280,16 @@ var LPS='unknown', lpTried=false;
 function lpCheck(){
   if(lpTried||!/^https?:/.test(location.protocol))return; lpTried=true;
   fetch(new URL('index.html',location.href).href,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.text();}).then(function(t){
-    LPS=/CLASS-STATUS-LOADER/.test(t)?'loader':(/function derive\(/.test(t)?'full':(/Show my points|Class Status/.test(t)?'old':'unknown')); render();
+    LPS=/CLASS-STATUS-LOADER v2/.test(t)?'loader':(/CLASS-STATUS-LOADER/.test(t)?'loader1':(/function derive\(/.test(t)?'full':(/Show my points|Class Status/.test(t)?'old':'unknown'))); render();
   }).catch(function(){});
 }
 function lpBanner(){
+  var rules='rules_version = \'2\';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /pub/{doc} {\n      allow read: if true;\n      allow write: if request.auth != null && request.auth.token.email == \''+FB_EMAIL+'\';\n    }\n  }\n}';
+  var pg=config.pgok===-1?'<div class="note" style="margin-top:10px;border-left-color:var(--warn)"><b>The lookup page itself could not be saved to the public project</b> (its security rules refused it). Students can still sign in with the page on GitHub, but it will not update itself. In the Firebase console of the public project (look-up-page), open Firestore \u2192 Rules, replace them with these, tap Publish there, then Publish here again:<pre style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">'+esc(rules)+'</pre></div>':'';
+  if(LPS==='loader1')return pg+'<div class="note" style="margin-top:10px;border-left-color:var(--bad)"><b>The lookup page on GitHub needs one more update.</b> This version can show "The page could not load" to students. Tap <b>Download lookup page</b>, upload it to GitHub as index.html in place of the old one. The new one always opens.<div class="flex" style="margin-top:8px"><button class="btn" id="lkpage2">Download lookup page</button></div></div>';
+  return pg+lpBanner0();
+}
+function lpBanner0(){
   if(LPS==='old')return '<div class="note" style="margin-top:10px;border-left-color:var(--bad)"><b>Students cannot sign in right now.</b> The lookup page on GitHub (index.html) is an older version that cannot read the data this page publishes. Tap <b>Download lookup page</b>, upload it to GitHub as index.html in place of the old one, then tap Publish. This is the last time: from then on the page updates itself whenever you publish.<div class="flex" style="margin-top:8px"><button class="btn" id="lkpage2">Download lookup page</button></div></div>';
   if(LPS==='full')return '<div class="note" style="margin-top:10px">The lookup page on GitHub works, but it does not update itself. Download the lookup page once more and upload it as index.html; after that, every Publish keeps it up to date.<div class="flex" style="margin-top:8px"><button class="btn ghost" id="lkpage2">Download lookup page</button></div></div>';
   return '';
@@ -4149,14 +4159,17 @@ function pubAuth(){
     });
   });
 }
+function pubPage(col){
+  col.doc('page').set({j:JSON.stringify(lookupHtml())}).then(function(){if(config.pgok!==1)cfgSet({pgok:1}).catch(function(){});})
+    .catch(function(e){cfgSet({pgok:-1}).catch(function(){}); toast('Students\' data is published, but the page itself was refused ('+((e&&e.code)||'error')+'). See the note in Totals \u2192 Table.');});
+}
 function pubWrite(o,salt,at,quiet){
   if(!quiet)toast('Publishing to students…');
   var fs=pubApp.firestore(), col=fs.collection('pub'), b=fs.batch(), k, js;
   b.set(col.doc('manifest'),{j:JSON.stringify({v:LK_V,n:o.ns,it:LK_IT,salt:salt,at:at})});
-  b.set(col.doc('page'),{j:JSON.stringify(lookupHtml())});
   for(k=0;k<o.shards.length;k++){js=JSON.stringify(o.shards[k]); if(js.length>900000)throw new Error('big'); b.set(col.doc('d'+k),{j:js});}
   for(k=o.ns;k<32;k++)b.delete(col.doc('d'+k));
-  return b.commit().then(function(){logEv('publish',(quiet?'Published to students by itself (':'Published to students (')+o.shards.length+' data files)'); cfgSet({pub:at}).catch(function(){}); if(!quiet)toast('Published. Students can now see the latest points.');});
+  return b.commit().then(function(){pubPage(col);}).then(function(){logEv('publish',(quiet?'Published to students by itself (':'Published to students (')+o.shards.length+' data files)'); cfgSet({pub:at}).catch(function(){}); if(!quiet)toast('Published. Students can now see the latest points.');});
 }
 var authScreen=false;
 /* Documents are saved as one JSON text field, so any data this app produces is accepted as is. */
