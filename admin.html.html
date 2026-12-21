@@ -323,6 +323,7 @@ td .sub{font-size:11.5px;font-weight:400;color:var(--mute);letter-spacing:.01em}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .qzw{margin:8px 0 0;padding-left:20px;font-size:.92em;color:var(--mute,#555)}.qzw li{margin:2px 0}.qzks{margin:8px 0 0;font-size:.9em}.qzks div{margin:3px 0;word-break:break-all}.qzks code{font-family:ui-monospace,monospace;letter-spacing:.06em}
+.syncbad{color:var(--bad,#8E2A1F);font-weight:600}
 </style>
 </head>
 <body>
@@ -886,16 +887,111 @@ function toast(msg, undoRef){
   toastTimer=setTimeout(function(){t.style.display='none';}, undoRef?8000:3000);
 }
 
+/* ===================== Stamps stored by day =====================
+   Each stamp used to be its own record ("awards"), and opening the app loaded every one of them.
+   Stamps now live in one record per class day and student group ("awd", like "scansd"):
+   {day:20261222, e:{<stamp id>:{sid,pts,ts,adj?}}}. Old records are still read, and are moved
+   into day records once their totals have been checked (awMigrate). */
+var AW={leg:[],legOk:false,day:[],dayOk:false,where:{},legacyOnly:false,ruleNote:false,mig:false,migAt:0,migMsg:''};
+function awB(sid){return (parseInt(String(sid).replace(/\D/g,''),10)||0)%4;}
+function awDocId(ts,sid){return ymdOf(ts)+'_'+awB(sid);}
+function awRec(e){var r={sid:e.sid,pts:Number(e.pts)||0,ts:Number(e.ts)||0}; if(e.adj)r.adj=true; return r;}
+function awNewId(ts){return 'a'+Number(ts).toString(36)+Math.random().toString(36).slice(2,7);}
+/* the one list the whole app reads. While a stamp is being moved it exists in both places with the same id:
+   the old record counts until it is deleted, so nothing is ever counted twice */
+function awRebuild(){
+  var seen={}, out=[];
+  AW.leg.forEach(function(a){seen[a.id]=1; out.push(a);});
+  AW.day.forEach(function(a){if(!seen[a.id])out.push(a);});
+  awards=out; loaded.awards=AW.legOk&&AW.dayOk;
+}
+function awFromDay(rows){
+  var out=[], where={};
+  rows.forEach(function(r){var e=(r.data&&r.data.e)||{};
+    Object.keys(e).forEach(function(id){var o=e[id]; if(!o||typeof o!=='object')return;
+      out.push({id:id,sid:o.sid,pts:Number(o.pts)||0,ts:Number(o.ts)||0,adj:!!o.adj,doc:r.id}); where[id]=r.id;});});
+  AW.day=out; Object.keys(where).forEach(function(k){AW.where[k]=where[k];});
+}
+function awRuleNote(){
+  if(AW.ruleNote)return; AW.ruleNote=true;
+  toast('Stamps are being saved the old way because the Firebase rules refuse the new "awd" records. In the Firebase console, allow "awd" the same way as "scansd".');
+}
+/* save one stamp or points-used entry; offline it is kept on this device and sent later */
+function awSave(e){
+  if(AW.legacyOnly)return db.collection('awards').doc(e.id).set(awRec(e)).then(function(){AW.where[e.id]='L';});
+  var dk=awDocId(e.ts,e.sid), o={day:ymdOf(e.ts),e:{}}; o.e[e.id]=awRec(e); AW.where[e.id]=dk;
+  return db.raw.merge('awd',dk,o).catch(function(err){
+    if(err&&err.code==='permission-denied'){AW.legacyOnly=true; awRuleNote(); delete AW.where[e.id];
+      return db.collection('awards').doc(e.id).set(awRec(e)).then(function(){AW.where[e.id]='L';});}
+    delete AW.where[e.id]; throw err;});
+}
+/* remove one entry wherever it is kept */
+function awDel(id){
+  var w=AW.where[id]; if(!w){var a=awards.filter(function(x){return x.id===id;})[0]; w=a?(a.doc||'L'):'L';}
+  if(w==='L')return db.doc('awards/'+id).delete();
+  var o={e:{}}; o.e[id]=db.del(); return db.raw.merge('awd',w,o);
+}
+/* an undo handle for the toast: same shape as a saved record's reference */
+function awRef(id){return {id:id,delete:function(){return awDel(id);}};}
+/* ---- moving old records into day records, checked before anything old is deleted ---- */
+function awMigrate(force){
+  if(!db||AW.mig||AW.legacyOnly||!AW.legOk||!AW.dayOk||!AW.leg.length)return Promise.resolve(null);
+  if(!force&&Date.now()-AW.migAt<10*60000)return Promise.resolve(null);
+  if(navigator.onLine===false)return Promise.resolve(null);
+  AW.mig=true; AW.migAt=Date.now();
+  var legacy=null, LIMIT=3000;
+  return db.collection('awards').serverGet().then(function(s){
+    if(s.metadata&&s.metadata.fromCache)throw new Error('offline');
+    legacy=s.docs.map(function(d){var o=d.data()||{}; return {id:d.id,sid:o.sid,pts:Number(o.pts)||0,ts:Number(o.ts)||0,adj:!!o.adj};})
+      .filter(function(a){return a.sid&&a.ts;}).slice(0,LIMIT);
+    if(!legacy.length)return null;
+    /* write them into day records, one write per day record */
+    var g={}; legacy.forEach(function(a){var dk=awDocId(a.ts,a.sid), o=g[dk]||(g[dk]={day:ymdOf(a.ts),e:{}}); o.e[a.id]=awRec(a);});
+    /* sent in groups of 50 at a time instead of one by one */
+    var keys=Object.keys(g), p=Promise.resolve();
+    for(var j=0;j<keys.length;j+=50)(function(c){p=p.then(function(){return Promise.all(c.map(function(dk){return db.raw.merge('awd',dk,g[dk]);}));});})(keys.slice(j,j+50));
+    return p.then(function(){return db.collection('awd').serverGet();}).then(function(s2){
+      if(s2.metadata&&s2.metadata.fromCache)throw new Error('offline');
+      /* every old record must be found in the day records exactly */
+      var have={}; s2.docs.forEach(function(d){var e=(d.data()||{}).e||{}; Object.keys(e).forEach(function(id){have[id]=e[id];});});
+      var bad=legacy.filter(function(a){var h=have[a.id]; return !h||h.sid!==a.sid||Number(h.pts)!==a.pts||Number(h.ts)!==a.ts||!!h.adj!==a.adj;});
+      if(bad.length)throw new Error('check:'+bad.length);
+      /* and every student's totals must come out the same */
+      var t1={}, t2={}, add=function(t,a){var x=t[a.sid]||(t[a.sid]={n:0,s:0,u:0}); if(a.adj)x.u=Math.round((x.u+Math.abs(a.pts))*100)/100; else{x.n++; x.s=Math.round((x.s+a.pts)*100)/100;}};
+      var ids={}; legacy.forEach(function(a){ids[a.id]=1; add(t1,a);});
+      Object.keys(have).forEach(function(id){if(ids[id])add(t2,{sid:have[id].sid,pts:Number(have[id].pts)||0,adj:!!have[id].adj});});
+      var diff=Object.keys(t1).filter(function(k){var a=t1[k], b=t2[k]||{}; return a.n!==b.n||a.s!==b.s||a.u!==b.u;});
+      if(diff.length)throw new Error('totals:'+diff.length);
+      /* checked: now the old records can go, 400 at a time */
+      var q=Promise.resolve();
+      for(var i=0;i<legacy.length;i+=400)(function(c){q=q.then(function(){var b=db.batch(); c.forEach(function(a){b.delete(db.doc('awards/'+a.id));}); return b.commit();});})(legacy.slice(i,i+400));
+      return q.then(function(){
+        legacy.forEach(function(a){AW.where[a.id]=awDocId(a.ts,a.sid);});
+        logEv('stamp','Moved '+legacy.length+' stamp record'+(legacy.length===1?'':'s')+' into day records (totals checked)');
+        AW.migMsg='Moved '+legacy.length+' stamp records into day records; every student\'s totals were checked first.'; toast(AW.migMsg);
+        return legacy.length;});
+    });
+  }).catch(function(e){
+    var m=(e&&e.message)||'', c=(e&&e.code)||'';
+    if(c==='permission-denied'){AW.legacyOnly=true; awRuleNote(); AW.migMsg='Stamps were not moved: the Firebase rules do not allow "awd" records yet.';}
+    else if(/^(check|totals):/.test(m)){AW.migMsg='Stamps were not moved: the check found a difference, so the old records were kept and still count. Tell your assistant.'; toast(AW.migMsg); AW.migAt=Date.now()+86400000;}
+    else AW.migMsg='';
+    return null;
+  }).then(function(r){AW.mig=false; render(); return r;});
+}
+function awMaybeMigrate(){if(AW.legOk&&AW.dayOk&&AW.leg.length&&!AW.mig&&!AW.legacyOnly){clearTimeout(AW.mt); AW.mt=setTimeout(function(){awMigrate();},window.__awDelay!==undefined?window.__awDelay:4000);}}
+
 /* ---------- actions ---------- */
 function award(id, pts){
   if(!db){toast('Saving is not available in this view');return;}
   /* No global lock: quick taps on different students must all save. Only an accidental double-tap
      (same student, same size, within 350 ms) is ignored. */
   var now=Date.now(), key=id+'|'+pts; if(lastAw[key]&&now-lastAw[key]<350)return; lastAw[key]=now;
-  db.collection('awards').add({sid:id,pts:pts,ts:now}).then(function(ref){
+  var e={id:awNewId(now),sid:id,pts:pts,ts:now};
+  awSave(e).then(function(){
     var nm=roster[id]?roster[id].name:id;
     logEv('stamp','Stamp +'+pts+' to '+nm,id);
-    toast('+'+pts+' for '+nm, ref);
+    toast('+'+pts+' for '+nm, awRef(e.id));
   }).catch(function(e){
     toast('Not saved ('+((e&&e.code)||'error')+'). Only the owner can award points.');
   });
@@ -908,8 +1004,9 @@ function usePoints(id){
   var x=totals()[id], av=overall(s,x.sum,x.used);
   if(amt>av){toast('Only '+av+' points available');return;}
   if(useBusy)return; useBusy=true;
-  db.collection('awards').add({sid:id,pts:-amt,ts:Date.now(),adj:true}).then(function(ref){
-    usedraft=''; logEv('use','Used '+amt+' points from '+(s.name||id),id); toast('Used '+amt+' from '+(s.name||id),ref);
+  var t0=Date.now(), e={id:awNewId(t0),sid:id,pts:-amt,ts:t0,adj:true};
+  awSave(e).then(function(){
+    usedraft=''; logEv('use','Used '+amt+' points from '+(s.name||id),id); toast('Used '+amt+' from '+(s.name||id),awRef(e.id));
   }).catch(function(e){
     toast('Not saved ('+((e&&e.code)||'error')+'). Only the owner can use points.');
   }).then(function(){useBusy=false;});
@@ -1489,7 +1586,7 @@ function bindTotalsRows(root){
     if(!on){setHide(kind,id,key,false);return;}
     confirmThen('h'+kind+id+key,function(){setHide(kind,id,key,true);});
   };});
-  Array.prototype.forEach.call(root.querySelectorAll('[data-del]'),function(b){b.onclick=function(){var id=b.getAttribute('data-del');confirmThen('del'+id,function(){ if(db){var a0=awards.filter(function(x){return x.id===id;})[0]; db.doc('awards/'+id).delete().then(function(){ if(a0){var s1=roster[a0.sid]; logEv('remove','Deleted '+(a0.adj?'points used (-'+Math.abs(a0.pts)+')':'stamp (+'+a0.pts+')')+' from '+(s1?s1.name:a0.sid)+', dated '+fmt(a0.ts),a0.sid);} }).catch(function(){toast('Could not remove');}); } });};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-del]'),function(b){b.onclick=function(){var id=b.getAttribute('data-del');confirmThen('del'+id,function(){ if(db){var a0=awards.filter(function(x){return x.id===id;})[0]; awDel(id).then(function(){ if(a0){var s1=roster[a0.sid]; logEv('remove','Deleted '+(a0.adj?'points used (-'+Math.abs(a0.pts)+')':'stamp (+'+a0.pts+')')+' from '+(s1?s1.name:a0.sid)+', dated '+fmt(a0.ts),a0.sid);} }).catch(function(){toast('Could not remove');}); } });};});
 }
 function viewTotals(){
   var sv=config.sv||{};
@@ -1944,7 +2041,7 @@ function snapTake(label,kind){
     parts.forEach(function(s,i){p=p.then(function(){return db.raw.set('snapshots',gid+'_'+i,{g:gid,i:i,n:parts.length,s:s});});});
     return p.then(function(){
       return db.raw.set('snapmeta',gid,{ts:Number(gid),kind:kind,label:label,parts:parts.length,bytes:body.length,
-        nr:Object.keys(c.roster||{}).length,na:Object.keys(c.awards||{}).length});
+        nr:Object.keys(c.roster||{}).length,na:Object.keys(c.awards||{}).length+Object.keys(c.awd||{}).reduce(function(n,k){var d=c.awd[k]||{}; if(d.j){try{d=JSON.parse(d.j);}catch(x){d={};}} return n+Object.keys(d.e||{}).length;},0)});
     }).then(function(){return kind==='auto'?snapPrune():null;});
   }).then(function(){snapBusy=false;return snapRefresh();},function(e){snapBusy=false;throw e;});
 }
@@ -1987,7 +2084,7 @@ function termClose(){
   toast('Saving "'+cur+'"\u2026 keep this page open');
   snapTake(cur,'period').then(function(){
     var p=Promise.resolve();
-    ['awards','imports','scores','scans','scansd','attday','attsum','att2','gbi','gbs','gbr','enrol'].forEach(function(n){p=p.then(function(){return delAll(n);});});
+    ['awards','awd','imports','scores','scans','scansd','attday','attsum','att2','gbi','gbs','gbr','enrol'].forEach(function(n){p=p.then(function(){return delAll(n);});});
     return p;
   }).then(function(){
     return cfgSet({period:nxt,pub:0,snapAt:Date.now(),terms:{p:0,m:0,s:0,f:0}});
@@ -2460,7 +2557,10 @@ function ptsIn(s,t,x){
 }
 
 /* ---- score sheets: one record per quiz/activity/project/exam ("gbi"), and one per sheet of scores ("gbs") ---- */
-var GB={items:{},sc:{},res:{},pend:{},il:false,sl:false};
+var GB={items:{},sc:{},res:{},pend:{},bad:{},il:false,sl:false};
+/* a refused score save stays visible on its sheet until a later save to it goes through */
+function gbFail(id,e,what){GB.bad[id]=(e&&e.code)||'error'; toast((what||'Score')+' not saved ('+GB.bad[id]+')'+(GB.bad[id]==='permission-denied'?'. Sign in with '+FB_EMAIL+'.':'')); fresh(); try{gbRefresh();}catch(x){}}
+function gbOk(id){if(GB.bad[id]){delete GB.bad[id]; fresh(); try{gbRefresh();}catch(x){}}}
 var GB_C=[['q','Quizzes','Quiz',10],['a','Activities','Activity',10],['j','Projects','Project',5],['e','Major exam','Exam',1]];
 var GB_LIM={q:10,a:10,j:5,e:1}, GB_ONE={q:'quiz',a:'activity',j:'project',e:'major exam'};
 var GW=[['q','Quizzes',15],['a','Activities',10],['o','Class participation',10],['j','Projects',15],['at','Attendance',10],['e','Major exam',40]];
@@ -3183,7 +3283,7 @@ function stHit(id){
 function stGive(id){
   var st=roster[id], now=Date.now(), p=SC.pts||1, aid='a'+now.toString(36)+Math.random().toString(36).slice(2,7), e={id:aid,sid:id,name:st.name,pts:p,ts:now,part:null};
   /* saved on this device at once and uploaded by itself, so offline stamps are never lost */
-  db.collection('awards').doc(aid).set({sid:id,pts:p,ts:now}).catch(function(err){
+  awSave({id:aid,sid:id,pts:p,ts:now}).catch(function(err){
     SC.stlog=SC.stlog.filter(function(x){return x!==e;}); stList();
     scShow('bad','NOT saved: '+st.name,'Error: '+((err&&err.code)||'unknown'));
   });
@@ -3200,7 +3300,7 @@ function stGive(id){
 }
 function stUndo(e){
   if(!db)return;
-  db.doc('awards/'+e.id).delete().catch(function(){});
+  awDel(e.id).catch(function(){});
   if(e.part){scDelKeys([e.part]).catch(function(){}); scanMergeAll();}
   logEv('stamp','Undid stamp +'+e.pts+' to '+e.name+' (scanner)',e.sid);
   SC.stlog=SC.stlog.filter(function(x){return x!==e;}); stList(); scShow('','Removed','+'+e.pts+' for '+e.name+' taken back');
@@ -3425,13 +3525,13 @@ function omSave(it,sid,set,ans){
   var R=GB.res[it.id]||(GB.res[it.id]={}); R[sid]=o.r[sid];
   db.raw.merge('gbr',it.id,o).catch(function(e){toast('Answers not saved ('+((e&&e.code)||'error')+')');});
   var sc=omScore(it,a,set);
-  if(sc!==null){var old=gbScore(it.id,sid); if(old!==sc){var w={s:{}}; w.s[sid]=sc; var m=GB.sc[it.id]||(GB.sc[it.id]={}); m[sid]=sc; GB.pend[it.id]=1; db.raw.merge('gbs',it.id,w).catch(function(){}); gbLogAdd(it.id,sid,old,sc);}}
+  if(sc!==null){var old=gbScore(it.id,sid); if(old!==sc){var w={s:{}}; w.s[sid]=sc; var m=GB.sc[it.id]||(GB.sc[it.id]={}); m[sid]=sc; GB.pend[it.id]=1; db.raw.merge('gbs',it.id,w).then(function(){gbOk(it.id);}).catch(function(e){gbFail(it.id,e);}); gbLogAdd(it.id,sid,old,sc);}}
   fresh(); return sc;
 }
 function omRescore(it){
   var R=GB.res[it.id]||{}, w={s:{}}, n=0, miss=0;
   Object.keys(R).forEach(function(sid){var r=R[sid], sc=omScore(it,String(r.a||''),r.s||'A'); if(sc===null){miss++;return;} if(gbScore(it.id,sid)!==sc){w.s[sid]=sc; n++;}});
-  if(n){var m=GB.sc[it.id]||(GB.sc[it.id]={}); Object.keys(w.s).forEach(function(k){m[k]=w.s[k];}); db.raw.merge('gbs',it.id,w).catch(function(){}); fresh();}
+  if(n){var m=GB.sc[it.id]||(GB.sc[it.id]={}); Object.keys(w.s).forEach(function(k){m[k]=w.s[k];}); db.raw.merge('gbs',it.id,w).then(function(){gbOk(it.id);}).catch(function(e){gbFail(it.id,e,'New scores');}); fresh();}
   return {n:n,miss:miss};
 }
 /* ---- checking with the camera (its own mode of the scanner) ---- */
@@ -4095,7 +4195,7 @@ var gbQ='', gbOnlyBlank=false, gbFocus=null;
 function gbSheet(id,b,t){
   var it=gbList().filter(function(x){return x.id===id;})[0]; if(!it){gbOpen=null;return '';}
   var mem=gbMembers(b,it), enr=gbMembers(b,it,true), applies=(!it.b.length||it.b.indexOf(b)>=0)&&sjTakes(it.sj,b), st=gbStats(it,enr);
-  var h='<div class="card"><div class="flex" style="justify-content:space-between"><button class="btn ghost" id="gbback">\u2190 All scores</button><span class="mute" id="gbsync">'+gbSyncText(id)+'</span></div>'+
+  var h='<div class="card"><div class="flex" style="justify-content:space-between"><button class="btn ghost" id="gbback">\u2190 All scores</button><span class="'+(GB.bad[id]?'syncbad':'mute')+'" id="gbsync">'+gbSyncText(id)+'</span></div>'+
     '<h2 style="margin-top:12px">'+esc(it.n)+'</h2><p class="mute" style="margin-top:-4px">'+esc(GB_C.filter(function(c){return c[0]===it.c;})[0][1])+(multiSj()?' \u00b7 '+esc(sjName(it.sj)):'')+' \u00b7 '+TN[it.t]+' \u00b7 '+(it.day?esc(dayStr(it.day)):'no date')+' \u00b7 out of <b>'+it.mx+'</b> \u00b7 '+(it.b.length?esc(it.b.join(', ')):'every block')+'</p>'+
     '<div class="flex"><button class="btn" id="gbscan">Scan papers</button><button class="btn ghost" id="gbedit">Edit</button><button class="btn '+(armed==='gbdel'?'danger':'ghost')+'" id="gbdel">'+(armed==='gbdel'?'Sure? Delete it and its scores':'Delete')+'</button></div>'+
     '<p class="mute" style="margin:8px 0 0">Scan papers: scan the student card clipped to each paper, key in the score, and go on to the next, in any order and from any block.</p></div>';
@@ -4122,11 +4222,11 @@ function gbZero(){
   var it=gbList().filter(function(x){return x.id===gbOpen;})[0]; if(!it||!db)return; var mem=gbMembers(gbBlock(),it,true), o={s:{}}, n=0;
   mem.forEach(function(s){if(gbScore(gbOpen,s.id)===null){o.s[s.id]=0; gbLogAdd(gbOpen,s.id,null,0); n++;}});
   if(!n)return; var m=GB.sc[gbOpen]||(GB.sc[gbOpen]={}); Object.keys(o.s).forEach(function(k){m[k]=0;}); GB.pend[gbOpen]=1; fresh();
-  db.raw.merge('gbs',gbOpen,o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
+  var gid=gbOpen; db.raw.merge('gbs',gid,o).then(function(){gbOk(gid);}).catch(function(e){gbFail(gid,e,'Zeros');});
   toast(n+' blank'+(n===1?'':'s')+' set to 0'); render();
 }
 function gbStatText(st,n){return st.n+' of '+n+' scored'+(st.n?' · average '+r2(st.avg)+' · highest '+st.hi+' · lowest '+st.lo:'');}
-function gbSyncText(id){return navigator.onLine===false?'Offline · kept on this device':(GB.pend[id]?'Uploading…':'All scores saved');}
+function gbSyncText(id){return GB.bad[id]?'Some scores were NOT saved ('+GB.bad[id]+'). Check the sign-in, then type them again':(navigator.onLine===false?'Offline · kept on this device':(GB.pend[id]?'Uploading…':'All scores saved'));}
 /* While you type in a score sheet, new data only updates the numbers in place, so the keyboard is never taken away. */
 function gbRefresh(){
   var app=$('#app'), ae=document.activeElement;
@@ -4136,7 +4236,7 @@ function gbRefresh(){
   Array.prototype.forEach.call(app.querySelectorAll('[data-gs]'),function(el){
     if(el===ae)return; var v=gbScore(gbOpen,el.getAttribute('data-gs')), s=v===null?'':String(v);
     if(el.value!==s&&!gbBad[el.getAttribute('data-gs')])el.value=s;});
-  var mem=gbMembers(b,it,true), st=$('#gbstat'), sy=$('#gbsync'); if(st)st.textContent=gbStatText(gbStats(it,mem),mem.length); if(sy)sy.textContent=gbSyncText(gbOpen);
+  var mem=gbMembers(b,it,true), st=$('#gbstat'), sy=$('#gbsync'); if(st)st.textContent=gbStatText(gbStats(it,mem),mem.length); if(sy){sy.textContent=gbSyncText(gbOpen); sy.className=GB.bad[gbOpen]?'syncbad':'mute';}
 }
 function gbParse(it,raw){
   var s=String(raw===null||raw===undefined?'':raw).trim().replace(',','.');
@@ -4151,7 +4251,7 @@ function gbPut(id,sid,raw){
   var old=gbScore(id,sid); if(p.v===old)return true;
   var o={s:{}}; o.s[sid]=p.v===null?db.del():p.v;
   var m=GB.sc[id]||(GB.sc[id]={}); if(p.v===null)delete m[sid]; else m[sid]=p.v; GB.pend[id]=1; fresh();
-  db.raw.merge('gbs',id,o).catch(function(e){toast('Score not saved ('+((e&&e.code)||'error')+')');});
+  db.raw.merge('gbs',id,o).then(function(){gbOk(id);}).catch(function(e){gbFail(id,e);});
   gbLogAdd(id,sid,old,p.v);
   return true;
 }
@@ -4165,7 +4265,7 @@ function gbPasteGo(){
   vals.forEach(function(p,i){if(p.v===null)return; var sid=mem[i].id, old=gbScore(it.id,sid); if(old===p.v)return; o.s[sid]=p.v; gbLogAdd(it.id,sid,old,p.v); n++;});
   if(!n){toast('Nothing new to fill in');return;}
   var m=GB.sc[it.id]||(GB.sc[it.id]={}); Object.keys(o.s).forEach(function(k){m[k]=o.s[k];}); GB.pend[it.id]=1; fresh();
-  db.raw.merge('gbs',it.id,o).catch(function(e){toast('Scores not saved ('+((e&&e.code)||'error')+')');});
+  db.raw.merge('gbs',it.id,o).then(function(){gbOk(it.id);}).catch(function(e){gbFail(it.id,e,'Scores');});
   gbPaste=''; toast(n+' score'+(n===1?'':'s')+' filled in'); render();
 }
 /* Score changes are logged together, one line per sheet, so the log stays readable. */
@@ -4551,8 +4651,8 @@ function logCsv(){
   }).catch(function(){toast('Could not read the log');});
 }
 
-var bkPending=null, bkRun=false, BK_COLS=['roster','awards','imports','scores','config','scans','scansd','attday','attsum','att2','gbi','gbs','gbr','enrol','log'];
-function isRawDoc(col,id){return col==='scansd'||col==='attday'||col==='attsum'||col==='att2'||col==='gbi'||col==='gbs'||col==='gbr'||col==='enrol'||(col==='config'&&id==='f');}
+var bkPending=null, bkRun=false, BK_COLS=['roster','awards','awd','imports','scores','config','scans','scansd','attday','attsum','att2','gbi','gbs','gbr','enrol','log'];
+function isRawDoc(col,id){return col==='awd'||col==='scansd'||col==='attday'||col==='attsum'||col==='att2'||col==='gbi'||col==='gbs'||col==='gbr'||col==='enrol'||(col==='config'&&id==='f');}
 function viewBackup(){
   var ok=db&&!bkRun;
   var h='<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, stamps, bonuses, Kobo imports, scans, roll calls, score sheets and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
@@ -4566,7 +4666,7 @@ function viewBackup(){
 function bkReadAll(){
   var out={}, p=Promise.resolve();
   BK_COLS.forEach(function(name){
-    p=p.then(function(){return db.collection(name).get().catch(function(e){if(name==='scans')return {docs:[],metadata:{}}; throw e;});}).then(function(snap){
+    p=p.then(function(){return db.collection(name).get().catch(function(e){if(name==='scans'||(name==='awd'&&e&&e.code==='permission-denied'))return {docs:[],metadata:{}}; throw e;});}).then(function(snap){
       if(snap.metadata&&snap.metadata.fromCache)throw new Error('partial');
       var m={}; snap.docs.forEach(function(d){m[d.id]=d.data();}); out[name]=m;
     });
@@ -4636,18 +4736,29 @@ function viewScan(){
 
 function focusKey(el){
   if(!el||!el.tagName||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return null;
-  if(el.id)return '#'+el.id;
+  /* ids can hold spaces and | (class details in Records), so they are escaped */
+  if(el.id)return '#'+(window.CSS&&CSS.escape?CSS.escape(el.id):el.id);
   var a=['data-bo','data-pvb','data-sv','data-gs','data-gpm','data-ts','data-sjn','data-rman'];
-  for(var i=0;i<a.length;i++){if(el.hasAttribute(a[i]))return '['+a[i]+'="'+el.getAttribute(a[i])+'"]';}
+  for(var i=0;i<a.length;i++){if(el.hasAttribute(a[i]))return '['+a[i]+'="'+String(el.getAttribute(a[i])).replace(/["\\]/g,'\\$&')+'"]';}
   return null;
 }
+var rWait=false;
 function render(){
   var app=$('#app'); if(!app||bkRun||authScreen||SC.open)return;
+  /* while a score or number is being typed, a full redraw would move the cursor and save half a number:
+     new data only updates the numbers in place, and the redraw waits until the box is left */
+  var a0=document.activeElement;
+  if(a0&&a0.tagName==='INPUT'&&app.contains(a0)&&(a0.type==='number'||a0.hasAttribute('data-gs'))){
+    if(a0.hasAttribute('data-gs')&&tab==='scores'&&gbOpen&&!rWait){rWait=true; try{gbRefresh();}catch(x){}}
+    rWait=true;
+    if(!a0.__rw){a0.__rw=1; a0.addEventListener('blur',function(){a0.__rw=0; setTimeout(function(){if(rWait){rWait=false; render();}},0);});}
+    return;}
+  rWait=false;
   var ae=document.activeElement, fk=(ae&&app.contains(ae))?focusKey(ae):null, fv=null, fs=null, fe=null;
   if(fk){fv=ae.value; try{fs=ae.selectionStart;fe=ae.selectionEnd;}catch(x){}}
   render0(app);
   if(fk){
-    var ne=app.querySelector(fk);
+    var ne=null; try{ne=app.querySelector(fk);}catch(x){ne=null;}
     if(ne&&ne!==document.activeElement){
       if(ne.tagName!=='SELECT'&&ne.type!=='checkbox'&&ne.type!=='file'&&ne.type!=='radio'&&fv!=null&&ne.value!==fv)ne.value=fv;
       try{ne.focus({preventScroll:true});}catch(x){}
@@ -4660,6 +4771,7 @@ function render0(app){
   if(!ready){ html='<p class="mute">Loading…</p>'; app.innerHTML=html; return; }
   if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
   else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
+  if(AW.legacyOnly&&(tab==='award'||tab==='scan'||tab==='@care'))html+='<div class="note" style="border-left-color:var(--bad)">Stamps are saved the old way because the Firebase rules refuse the new day records ("awd"). They still count, but they make the app slower to open over time. In the Firebase console \u2192 Firestore \u2192 Rules, allow "awd" the same way as "scansd".</div>';
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
   var tabs=[['award','Award'],['roll','Roll call'],['scan','Scan'],['scores','Scores'],['@totalsg','Totals'],['@setup','Setup'],['@care','Tools']];
   var g=grpOf(tab); if(g)grpLast[g]=tab;
@@ -4943,7 +5055,8 @@ var FB_EMAIL='lilprade6werty@gmail.com';
 /* Second, separate Firebase project that only holds the encrypted student lookup data (anyone may read it, only you may write). */
 var PUB_CONFIG={apiKey:'AIzaSyDgGSb6jUgfq-x8hZHnZaTyV43q5KQkEw8',authDomain:'look-up-page.firebaseapp.com',projectId:'look-up-page',appId:'1:670577146170:web:ae8ad8dc3dcc92c1273803'};
 var pubApp=null;
-function pubAuth(){
+function pubAuth(){try{return pubAuth0();}catch(e){return Promise.reject(e);}}
+function pubAuth0(){
   if(/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId))return Promise.reject(new Error('nopub'));
   var app; try{app=firebase.app('pub');}catch(e){app=firebase.initializeApp(PUB_CONFIG,'pub');}
   var auth=app.auth();
@@ -5073,10 +5186,15 @@ function init(){
       loaded.roster=true; clearTimeout(timer); render();
     },onErr,true);
     db.collection('awards').onSnapshot(function(s){
-      awards=s.docs.map(function(d){var o=d.data();return {id:d.id,sid:o.sid,pts:Number(o.pts)||0,ts:Number(o.ts)||0,adj:!!o.adj};});
+      AW.leg=s.docs.map(function(d){var o=d.data();return {id:d.id,sid:o.sid,pts:Number(o.pts)||0,ts:Number(o.ts)||0,adj:!!o.adj};});
+      AW.leg.forEach(function(a){if(!AW.where[a.id])AW.where[a.id]='L';});
       PEND.aw=!!(s.metadata&&s.metadata.hasPendingWrites);
-      loaded.awards=true; render();
-    },onErr,true);
+      AW.legOk=true; awRebuild(); if(!AW.mig){render(); awMaybeMigrate();}
+    },function(e){AW.legOk=true; awRebuild(); onErr(e);},true);
+    db.raw.listen('awd',function(rows){
+      awFromDay(rows); PEND.awd=rows.some(function(r){return r.pending;});
+      AW.dayOk=true; awRebuild(); if(!AW.mig){render(); awMaybeMigrate();}
+    },function(e){AW.dayOk=true; if(e&&e.code==='permission-denied')AW.legacyOnly=true; awRebuild(); render();});
     db.collection('log').recent(LOG_LIVE,function(sn){
       LOG=sn.docs.map(function(d){var o=d.data()||{};return {id:d.id,ts:Number(o.ts)||0,k:o.k||'',t:o.t||'',sid:o.sid||''};});
       logLoaded=true; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();
