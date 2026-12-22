@@ -469,6 +469,23 @@ details.fold>summary b{font-weight:600;font-size:16px}
 details.fold>summary b::after{content:" \25BE";color:var(--mute);font-weight:400}
 details.fold[open]>summary{margin-bottom:10px}
 details.fold[open]>summary b::after{content:" \25B4"}
+/* roll call */
+.schlist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.sch{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:11px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.sch .st{grid-row:1/3;font-size:12px;font-weight:600;color:var(--mute);background:var(--tint);border-radius:999px;padding:4px 10px;min-width:52px;text-align:center}
+.sch b{font-size:16px;word-break:break-word} .sch .mute{font-size:13px}
+.sch.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.sch.on .st{background:var(--acc);color:var(--acc-ink)}
+details.rcother{margin:6px 0 0}
+.rcl .row{flex-wrap:wrap;row-gap:6px}
+.rcl .row .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;flex:1 1 130px}
+.rckey{margin:0 0 6px;font-size:13px;color:var(--mute)} .rckey b{display:inline-block;min-width:22px;text-align:center;color:var(--ink);background:var(--tint);border-radius:6px;margin:0 3px 0 8px}
+.rckey span{white-space:nowrap;margin-right:10px} .rckey b{margin-left:0!important}
+.rcg{margin:12px 0 2px;font-size:13px;font-weight:700;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:4px}
+.rcg:first-of-type{margin-top:4px}
+.dwrow{display:flex;flex-wrap:wrap;gap:6px}
+.dwb{min-width:44px;height:40px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
+.dwb.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .hbh{margin:20px 0 10px;font-size:20px;font-weight:700}
 .publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -540,6 +557,9 @@ details.per[open] summary{margin-bottom:4px}
 details.per summary .chip{margin-left:8px}
 .items{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .chip2{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:13px}
+.ahd{margin:12px 0 2px;font-size:13px;color:var(--mute);font-weight:600}
+.ast{font-weight:600}.ast.aa{color:var(--bad)}.ast.al{color:#9A6412}.ast.ax{color:var(--mute)}.ast.ap{color:var(--acc)}
+@media (prefers-color-scheme:dark){.ast.al{color:#E9B949}}
 /* Design G */
 main{padding-top:0}
 .mast{position:relative;overflow:hidden;background:#0D5C55;color:#fff;margin:0 -16px 18px;padding:22px 20px 0;border:0;border-radius:0 0 24px 24px}
@@ -649,11 +669,17 @@ function renderAtt(a){
   var d=el('details','per'), sm=el('summary',null,'Attendance');
   sm.appendChild(el('span','chip',a.s+' of '+a.d+' days'));
   d.appendChild(sm);
+  var NM={p:'Present',l:'Late',x:'Excused',a:'Absent','-':'Not marked'}, rows=[];
+  if(a.dd&&a.k)rows=a.dd.map(function(x,i){return [x,a.k.charAt(i)||'-'];}).sort(function(x,y){return y[0]-x[0];});
+  var last=rows.filter(function(r){return r[1]==='p'||r[1]==='l';})[0];
+  if(rows.length){var lr=el('div','crow'); lr.appendChild(el('b',null,'Last attended')); lr.appendChild(el('span','mute',last?hDay(last[0])+(last[1]==='l'?' (late)':''):'No day yet')); d.appendChild(lr);}
   [['p','Present'],['l','Late'],['x','Excused'],['a','Absent']].forEach(function(k){
     if(!a[k[0]])return;
     var row=el('div','crow'); row.appendChild(el('b',null,k[1])); row.appendChild(el('span','mute',a[k[0]]+' day'+(a[k[0]]===1?'':'s')));
     d.appendChild(row);
   });
+  if(rows.length){d.appendChild(el('div','ahd','Every class day, newest first'));
+    rows.forEach(function(r){var row=el('div','crow'); row.appendChild(el('b',null,hDay(r[0]))); row.appendChild(el('span','ast a'+(r[1]==='-'?'n':r[1]),NM[r[1]]||r[1])); d.appendChild(row);});}
   box.appendChild(d);
 }
 function renderPart(pd,pb){
@@ -953,7 +979,7 @@ function viewScanTab(){
 
 var tab='home', sid=null, q='', expanded=null, armed=null, scAsk=null;
 /* Two tabs hold three sections each; the section you used last opens when you come back. */
-var GROUPS={totalsg:[['totals','Table'],['recs','Records']],setup:[['import','Import'],['roster','Roster'],['cards','Cards'],['terms','Terms']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
+var GROUPS={totalsg:[['totals','Table'],['recs','Records']],setup:[['import','Import'],['roster','Roster'],['classes','Classes'],['cards','Cards & lookup'],['terms','Terms']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
 var grpLast={totalsg:'totals',setup:'import',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
@@ -1453,7 +1479,9 @@ function lkShard(st,n){return n>1?crypto.subtle.digest('SHA-256',lkEnc.encode('s
 function lkBody(st,x){
   var sid=crypto.getRandomValues(new Uint8Array(16)), dk=crypto.getRandomValues(new Uint8Array(32)), iv=crypto.getRandomValues(new Uint8Array(12));
   var pp=lkPart(st), rec={name:st.name,n:x.n,t:overall(st,x.sum,x.used),sc:gbList().length?gbPub(st):scFor(st.id),h:lkHist(st.id,x),bo:st.bo||0,pd:pp.d,pb:pp.b};
-  if((config.sv||{}).att&&attDaysS(st.id,st.blk)){var ac=attOf(st.id,st.blk); rec.at={p:ac.p,l:ac.l,x:ac.x,a:ac.a,d:attDaysS(st.id,st.blk),s:attScore(st.id,st.blk)};}
+  if(attDaysS(st.id,st.blk)){var ac=attOf(st.id,st.blk), al=attListS(st.id,st.blk).slice().sort(function(a,b){return a[0]-b[0];});
+    rec.at={p:ac.p,l:ac.l,x:ac.x,a:ac.a,d:al.length,s:attScore(st.id,st.blk),dd:al.map(function(q){return q[0];}),
+      k:al.map(function(q){var S=attSum[slugOf(q[1])], v=S&&S.d&&(S.d[q[0]]||{})[st.id]; return v==='p'||v==='l'||v==='x'||v==='a'?v:'-';}).join('')};}
   var body=lkEnc.encode(JSON.stringify(rec));
   return crypto.subtle.importKey('raw',dk,'AES-GCM',false,['encrypt']).then(function(k){
     return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,body);
@@ -1779,14 +1807,7 @@ function viewTotals(){
     '<label class="opt" style="margin-top:12px"><input type="checkbox" id="showdr"'+(showDr?' checked':'')+'>Show students marked as dropped</label>'+
     '<div class="flex" style="margin-top:14px"><button class="btn" id="dlcsv">Download CSV</button></div>'+
     '</div>'+
-    '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own record.</p>'+
-    '<label class="opt"><input type="checkbox" data-sv="att"'+(sv.att?' checked':'')+'>Show each student their own attendance</label>'+
-    '<div class="mute" style="margin-top:8px">Show grades to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label class="opt" style="margin:0"><input type="checkbox" data-sv="'+o[0]+'"'+(sv[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>'+
-    '<p class="mute" style="margin:0">Subject names come from Setup \u2192 Terms.</p>'+
-    '<label class="opt" style="margin-top:12px"><input type="checkbox" id="autopub"'+(config.autopub?' checked':'')+'>Publish by itself about 2 minutes after a change</label>'+
-    '<p class="mute" style="margin:0 0 8px">This works while this page is open on a device where you have published once.'+(config.autopub&&!pubApp?' <b>Tap Publish to students once on this device to start it.</b>':'')+'</p>'+
-    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
-    '<p class="mute">'+(LPS==='loader'?'The lookup page on GitHub updates itself each time you publish.':'Upload the downloaded lookup page to GitHub as index.html once; after that it updates itself each time you publish.')+' Give each student their own code from the codes file, and never upload that file.</p></div>';
+    '';
 }
 
 /*PURE-START*/
@@ -2447,7 +2468,7 @@ function pubStatusLine(){
    so two devices never overwrite each other and any term can be counted from the dates.
    Older roll calls ("attday" + "attsum") are brought over once, by themselves. */
 var attSum={}, attLegacy={}, att2={}, attLoaded=false, att2Loaded=false, attLegLoaded=false, attMigBusy=false, attMigAt=0;
-var rc=null, rcBusy=false, rcBlk='', rcDate='';
+var rc=null, rcBusy=false, rcBlk='', rcDate='', rcOther=false;
 var ATT_K=['p','l','x','a'], ATT_N={p:'Present',l:'Late',x:'Excused',a:'Absent'}, ATT_L={p:'P',l:'L',x:'E',a:'A'};
 function slugOf(b){return String(b||'none').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'none';}
 function attWeight(k){
@@ -2512,16 +2533,20 @@ function ymdToday(){var d=new Date(); return d.getFullYear()*10000+(d.getMonth()
 function ymdInput(n){n=Number(n)||ymdToday(); return Math.floor(n/10000)+'-'+('0'+(Math.floor(n/100)%100)).slice(-2)+'-'+('0'+(n%100)).slice(-2);}
 
 function rcStart(blk,day,existing,mode,preset){
-  var list=students().filter(function(s){return blkOn(s,day)===blk;}).sort(function(x,y){return x.name.localeCompare(y.name);});
+  /* males A to Z, then females A to Z (the class record order), then anyone not set yet */
+  var list=students().filter(function(s){return blkOn(s,day)===blk;}).sort(function(x,y){var a=nmParts(x.name),c=nmParts(y.name); return (rcSexRank(x)-rcSexRank(y))||a.last.localeCompare(c.last)||a.first.localeCompare(c.first)||x.name.localeCompare(y.name);});
   if(!list.length){toast('No students in that block on that day');return;}
   var order=list.map(function(s){return s.id;});
   if(config.rcShuffle&&mode!=='list'){for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=order[i];order[i]=order[j];order[j]=t;}}
   rc={blk:blk,day:day,order:order,i:0,mode:mode||'call',marks:(existing&&existing.e)?JSON.parse(JSON.stringify(existing.e)):{},
       notes:(existing&&existing.n)?JSON.parse(JSON.stringify(existing.n)):{},editing:!!existing};
+  rc.orig=JSON.parse(JSON.stringify(rc.marks));
   if(preset)order.forEach(function(id){if(!rc.marks[id])rc.marks[id]='p';});
   if(rc.mode==='call'){while(rc.i<order.length&&rc.marks[order[rc.i]])rc.i++;}
   render();
 }
+function rcChanged(){return rc&&(rc.order.some(function(id){return (rc.marks[id]||'')!==((rc.orig||{})[id]||'');}));}
+function rcCancelBtn(){var on=armed==='rccx'; return '<button class="btn '+(on?'danger':'ghost')+'" id="rccancel">'+(on?'Tap again: discard these marks':'Cancel')+'</button>';}
 function rcModeBar(){
   return '<div class="flex" style="margin:10px 0 0"><button class="btn'+(rc.mode==='call'?'':' ghost')+'" data-rcm="call">One by one</button>'+
     '<button class="btn'+(rc.mode==='list'?'':' ghost')+'" data-rcm="list">Whole list</button></div>';
@@ -2539,10 +2564,12 @@ function rcListView(){
     '<p class="mute" style="margin:10px 0 0">'+done+' of '+total+' marked \u00b7 '+by.p+' present, '+by.l+' late, '+by.x+' excused, '+by.a+' absent</p>'+
     '<div class="flex" style="margin-top:10px"><button class="btn" id="rcreview">Review and save</button>'+
     '<button class="btn ghost" id="rcallp">All present</button><button class="btn ghost" id="rcclear">Clear</button>'+
-    '<button class="btn ghost" id="rccancel">Cancel</button></div></div>';
-  h+='<div class="card">'+rc.order.map(function(id){
-    var s=students().filter(function(x){return x.id===id;})[0]||{name:id}, k=rc.marks[id];
-    return '<div class="row"><div class="nm">'+esc(s.name)+(k==='x'&&rc.notes[id]?'<div class="mute sub">'+esc(rc.notes[id])+'</div>':'')+'</div>'+
+    rcCancelBtn()+'</div></div>';
+  var lastG=-1, sxN=['Male','Female','Male/female not set'];
+  h+='<div class="card rcl"><p class="rckey"><span><b>P</b> Present</span> <span><b>L</b> Late</span> <span><b>E</b> Excused</span> <span><b>A</b> Absent</span></p>'+rc.order.map(function(id){
+    var s=students().filter(function(x){return x.id===id;})[0]||{name:id}, k=rc.marks[id], g=rcSexRank(s), hd='';
+    if(g!==lastG&&!(config.rcShuffle&&rc.mode!=='list')){hd='<div class="rcg">'+sxN[g]+'</div>'; lastG=g;}
+    return hd+'<div class="row"><div class="nm">'+esc(s.name)+(k==='x'&&rc.notes[id]?'<div class="mute sub">'+esc(rc.notes[id])+'</div>':'')+'</div>'+
       '<div class="pts">'+ATT_K.map(function(a){return '<button class="sb'+(k===a?' on':'')+'" data-k="'+a+'" data-rcs="'+esc(id)+'|'+a+'" aria-label="'+ATT_N[a]+'">'+ATT_L[a]+'</button>';}).join('')+'</div></div>';
   }).join('')+'</div>';
   return h;
@@ -2596,19 +2623,19 @@ function rcCardHtml(){
         return '<div class="stat"><b>'+n+'</b><span class="mute">'+ATT_N[k]+'</span></div>';}).join('')+'</div>'+
       (miss?'<div class="note">'+miss+' student'+(miss===1?'':'s')+' not marked yet. Saving now records them absent.</div>':'')+rcModeBar()+
       '<div class="flex" style="margin-top:12px"><button class="btn" id="rcsave"'+(rcBusy?' disabled':'')+'>Save the roll call</button>'+
-      '<button class="btn ghost" id="rcback">Go back</button><button class="btn ghost" id="rccancel">Cancel</button></div></div>'+rcListHtml();
+      '<button class="btn ghost" id="rcback">Go back</button>'+rcCancelBtn()+'</div></div>'+rcListHtml();
   }
   var s=students().filter(function(x){return x.id===id;})[0]||{name:id};
   return '<div class="card"><div class="mute">'+esc(rc.blk||'No block')+' \u00b7 '+esc(dayStr(rc.day))+' \u00b7 '+(rc.i+1)+' of '+total+'</div>'+
     '<div class="rcname">'+esc(s.name)+'</div>'+(s.sch?'<div class="mute">'+esc(s.sch)+'</div>':'')+
     '<div class="rcbtn">'+ATT_K.map(function(k){return '<button class="rb r'+k+'" data-rc="'+k+'">'+ATT_N[k]+'</button>';}).join('')+'</div>'+
     '<div class="flex" style="margin-top:10px"><button class="btn ghost" id="rcback"'+(rc.i?'':' disabled')+'>Back</button>'+
-    '<button class="btn ghost" id="rcskip">Skip</button><button class="btn ghost" id="rcend">Stop and save</button></div></div>'+rcListHtml();
+    '<button class="btn ghost" id="rcskip">Skip</button><button class="btn ghost" id="rcend">Stop and save</button>'+rcCancelBtn()+'</div></div>'+rcListHtml();
 }
 function rcListHtml(){
   var marked=rc.order.filter(function(id){return rc.marks[id];});
   if(!marked.length)return '';
-  return '<div class="card"><h2>Called so far ('+marked.length+')</h2>'+marked.slice().reverse().map(function(id){
+  return '<div class="card rcl"><h2>Called so far ('+marked.length+')</h2>'+marked.slice().reverse().map(function(id){
     var s=students().filter(function(x){return x.id===id;})[0]||{name:id}, k=rc.marks[id];
     return '<div class="row"><div class="nm">'+esc(s.name)+(k==='x'&&rc.notes[id]?'<div class="mute sub">'+esc(rc.notes[id])+'</div>':'')+'</div>'+
       '<span class="chip">'+ATT_N[k]+'</span>'+
@@ -2616,13 +2643,78 @@ function rcListHtml(){
       '<button class="btn ghost" style="padding:4px 10px" data-rcu="'+esc(id)+'">Undo</button></div>';
   }).join('')+'</div>';
 }
+
+
+/* ---- class schedule: days of the week and start/end time for each block ---- */
+var SCH_D=[['1','M'],['2','T'],['3','W'],['4','Th'],['5','F'],['6','S'],['0','Su']];
+function schParseDays(t){
+  t=String(t||'').replace(/\s+/g,''); if(!t)return '';
+  var out='', words=[['sun','0'],['mon','1'],['tue','2'],['wed','3'],['thu','4'],['fri','5'],['sat','6']], lw=t.toLowerCase(), wf=false;
+  words.forEach(function(w){if(lw.indexOf(w[0])>=0){out+=w[1]; wf=true;}});
+  if(!wf){var i=0, s=t.replace(/[^A-Za-z]/g,'');
+    while(i<s.length){var c=s.charAt(i), n=s.charAt(i+1);
+      if(/[Tt]/.test(c)&&/[Hh]/.test(n)){out+='4';i+=2;continue;}
+      if(/[Ss]/.test(c)&&/[Uu]/.test(n)){out+='0';i+=2;continue;}
+      if(/[Ss]/.test(c)&&/[Aa]/.test(n)){out+='6';i+=2;continue;}
+      var m={m:'1',t:'2',w:'3',r:'4',f:'5',s:'6'}[c.toLowerCase()]; if(m)out+=m; i++;}}
+  return SCH_D.map(function(d){return d[0];}).filter(function(d){return out.indexOf(d)>=0;}).join('');
+}
+function schParseTime(t){
+  var s=String(t||'').toUpperCase().replace(/\s+/g,''); if(!s)return null;
+  var m=s.match(/^(\d{1,2})(?::(\d{2}))?(AM|PM|NN|N)?[-–—TO]+(\d{1,2})(?::(\d{2}))?(AM|PM|NN|N)?$/); if(!m)return null;
+  var h1=+m[1], m1=+(m[2]||0), a1=m[3], h2=+m[4], m2=+(m[5]||0), a2=m[6];
+  function g(h){return h>12?h:(h>=7&&h<=11?h:(h===12?12:h+12));}
+  function to24(h,a){if(a==='AM')return h===12?0:h; if(a==='PM')return h===12?12:h+12; if(a==='NN'||a==='N')return 12; return g(h);}
+  var e=a2?to24(h2,a2):g(h2), st;
+  if(a1)st=to24(h1,a1); else if(h1>12)st=h1; else if(a2){st=to24(h1,a2); if(st>e)st-=12;} else st=g(h1);
+  if(st>=e)return null;
+  var p=function(n){return ('0'+n).slice(-2);};
+  return {t1:p(st)+':'+p(m1), t2:p(e)+':'+p(m2)};
+}
+function schDaysStr(dw){return SCH_D.filter(function(d){return String(dw||'').indexOf(d[0])>=0;}).map(function(d){return d[1];}).join('');}
+function schHm(t){var p=String(t||'').split(':'); return p.length===2?(+p[0])*60+(+p[1]):null;}
+function sch12(t,ap){var m=schHm(t); if(m===null)return ''; var h=Math.floor(m/60), mi=m%60, h12=h%12||12; return h12+':'+('0'+mi).slice(-2)+(ap?(h<12?' AM':' PM'):'');}
+function schTimeStr(t1,t2){var a=schHm(t1), b=schHm(t2); if(a===null||b===null)return ''; var same=(a<720)===(b<720); return same?sch12(t1)+'-'+sch12(t2,true):sch12(t1,true)+'-'+sch12(t2,true);}
+/* the schedule as saved, or read from the older typed Days and Time */
+function schOf(info){
+  info=info||{}; var dw=info.dw!=null?String(info.dw):schParseDays(info.days), t=(info.t1&&info.t2)?{t1:info.t1,t2:info.t2}:schParseTime(info.time);
+  return {dw:dw, t1:t?t.t1:'', t2:t?t.t2:''};
+}
+/* today's classes from every block's schedule, in time order; the one on now (from 15 minutes before) or next is marked */
+function schToday(){
+  var now=new Date(), dow=String(now.getDay()), mins=now.getHours()*60+now.getMinutes(), seen={}, out=[];
+  recClasses().forEach(function(c){var info=recInfo(c.sj,c.b), s=schOf(info);
+    if(!s.dw||s.dw.indexOf(dow)<0||!s.t1||seen[c.b])return; seen[c.b]=1;
+    out.push({b:c.b,t1:s.t1,t2:s.t2,room:info.room||'',a:schHm(s.t1),z:schHm(s.t2)});});
+  out.sort(function(x,y){return x.a-y.a;});
+  var cur=out.filter(function(x){return mins>=x.a-15&&mins<=x.z;})[0], next=out.filter(function(x){return x.a>mins;})[0];
+  out.forEach(function(x){x.st=x===cur?'now':(x===next&&!cur?'next':(x.z<mins?'done':''));});
+  return out;
+}
+function schAny(){return recClasses().some(function(c){var s=schOf(recInfo(c.sj,c.b)); return s.dw&&s.t1;});}
+function rcCurBlk(){
+  var bl=blocks(); if(rcBlk&&bl.indexOf(rcBlk)>=0)return rcBlk;
+  var td=schToday(), pick=td.filter(function(x){return x.st==='now';})[0]||td.filter(function(x){return x.st==='next';})[0]||td[td.length-1];
+  return pick?pick.b:(bl[0]||'');
+}
+function rcTodayHtml(b){
+  var td=schToday(), any=schAny();
+  if(!any)return '<div class="note" style="margin-top:0">Set each block\'s days and time in <b>Setup \u2192 Classes</b>, and roll call will pick the class you have now. <button class="btn ghost" data-tab="classes" style="margin-top:6px">Set the schedule</button></div>';
+  if(!td.length)return '<p class="mute" style="margin-top:0">No class on your schedule today. Pick a block and date below.</p>';
+  return '<div class="schlist">'+td.map(function(x){var on=x.b===b;
+    return '<button class="sch'+(on?' on':'')+'" data-rcpick="'+esc(x.b)+'" aria-pressed="'+on+'"><span class="st">'+(x.st==='now'?'Now':x.st==='next'?'Next':x.st==='done'?'Earlier':'Later')+'</span><b>'+esc(x.b||'No block')+'</b><span class="mute">'+esc(schTimeStr(x.t1,x.t2))+(x.room?' \u00b7 '+esc(x.room):'')+'</span></button>';}).join('')+'</div>';
+}
+function rcSexRank(s){return s.sex==='M'?0:s.sex==='F'?1:2;}
+
 function viewRoll(){
   if(rc)return rcCardHtml();
-  var bl=blocks(), b=rcBlk||bl[0]||'', today=ymdToday();
+  var bl=blocks(), b=rcCurBlk(), today=ymdToday();
   var h='<div class="card"><h2>Roll call</h2><p class="mute" style="margin-top:0">Call your students one by one and tap how each one answers. One name fills the screen, so you can look up at the class instead of down at a list. This is your attendance register, separate from the scanned class participation.</p>';
   if(!students().length)return h+'<div class="empty">Add your students in the Roster tab first.</div></div>';
+  h+=rcTodayHtml(b);
+  h+='<details class="fold rcother"'+((!schToday().length||rcOther)?' open':'')+'><summary><b>'+(schToday().length?'Other block or date':'Block and date')+'</b><span class="mute">'+esc((b||'No block')+' \u00b7 '+dayStr(Number(String(rcDate||ymdInput(today)).replace(/-/g,''))))+'</span></summary>';
   if(bl.length>1)h+='<label for="rcb">Block</label><select id="rcb">'+bl.map(function(x){return '<option value="'+esc(x)+'"'+(x===b?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>';
-  h+='<label for="rcd">Date</label><input type="date" id="rcd" value="'+esc(rcDate||ymdInput(today))+'" max="'+ymdInput(today)+'" style="max-width:200px">'+
+  h+='<label for="rcd">Date</label><input type="date" id="rcd" value="'+esc(rcDate||ymdInput(today))+'" max="'+ymdInput(today)+'" style="max-width:200px"></details>'+
     '<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="rcsh"'+(config.rcShuffle?' checked':'')+'>Call them in a random order, to learn the faces</label>'+
     '<div class="flex" style="margin-top:12px"><button class="btn" id="rcgo"'+(db?'':' disabled')+'>Call them one by one</button>'+
     '<button class="btn ghost" id="rcallgo"'+(db?'':' disabled')+'>Mark all present, then tap the few</button></div>'+
@@ -3425,6 +3517,8 @@ function recImport(file){
 }
 
 /* ---- Totals > Records ---- */
+var recSetup=false;
+function viewClasses(){recSetup=true; try{return viewRecs();}finally{recSetup=false;}}
 function viewRecs(){
   if(!students().length)return '<div class="card"><div class="empty">Add your students in Setup \u2192 Roster first.</div></div>';
   var ri=recDraft.ri||recRI(), cls=recClasses(), pr=recProblems(cls);
@@ -3432,8 +3526,14 @@ function viewRecs(){
   var h='<div class="card"><h2>Official class record and grade sheet</h2><p class="mute" style="margin-top:0">Both are made from the data in this app at the moment you tap the button, so they always agree with it and with each other. The class record is the TMC E-Class Record with every class, student, score, class participation and attendance filled in; the grade sheet is the GS page of that record, ready to print and sign.</p>'+
     '<div class="flex"><button class="btn" id="recx"'+(db&&!recBusy?'':' disabled')+'>Download the full class record</button><button class="btn ghost" id="gsall">Print all grade sheets</button></div>'+
     '<div id="recmsg" class="note" style="'+(recLast?'border-left-color:'+(recLast.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(recLast?esc(recLast.t):'')+'</div>'+
-    (pr.length?'<div class="note" style="border-left-color:var(--bad)"><b>Before printing or downloading:</b> '+pr.map(function(x){return esc(x.t);}).join('; ')+'. Open the block below and set them.</div>':'')+
+    (pr.length?'<div class="note" style="border-left-color:var(--bad)"><b>Before printing or downloading:</b> '+pr.map(function(x){return esc(x.t);}).join('; ')+'. Set them in Setup \u2192 Classes. <button class="btn ghost" data-tab="classes" style="margin-top:6px">Open Classes</button></div>':'')+
     (navigator.onLine===false?'<p class="mute">You are offline: changes made on your other devices since you were last online are not in these files.</p>':'')+'</div>';
+  if(!recSetup){
+    h+='<div class="card"><h2>Grade sheet for one block</h2>'+cls.map(function(c){return '<div class="row"><div class="nm">'+esc(recTitle(c))+'</div><button class="btn ghost" style="padding:6px 12px" data-gs1="'+esc(c.key)+'">Print</button></div>';}).join('')+
+      '<p class="mute" style="margin-bottom:0">Signatures, class details, schedules and the official class record file are in Setup \u2192 Classes.</p></div>';
+    return h;
+  }
+  h='<div id="recmsg" class="note" style="'+(recLast?'border-left-color:'+(recLast.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(recLast?esc(recLast.t):'')+'</div>';
   h+='<div class="card"><h2>Signatures and semester</h2><p class="mute" style="margin-top:0">These go on every grade sheet and into the Required Info sheet.</p><div class="tgrid">'+
     [['ins','Instructor (your full name)'],['dep','College department'],['head','College head'],['reg','Registrar'],['sem','Semester (e.g. 1st Semester)'],['ay','Academic year (e.g. 2026-2027)']].map(function(o){
       return '<div><label for="ri_'+o[0]+'">'+o[1]+'</label><input type="text" id="ri_'+o[0]+'" data-ri="'+o[0]+'" value="'+esc(ri[o[0]]||'')+'" autocomplete="off"></div>';}).join('')+
@@ -3441,9 +3541,11 @@ function viewRecs(){
   h+=cls.map(function(c){
     var g=recGroups(c), un=c.st.length-g.m.length-g.f.length, info=(recDraft[c.key])||recInfo(c.sj,c.b), open=recOpen===c.key;
     var x='<div class="card"><h2>'+esc(recTitle(c))+'<span class="cnt">'+g.m.length+' male \u00b7 '+g.f.length+' female'+(un?' \u00b7 <b style="color:var(--bad)">'+un+' not set</b>':'')+'</span></h2><div class="tgrid">'+
-      [['code','Subject code'],['desc','Description'],['units','Units'],['days','Days'],['time','Time'],['room','Room']].map(function(o){
+      [['code','Subject code'],['desc','Description'],['units','Units'],['room','Room']].map(function(o){
         return '<div><label for="ci_'+esc(c.key)+'_'+o[0]+'">'+o[1]+'</label><input type="text" id="ci_'+esc(c.key)+'_'+o[0]+'" data-ci="'+esc(c.key)+'|'+o[0]+'" value="'+esc(info[o[0]]||'')+'" autocomplete="off"></div>';}).join('')+
-      '</div><div class="flex" style="margin-top:10px"><button class="btn ghost" data-cisave="'+esc(c.key)+'">Save</button><button class="btn ghost" data-recopen="'+esc(c.key)+'">'+(open?'Close students':'Students: male/female, middle initial, course & year')+'</button><button class="btn ghost" data-gs1="'+esc(c.key)+'">Print grade sheet</button></div>';
+      '</div>'+(function(){var sc=schOf(info); return '<label>Schedule</label><div class="dwrow" role="group" aria-label="Days">'+SCH_D.map(function(d){var on=sc.dw.indexOf(d[0])>=0; return '<button class="dwb'+(on?' on':'')+'" data-cidw="'+esc(c.key)+'|'+d[0]+'" aria-pressed="'+on+'">'+d[1]+'</button>';}).join('')+'</div>'+
+        '<div class="flex" style="margin-top:8px;gap:8px;align-items:center"><input type="time" aria-label="Start time" data-ci="'+esc(c.key)+'|t1" value="'+esc(sc.t1)+'" style="max-width:150px"><span class="mute">to</span><input type="time" aria-label="End time" data-ci="'+esc(c.key)+'|t2" value="'+esc(sc.t2)+'" style="max-width:150px"></div>'+
+        ((info.days||info.time)&&!(sc.dw&&sc.t1)?'<p class="mute" style="margin:6px 0 0">Typed before: '+esc([info.days,info.time].filter(Boolean).join(' '))+'. Pick the days and times above so roll call can use them.</p>':'');})()+'</div><div class="flex" style="margin-top:10px"><button class="btn ghost" data-cisave="'+esc(c.key)+'">Save</button><button class="btn ghost" data-recopen="'+esc(c.key)+'">'+(open?'Close students':'Students: male/female, middle initial, course & year')+'</button></div>';
     if(open){
       x+='<div class="flex" style="margin:12px 0 6px;gap:8px"><input type="text" id="cyall" placeholder="Course & year for all, e.g. BSIT-1" style="flex:1;min-width:160px" value="'+esc(recDraft.cy||'')+'"><button class="btn ghost" data-cyall="'+esc(c.key)+'">Set for all</button></div>'+
         c.st.map(function(s){return '<div class="row recrow"><div class="nm">'+esc(s.name)+'</div><span class="flex" style="gap:4px">'+['M','F'].map(function(k){return '<button class="sxb'+(s.sex===k?' on':'')+'" data-sx="'+esc(s.id)+'|'+k+'" aria-pressed="'+(s.sex===k)+'" title="'+(k==='M'?'Male':'Female')+'">'+k+'</button>';}).join('')+'</span>'+
@@ -3463,8 +3565,14 @@ function bindRecs(app){
   Array.prototype.forEach.call(app.querySelectorAll('[data-gs1]'),function(b){b.onclick=function(){var k=b.getAttribute('data-gs1'); gsPrint(recClasses().filter(function(c){return c.key===k;}));};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-ri]'),function(el){el.oninput=function(){recDraft.ri=recDraft.ri||Object.assign({},recRI()); recDraft.ri[el.getAttribute('data-ri')]=el.value;};});
   var rs=$('#risave'); if(rs)rs.onclick=function(){var o=recDraft.ri||recRI(), out={}; ['ins','dep','head','reg','sem','ay'].forEach(function(k){out[k]=String(o[k]||'').trim().slice(0,120);}); recDraft.ri=null; saveConfig({ri:out}); render();};
-  Array.prototype.forEach.call(app.querySelectorAll('[data-ci]'),function(el){el.oninput=function(){var p=el.getAttribute('data-ci').split('|'), f=p.pop(), k=p.join('|'); var c=recClasses().filter(function(x){return x.key===k;})[0]; recDraft[k]=recDraft[k]||Object.assign({},c?recInfo(c.sj,c.b):{}); recDraft[k][f]=el.value;};});
-  Array.prototype.forEach.call(app.querySelectorAll('[data-cisave]'),function(b){b.onclick=function(){var k=b.getAttribute('data-cisave'), d=recDraft[k]; if(!d){toast('Nothing changed');return;} var o={}, out={}; ['code','desc','units','days','time','room'].forEach(function(f){out[f]=String(d[f]||'').trim().slice(0,120);}); o[k]=out; delete recDraft[k]; saveConfig({ci:o}); render();};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-ci]'),function(el){el.oninput=function(){var p=el.getAttribute('data-ci').split('|'), f=p.pop(), k=p.join('|'); var c=recClasses().filter(function(x){return x.key===k;})[0]; if(!recDraft[k]){var i0=Object.assign({},c?recInfo(c.sj,c.b):{}), s0=schOf(i0); i0.dw=s0.dw; i0.t1=s0.t1; i0.t2=s0.t2; recDraft[k]=i0;} recDraft[k][f]=el.value;};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-cidw]'),function(b){b.onclick=function(){var p=b.getAttribute('data-cidw').split('|'), dd=p.pop(), k=p.join('|'); var c=recClasses().filter(function(x){return x.key===k;})[0];
+    var d=recDraft[k]=recDraft[k]||Object.assign({},c?recInfo(c.sj,c.b):{}); var sc=schOf(d); if(d.t1==null){d.t1=sc.t1; d.t2=sc.t2;}
+    var dw=sc.dw.indexOf(dd)>=0?sc.dw.replace(dd,''):sc.dw+dd; d.dw=SCH_D.map(function(x){return x[0];}).filter(function(x){return dw.indexOf(x)>=0;}).join('');
+    var on=d.dw.indexOf(dd)>=0; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-cisave]'),function(b){b.onclick=function(){var k=b.getAttribute('data-cisave'), d=recDraft[k]; if(!d){toast('Nothing changed');return;} var o={}, out={}; ['code','desc','units','room'].forEach(function(f){out[f]=String(d[f]||'').trim().slice(0,120);});
+    var sc=schOf(d); if(schHm(sc.t1)!==null&&schHm(sc.t2)!==null&&schHm(sc.t2)<=schHm(sc.t1)){toast('The end time must be after the start time');return;}
+    out.dw=sc.dw; out.t1=sc.t1; out.t2=sc.t2; out.days=sc.dw?schDaysStr(sc.dw):String(d.days||'').trim().slice(0,120); out.time=(sc.t1&&sc.t2)?schTimeStr(sc.t1,sc.t2):String(d.time||'').trim().slice(0,120); o[k]=out; delete recDraft[k]; saveConfig({ci:o}); render();};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-recopen]'),function(b){b.onclick=function(){var k=b.getAttribute('data-recopen'); recOpen=recOpen===k?null:k; render();};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-sx]'),function(b){b.onclick=function(){var p=b.getAttribute('data-sx').split('|'); setRoster(p[0],{sex:p[1]}); render();};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-mi]'),function(el){el.onchange=function(){setRoster(el.getAttribute('data-mi'),{mi:el.value.trim().slice(0,4)});};});
@@ -5014,6 +5122,16 @@ function doRestore(){
     return Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
   }).then(function(){var at0=bkPending?bkPending.at:0; bkPending=null; logEv('backup','Restored a backup'+(at0?' made '+fmt(at0):'')); toast('Backup restored');}).catch(function(){toast('Restore stopped partway. Run it again with the same file.');}).then(function(){bkRun=false;render();});
 }
+function lkCard(){
+  var sv=config.sv||{};
+  return '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own record, including their attendance: last day attended and every date present, late, excused or absent.</p>'+
+    '<div class="mute" style="margin-top:8px">Show grades to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label class="opt" style="margin:0"><input type="checkbox" data-sv="'+o[0]+'"'+(sv[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>'+
+    '<p class="mute" style="margin:0">Subject names come from Setup \u2192 Terms.</p>'+
+    '<label class="opt" style="margin-top:12px"><input type="checkbox" id="autopub"'+(config.autopub?' checked':'')+'>Publish by itself about 2 minutes after a change</label>'+
+    '<p class="mute" style="margin:0 0 8px">This works while this page is open on a device where you have published once.'+(config.autopub&&!pubApp?' <b>Tap Publish to students once on this device to start it.</b>':'')+'</p>'+
+    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
+    '<p class="mute">'+(LPS==='loader'?'The lookup page on GitHub updates itself each time you publish.':'Upload the downloaded lookup page to GitHub as index.html once; after that it updates itself each time you publish.')+' Give each student their own code from the codes file, and never upload that file.</p></div>';
+}
 function viewCards(){
   var sts=view(), linkV=draft.link!==null?draft.link:config.link, formV=draft.form!==null?draft.form:config.form;
   var cards=sts.slice(0,12).map(function(s){
@@ -5021,7 +5139,7 @@ function viewCards(){
     return '<div class="qc"><div class="n">'+esc(s.name)+'</div>'+(u?qrSvg(u):'<p style="font-size:12px;color:#888">No link yet</p>')+'<div class="i">'+esc(s.sch||s.id)+'</div></div>';
   }).join('');
   var ok=sts.length&&sts.every(function(s){return urlFor(s);});
-  return blockBar()+'<div class="card"><h2>QR card setup</h2>'+
+  return lkCard()+blockBar()+'<div class="card"><h2>QR card setup</h2>'+
     '<label for="mode">When a card is scanned…</label><select id="mode"><option value="app"'+(config.mode==='app'?' selected':'')+'>Open this app on the student</option><option value="form"'+(config.mode==='form'?' selected':'')+'>Open my Google Form with the name filled in</option><option value="text"'+(config.mode==='text'?' selected':'')+'>Plain text, for an offline form app (ODK Collect / KoboCollect)</option></select>'+
     (config.mode==='text'
       ? '<p class="mute">Each card holds plain text such as "25-012345 - Maria Santos" (school ID and name). Scan it with the barcode question in ODK Collect or KoboCollect. No internet is needed.</p>'
@@ -5165,7 +5283,7 @@ function render0(app){
     (g?'<div class="subtabs">'+GROUPS[g].map(function(x){return '<button class="stab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>':'');
   if(!(tab==='roll'&&rc)){html+=bkBanner(); html+=lpBanner(); if(tab!=='totals')html+=pubBanner();}
   if(db&&loaded.config)lpCheck();
-  html+= tab==='home'?viewHome(): tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='terms'?viewTerms(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
+  html+= tab==='home'?viewHome(): tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='classes'?viewClasses(): tab==='terms'?viewTerms(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
   app.innerHTML=NAV+'<div class="pg">'+html+'</div>'; bind(); autoPubTick();
 }
 
@@ -5201,11 +5319,13 @@ function bind(){
     var id=b.getAttribute('data-brs'), s=roster[id]; if(!s)return;
     tab='totals'; expanded=id; tq=String(s.name||''); armed=null; render(); window.scrollTo(0,0);};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-fixs]'),function(b){b.onclick=function(ev){ev.stopPropagation(); attSid=b.getAttribute('data-fixs'); attQ=''; tab='fix'; render(); window.scrollTo(0,0);};});
-  var rcb=$('#rcb'); if(rcb)rcb.onchange=function(){rcBlk=rcb.value;render();};
-  var rcdi=$('#rcd'); if(rcdi)rcdi.onchange=function(){rcDate=rcdi.value;};
+  var rcb=$('#rcb'); if(rcb)rcb.onchange=function(){rcBlk=rcb.value; rcOther=true; render();};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-rcpick]'),function(x){x.onclick=function(){rcBlk=x.getAttribute('data-rcpick'); rcDate=ymdInput(ymdToday()); rcOther=false; render();};});
+  var rco=app.querySelector('details.rcother'); if(rco){var o0=rco.open; rco.ontoggle=function(){if(rco.open!==o0){rcOther=rco.open; o0=rco.open;}};}
+  var rcdi=$('#rcd'); if(rcdi)rcdi.onchange=function(){rcDate=rcdi.value; rcOther=true; render();};
   var rcsh=$('#rcsh'); if(rcsh)rcsh.onchange=function(){saveConfig({rcShuffle:rcsh.checked?1:0});};
   var rcgo=$('#rcgo'); if(rcgo)rcgo.onclick=function(){
-    var bl=blocks(), b=rcBlk||bl[0]||'', v=(rcdi&&rcdi.value)||ymdInput(ymdToday()), day=Number(String(v).replace(/-/g,''));
+    var b=rcCurBlk(), v=(rcdi&&rcdi.value)||ymdInput(ymdToday()), day=Number(String(v).replace(/-/g,''));
     if(!day||day>ymdToday()){toast('Pick a date that is not in the future');return;}
     rcEdit(b,day);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rc]'),function(b){b.onclick=function(){rcMark(b.getAttribute('data-rc'));};});
@@ -5214,7 +5334,7 @@ function bind(){
   var rcen=$('#rcend'); if(rcen)rcen.onclick=function(){if(rc){rc.i=rc.order.length;render();}};
   var rcsv=$('#rcsave'); if(rcsv)rcsv.onclick=function(){rcSave(true);};
   var rcap=$('#rcallgo'); if(rcap)rcap.onclick=function(){
-    var bl=blocks(), b=rcBlk||bl[0]||'', v=(rcdi&&rcdi.value)||ymdInput(ymdToday()), day=Number(String(v).replace(/-/g,''));
+    var b=rcCurBlk(), v=(rcdi&&rcdi.value)||ymdInput(ymdToday()), day=Number(String(v).replace(/-/g,''));
     if(!day||day>ymdToday()){toast('Pick a date that is not in the future');return;}
     rcEdit(b,day,'list',true);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rcm]'),function(b){b.onclick=function(){
@@ -5231,7 +5351,7 @@ function bind(){
   var rcrv=$('#rcreview'); if(rcrv)rcrv.onclick=function(){if(rc){rc.mode='call'; rc.i=rc.order.length; render();}};
   var rcap2=$('#rcallp'); if(rcap2)rcap2.onclick=function(){rcSetAll('p');};
   var rccl=$('#rcclear'); if(rccl)rccl.onclick=function(){rcSetAll(null);};
-  var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){rc=null;render();};
+  var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){if(!rcChanged()){rc=null;armed=null;render();return;} confirmThen('rccx',function(){rc=null;render();});};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rcu]'),function(b){b.onclick=function(){
     var id=b.getAttribute('data-rcu'); if(!rc)return; delete rc.marks[id]; delete rc.notes[id];
     var ix=rc.order.indexOf(id); if(ix>=0&&ix<rc.i)rc.i=ix; render();};});
