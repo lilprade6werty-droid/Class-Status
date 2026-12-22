@@ -476,6 +476,14 @@ table.hbl td.lo{color:var(--warn);font-weight:700} table.hbl td.ok{color:var(--a
 }
 @media (max-width:420px){.hnext{grid-template-columns:1fr}.hnext .acts .btn{width:100%}}
 @media (max-width:380px){.p{width:36px;height:42px}.row.aw .tin{width:66px}}
+#toast{width:max-content;max-width:min(92vw,520px)}
+.publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.pubchips .chip{margin:0}
+.pubrow{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}
+.pubrow:first-of-type{border-top:0}
+.pubt{flex:0 0 96px;color:var(--mute);font-size:12.5px}
+@media (max-width:420px){.pubrow{flex-direction:column;gap:1px}.pubt{flex-basis:auto}}
 @media print{.tabs,.mast{display:none}#app{padding:0}}
 </style>
 </head>
@@ -2408,7 +2416,26 @@ function pubReady(){return db&&loaded.config&&!/PASTE/.test(PUB_CONFIG.apiKey+PU
 function pubBanner(){
   if(!pubReady()||!Object.keys(roster).length)return '';
   var n=pubChanges(); if(config.pub&&!n)return '';
-  return '<div class="note" style="margin-top:10px"><b>'+(config.pub?'Students are seeing data from '+esc(fmt(config.pub))+'.':'Nothing has been published to students from this page yet.')+'</b>'+(config.pub?' '+n+(pubMore()?'+':'')+' change'+(n===1?'':'s')+' made since then are not visible to them.':'')+'<div class="flex" style="margin-top:8px"><button class="btn" id="pubgo">Publish now</button></div></div>';
+  return '<div class="note" style="margin-top:10px"><b>'+(config.pub?'Students are seeing data from '+esc(fmt(config.pub))+'.':'Nothing has been published to students from this page yet.')+'</b>'+(config.pub?' '+n+(pubMore()?'+':'')+' change'+(n===1?'':'s')+' made since then are not visible to them.':'')+'<div class="flex" style="margin-top:8px"><button class="btn" id="pubgo">Publish now</button>'+(n?'<button class="btn ghost" id="pubsee" aria-expanded="'+(pubOpen?'true':'false')+'">'+(pubOpen?'Hide changes':'See changes')+'</button>':'')+'</div>'+(pubOpen&&n?pubList():'')+'</div>';
+}
+/* what Publish will send: the changes made since the last publish, grouped so they are quick to check */
+var pubOpen=false;
+var PUBK={stamp:1,use:1,bonus:1,remove:1,restore:1,undo:1,roster:1,import:1,scan:1,attend:1,roll:1,settings:1,score:1,grading:1};
+function pubList(){
+  var t=config.pub||0, rows=LOG.filter(function(e){return e.ts>t&&PUBK[e.k];}).sort(function(a,b){return b.ts-a.ts;});
+  var byK={}, order=['score','grading','roll','attend','scan','stamp','use','bonus','roster','import','remove','restore','undo','settings'];
+  rows.forEach(function(e){byK[e.k]=(byK[e.k]||0)+1;});
+  var sc={}, scn=0; Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&Number(o.ts)>t){scn++; var d=Number(o.day)||0; (sc[d]=sc[d]||[]).push(o.sid);}});
+  var chips=order.filter(function(k){return byK[k];}).map(function(k){return '<span class="chip">'+esc(LOGK[k]||k)+' <b>'+byK[k]+'</b></span>';});
+  if(scn)chips.push('<span class="chip">Participation scans <b>'+scn+'</b></span>');
+  var list=rows.slice(0,40).map(function(e){return '<div class="pubrow"><span class="pubt">'+esc(fmt(e.ts))+'</span><span><b>'+esc(LOGK[e.k]||e.k)+'</b> \u00b7 '+esc(e.t)+'</span></div>';}).join('');
+  Object.keys(sc).map(Number).sort(function(a,b){return b-a;}).forEach(function(d){var ids=sc[d], nm=ids.slice(0,3).map(function(id){return roster[id]?shortName(roster[id].name||id):id;});
+    list+='<div class="pubrow"><span class="pubt">'+(d?esc(dayStr(d)):'')+'</span><span><b>Participation scans</b> \u00b7 '+ids.length+' student'+(ids.length===1?'':'s')+' ('+esc(nm.join(', '))+(ids.length>3?' and '+(ids.length-3)+' more':'')+')</span></div>';});
+  var more=rows.length>40?'<p class="mute" style="margin:8px 0 0">Showing the newest 40 of '+rows.length+'.</p>':'';
+  if(pubMore())more+='<p class="mute" style="margin:8px 0 0">Older changes are not loaded on this device yet. The full list is in Tools \u2192 Log.</p>';
+  return '<div class="publist"><div class="pubchips">'+chips.join('')+'</div>'+list+more+
+    '<p class="mute" style="margin:10px 0 0">Publishing sends all of this to the student page at once. Until then, students still see the data from '+(t?esc(fmt(t)):'before')+'.</p>'+
+    '<div class="flex" style="margin-top:8px"><button class="btn ghost" data-tab="log">Open full log</button></div></div>';
 }
 function pubStatusLine(){
   var n=pubChanges();
@@ -4952,7 +4979,7 @@ function scNetText(){return navigator.onLine===false?'Offline: scans are saved o
 ['online','offline'].forEach(function(ev){window.addEventListener(ev,function(){var e=document.getElementById('scnet'); if(e)e.textContent=scNetText();});});
 
 /* ---------- change log ---------- */
-var LOG=[], LOGX=null, LOG_LIVE=150, LOG_MAX=600, logBusy=false, logLoaded=false, logQ='', logK='';
+var logSig='', LOG=[], LOGX=null, LOG_LIVE=150, LOG_MAX=600, logBusy=false, logLoaded=false, logQ='', logK='';
 /* Only the newest entries stay loaded; the rest are fetched when you ask for them. */
 function logList(){ if(!LOGX)return LOG; var seen={}, out=[]; LOG.concat(LOGX).forEach(function(e){if(!seen[e.id]){seen[e.id]=1;out.push(e);}}); return out.sort(function(a,b){return b.ts-a.ts;}); }
 function logLoadMore(){
@@ -5347,7 +5374,8 @@ function bind(){
     attPresent(s,d);
   };
   Array.prototype.forEach.call(app.querySelectorAll('[data-skd]'),function(b){b.onclick=function(){var p=b.getAttribute('data-skd').split('|'); setHide('d',p.slice(0,-1).join('|'),Number(p[p.length-1]),true);};});
-  var pgo=$('#pubgo'); if(pgo)pgo.onclick=function(){exportStudents(true);};
+  var pgo=$('#pubgo'); if(pgo)pgo.onclick=function(){pubOpen=false; exportStudents(true);};
+  var pse=$('#pubsee'); if(pse)pse.onclick=function(){pubOpen=!pubOpen; render();};
   var imm=$('#impmerge'); if(imm)imm.onchange=function(){impMerge=imm.checked;};
   var uim=$('#undoimp'); if(uim)uim.onclick=function(){confirmThen('undoimp',function(){doUndo('imp');});};
   var usc=$('#undosc'); if(usc)usc.onclick=function(){confirmThen('undosc',function(){doUndo('sc');});};
@@ -5655,7 +5683,10 @@ function init(){
     },function(e){AW.dayOk=true; if(e&&e.code==='permission-denied')AW.legacyOnly=true; awRebuild(); render();});
     db.collection('log').recent(LOG_LIVE,function(sn){
       LOG=sn.docs.map(function(d){var o=d.data()||{};return {id:d.id,ts:Number(o.ts)||0,k:o.k||'',t:o.t||'',sid:o.sid||''};});
+      var lc=LOG.length?LOG[0].id+LOG.length:'', lch=lc!==logSig; logSig=lc;
       logLoaded=true; var c=$('#lglist'); if(c)c.innerHTML=logListHtml();
+      /* the Publish note counts these entries, so it is redrawn when a new one arrives */
+      if(lch&&pubReady()&&tab!=='log')render();
     },function(){logLoaded=true;});
     db.collection('attsum').onSnapshot(function(sn){
       var m={}; sn.docs.forEach(function(d){var o=d.data()||{}; m[d.id]={blk:o.blk||'',days:o.days||{},e:o.e||{}};});
