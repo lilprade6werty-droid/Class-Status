@@ -486,6 +486,12 @@ details.rcother{margin:6px 0 0}
 .dwrow{display:flex;flex-wrap:wrap;gap:6px}
 .dwb{min-width:44px;height:40px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .dwb.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.abrow{align-items:center;flex-wrap:wrap;row-gap:6px}
+.abrow .nm{white-space:normal;overflow:visible;flex:1 1 170px}
+.abrow .clk{cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.abkg{color:var(--warn);font-weight:600} .abkd,.abks{color:var(--bad);font-weight:600}
+.abhome{border-left:4px solid var(--bad)}
+.abmore>summary{cursor:pointer;color:var(--acc);font-weight:600;padding:10px 0 2px}
 .hbh{margin:20px 0 10px;font-size:20px;font-weight:700}
 .publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -558,6 +564,14 @@ details.per summary .chip{margin-left:8px}
 .items{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .chip2{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:13px}
 .ahd{margin:12px 0 2px;font-size:13px;color:var(--mute);font-weight:600}
+.awb{margin:16px 0 0;padding:12px 14px;border-radius:12px;border:1px solid #E8B4AE;border-left:5px solid #C2410C;background:#FFF4EE;color:#4A1D0A}
+.awb.hi{border-left-color:#B42318;background:#FDECEA;color:#4A0D07}
+.awb b{display:block;font-size:15px;margin-bottom:4px}
+.awb p{margin:4px 0 0;font-size:14px;line-height:1.45} .awb p.mute{color:inherit;opacity:.8;font-size:13px}
+@media (prefers-color-scheme:dark){.awb{background:#3A1C10;border-color:#7A3A22;color:#FBE3D6}.awb.hi{background:#3F1412;color:#FBD9D5}}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat{padding:14px 8px 13px 10px;min-width:0}
+.stat b{font-size:clamp(24px,8vw,36px);white-space:nowrap}
 .ast{font-weight:600}.ast.aa{color:var(--bad)}.ast.al{color:#9A6412}.ast.ax{color:var(--mute)}.ast.ap{color:var(--acc)}
 @media (prefers-color-scheme:dark){.ast.al{color:#E9B949}}
 /* Design G */
@@ -600,7 +614,8 @@ details.per{border-radius:12px}
 </form>
 <div class="card" id="res" hidden>
 <div class="who">Record of</div><div class="name" id="nm"></div>
-<div class="grid"><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden><b id="pc"></b><span class="mute" id="pl">Participation</span></div></div>
+<div id="aw"></div>
+<div class="grid"><div class="stat"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden><b id="pc"></b><span class="mute" id="pl">Class participation</span></div><div class="stat" id="atl" hidden><b id="ac"></b><span class="mute">Attendance</span></div></div>
 <div id="hs"></div>
 <div id="ps"></div>
 <div id="as"></div>
@@ -663,11 +678,22 @@ function renderHist(h,bo){
   if(bo){var rb=el('div','crow'); rb.appendChild(el('b',null,'Bonus '+(bo>0?'+':'')+bo)); rb.appendChild(el('span','mute','added by your instructor')); d.appendChild(rb);}
   box.appendChild(d);
 }
+function renderAw(list){
+  var box=$('aw'); if(!box)return; box.textContent='';
+  (list||[]).forEach(function(w){
+    var d=el('div','awb'+(w.k==='g'?'':' hi')); d.setAttribute('role','alert');
+    d.appendChild(el('b',null,w.k==='g'?'Attendance warning':'Serious attendance warning'));
+    d.appendChild(el('p',null,w.t));
+    if(w.dd&&w.dd.length)d.appendChild(el('p','mute','Absent on: '+w.dd.map(hDay).join('; ')));
+    box.appendChild(d);
+  });
+}
 function renderAtt(a){
-  var box=$('as'); if(!box)return; box.textContent='';
+  var box=$('as'), tile=$('atl'); if(!box)return; box.textContent=''; if(tile)tile.hidden=true;
   if(!a||!a.d)return;
+  if(tile){$('ac').textContent=((a.p||0)+(a.l||0))+' / '+a.d; tile.hidden=false;}
   var d=el('details','per'), sm=el('summary',null,'Attendance');
-  sm.appendChild(el('span','chip',a.s+' of '+a.d+' days'));
+  sm.appendChild(el('span','chip',((a.p||0)+(a.l||0))+' of '+a.d+' days attended'));
   d.appendChild(sm);
   var NM={p:'Present',l:'Late',x:'Excused',a:'Absent','-':'Not marked'}, rows=[];
   if(a.dd&&a.k)rows=a.dd.map(function(x,i){return [x,a.k.charAt(i)||'-'];}).sort(function(x,y){return y[0]-x[0];});
@@ -687,7 +713,7 @@ function renderPart(pd,pb){
   if(!pd||!pd.length||!pb)return;
   var rows=pd.map(function(d,i){return [d,pb.charAt(i)==='1'];}).sort(function(a,b){return b[0]-a[0];});
   var got=rows.filter(function(r){return r[1];}).length;
-  $('pc').textContent=got+' / '+rows.length; $('pl').textContent='Class days taken part';
+  $('pc').textContent=got+' / '+rows.length; $('pl').textContent='Class participation';
   tile.hidden=false;
   var d=el('details','per'), sm=el('summary',null,'Participation');
   sm.appendChild(el('span','chip',got+' of '+rows.length+' days'));
@@ -745,7 +771,7 @@ $('f').onsubmit=function(ev){
     });
   }).then(function(pt){
     var r=JSON.parse(new TextDecoder().decode(pt));
-    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderAtt(r.at); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t;
+    renderHist(r.h,r.bo); renderPart(r.pd,r.pb); renderAtt(r.at); renderAw(r.aw); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t;
     var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
     $('f').hidden=true; $('res').hidden=false;
   }).catch(function(e){fail(e&&e.message==='http'?'Could not load the points data. Please try again later.':'Student ID, code or name not recognized. Check them and try again.');}).then(idle);
@@ -1482,6 +1508,7 @@ function lkBody(st,x){
   if(attDaysS(st.id,st.blk)){var ac=attOf(st.id,st.blk), al=attListS(st.id,st.blk).slice().sort(function(a,b){return a[0]-b[0];});
     rec.at={p:ac.p,l:ac.l,x:ac.x,a:ac.a,d:al.length,s:attScore(st.id,st.blk),dd:al.map(function(q){return q[0];}),
       k:al.map(function(q){var S=attSum[slugOf(q[1])], v=S&&S.d&&(S.d[q[0]]||{})[st.id]; return v==='p'||v==='l'||v==='x'||v==='a'?v:'-';}).join('')};}
+  var aw=absWarn(st); if(aw.length)rec.aw=aw.map(function(w){return {k:w.k,t:absText(w),dd:w.dd};});
   var body=lkEnc.encode(JSON.stringify(rec));
   return crypto.subtle.importKey('raw',dk,'AES-GCM',false,['encrypt']).then(function(k){
     return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,body);
@@ -1735,6 +1762,7 @@ function detailPanel(s,x,T){
   var ad=attDaysS(s.id,s.blk,T);
   if(hasTl(s.id))h+='<div class="mute">Enrolment</div><div class="pline">'+(tlOf(s.id)||[]).map(function(e){return (e.f?esc(dayStr(e.f)):'From the start')+': '+(e.b===''?'dropped':esc(e.b));}).join(' \u00b7 ')+'</div>';
   if(ad){var ac=attOf(s.id,s.blk,T); h+='<div class="mute">Roll call</div><div class="pline">'+ac.p+' present \u00b7 '+ac.l+' late \u00b7 '+ac.x+' excused \u00b7 '+ac.a+' absent</div>';}
+  h+=absDetail(s);
   h+='<div class="mute">Class participation dates</div>';
   if(!all.length){h+='<div class="mute">'+(T?'No class days in the '+TN[T]+' yet.':(imp.at?'No class participation scans for this student in the last import.':'No KoboToolbox file imported yet. Open the Import tab to load your export.'))+'</div>';}
   else{
@@ -2705,6 +2733,80 @@ function rcTodayHtml(b){
     return '<button class="sch'+(on?' on':'')+'" data-rcpick="'+esc(x.b)+'" aria-pressed="'+on+'"><span class="st">'+(x.st==='now'?'Now':x.st==='next'?'Next':x.st==='done'?'Earlier':'Later')+'</span><b>'+esc(x.b||'No block')+'</b><span class="mute">'+esc(schTimeStr(x.t1,x.t2))+(x.room?' \u00b7 '+esc(x.room):'')+'</span></button>';}).join('')+'</div>';
 }
 function rcSexRank(s){return s.sex==='M'?0:s.sex==='F'?1:2;}
+
+
+
+/* ---- absence warnings: a limit per term (guardian must come before the major exam) and a limit for the semester ---- */
+var ABW_D={t:3,s:5,
+  m1:'You have {n} absences in the {term}. Please bring your parent or guardian to talk with your instructor. Otherwise, you will not be allowed to take the {term} major exam.',
+  m2:'You were absent again in the {term} after your parent or guardian talked with your instructor. You may now be dropped from the class. If dropping is no longer possible, you will be endorsed to the Dean and the College President as failing the class.',
+  m3:'You have {n} absences this semester. Your instructor will now decide whether you will be dropped from the class or given a failing grade.'};
+function absCfg(){var c=config.absw||{}; return {t:Math.max(1,Number(c.t)||ABW_D.t),s:Math.max(1,Number(c.s)||ABW_D.s),m1:c.m1||ABW_D.m1,m2:c.m2||ABW_D.m2,m3:c.m3||ABW_D.m3};}
+function absDates(s,T){return attListS(s.id,s.blk,T).filter(function(q){var S=attSum[slugOf(q[1])]; return S&&S.d&&(S.d[q[0]]||{})[s.id]==='a';}).map(function(q){return q[0];}).sort(function(a,b){return a-b;});}
+/* active warnings for one student: g = guardian needed, d = absent again after settling, s = semester limit */
+function absWarn(s){
+  if(!s||s.dr)return [];
+  return memo('abw'+s.id,function(){
+    var c=absCfg(), ok=(roster[s.id]||s).abok||{}, out=[];
+    TK.forEach(function(T){var dd=absDates(s,T), n=dd.length, r=ok[T]; if(!n)return;
+      if(r){if(n>r.n)out.push({k:'d',T:T,n:n,dd:dd});} else if(n>=c.t)out.push({k:'g',T:T,n:n,dd:dd});});
+    var all=absDates(s), r2=ok.sem;
+    if(r2?all.length>r2.n:all.length>=c.s)out.push({k:'s',T:'sem',n:all.length,dd:all});
+    return out;
+  });
+}
+function absText(w){var c=absCfg(), m=w.k==='g'?c.m1:w.k==='d'?c.m2:c.m3; return m.replace(/\{n\} absences/g,w.n===1?'1 absence':w.n+' absences').replace(/\{n\}/g,w.n).replace(/\{term\}/g,w.T==='sem'?'semester':TN[w.T]);}
+function absLabel(w){return w.k==='g'?w.n+' absences in the '+TN[w.T]+' \u00b7 guardian must come':w.k==='d'?'Absent again in the '+TN[w.T]+' after settling ('+w.n+' in all)':w.n+' absences this semester \u00b7 decide drop or fail';}
+function absBtn(s,w){var key='abs'+s.id+w.T, on=armed===key; return '<button class="btn '+(on?'':'ghost')+'" style="padding:6px 12px" data-abset="'+esc(s.id)+'|'+w.T+'">'+(on?'Tap again to confirm':'Mark as settled')+'</button>';}
+function absHomeHtml(){
+  var rows=[]; students().forEach(function(s){absWarn(s).forEach(function(w){rows.push([s,w]);});});
+  if(!rows.length)return '';
+  rows.sort(function(a,b){return ({d:0,s:1,g:2}[a[1].k]-{d:0,s:1,g:2}[b[1].k])||b[1].n-a[1].n||a[0].name.localeCompare(b[0].name);});
+  return '<div class="hc abhome"><div class="hhead"><h2>Absence warnings</h2><span>'+rows.length+' student'+(rows.length===1?'':'s')+'</span></div>'+
+    '<p class="mute" style="margin:0 0 6px">Students see these on the lookup page after you publish. Check the dates first; if a roll call was wrong, fix the roll call instead.</p>'+
+    rows.map(function(r,ri){var s=r[0], w=r[1];
+      return '<div class="row abrow"><div class="nm"><span class="clk" data-brs="'+esc(s.id)+'">'+esc(s.name)+'</span><div class="sub abk'+w.k+'">'+esc(absLabel(w))+'</div><div class="sub">'+esc(s.blk||'No block')+' \u00b7 absent '+esc(w.dd.slice(-5).map(function(d){return dayStr(d);}).join(', '))+(w.dd.length>5?' \u2026':'')+'</div></div>'+absBtn(s,w)+'</div>'+(ri===7&&rows.length>8?'<details class="abmore"><summary>Show '+(rows.length-8)+' more</summary>':'')+(ri===rows.length-1&&rows.length>8?'</details>':'');}).join('')+'</div>';
+}
+function absDetail(s){
+  var ws=absWarn(s), ok=(roster[s.id]||s).abok||{}, keys=Object.keys(ok).filter(function(k){return ok[k];});
+  if(!ws.length&&!keys.length)return '';
+  var h='<div class="mute">Absence warnings</div>';
+  ws.forEach(function(w){h+='<div class="pline abrow"><span class="abk'+w.k+'">'+esc(absLabel(w))+'</span> '+absBtn(s,w)+'</div>';});
+  keys.forEach(function(k){var r=ok[k]; h+='<div class="pline">'+(k==='sem'?'Semester':TN[k])+': settled '+esc(fmt(r.at))+' (at '+r.n+' absence'+(r.n===1?'':'s')+') <button class="btn ghost" style="padding:4px 10px" data-abundo="'+esc(s.id)+'|'+k+'">Undo</button></div>';});
+  return h;
+}
+function absSettle(sid,T){
+  var s=students().filter(function(x){return x.id===sid;})[0]; if(!s)return; var w=absWarn(s).filter(function(x){return x.T===T;})[0]; if(!w)return;
+  var ok=Object.assign({},s.abok||{}); ok[T]={at:Date.now(),n:w.n};
+  setRoster(sid,{abok:ok}); logEv('attend','Absence warning settled for '+s.name+' ('+(T==='sem'?'semester':TN[T])+', '+w.n+' absences)'); render();
+}
+function absUndo(sid,k){
+  var s=roster[sid]; if(!s||!s.abok)return; var ok=Object.assign({},s.abok); delete ok[k];
+  setRoster(sid,{abok:ok}); logEv('attend','Absence warning settlement undone for '+s.name+' ('+(k==='sem'?'semester':TN[k])+')'); render();
+}
+function absWCard(){
+  var c=absCfg(), d=absDraft||{};
+  function v(k){return esc(d[k]!=null?d[k]:c[k]);}
+  return '<div class="card"><h2>Absence warnings</h2><p class="mute" style="margin-top:0">Only days marked Absent count; late and excused days do not. Students see the warning at the top of their lookup page, with the dates, after you publish. Mark a warning as settled from Home or from the student\'s record.</p>'+
+    '<div class="flex" style="gap:10px"><div><label for="abw_t">Absences in one term</label><input type="number" id="abw_t" data-abw="t" min="1" max="20" style="max-width:100px" value="'+v('t')+'"></div>'+
+    '<div><label for="abw_s">Absences in the semester</label><input type="number" id="abw_s" data-abw="s" min="1" max="40" style="max-width:100px" value="'+v('s')+'"></div></div>'+
+    '<label for="abw_m1">Message when a term reaches the limit</label><textarea id="abw_m1" data-abw="m1" rows="3">'+v('m1')+'</textarea>'+
+    '<label for="abw_m2">Message when absent again after you marked it settled</label><textarea id="abw_m2" data-abw="m2" rows="4">'+v('m2')+'</textarea>'+
+    '<label for="abw_m3">Message when the semester reaches the limit</label><textarea id="abw_m3" data-abw="m3" rows="3">'+v('m3')+'</textarea>'+
+    '<p class="mute" style="margin:6px 0 0">{n} becomes the number of absences and {term} the term\'s name.</p>'+
+    '<div class="flex" style="margin-top:10px"><button class="btn" id="abwsave">Save</button><button class="btn ghost" id="abwreset">Use the original wording</button></div></div>';
+}
+var absDraft=null;
+function bindAbs(app){
+  Array.prototype.forEach.call(app.querySelectorAll('[data-abset]'),function(b){b.onclick=function(){var p=b.getAttribute('data-abset').split('|'); confirmThen('abs'+p[0]+p[1],function(){absSettle(p[0],p[1]);});};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-abundo]'),function(b){b.onclick=function(){var p=b.getAttribute('data-abundo').split('|'); absUndo(p[0],p[1]);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-abw]'),function(el){el.oninput=function(){absDraft=absDraft||{}; absDraft[el.getAttribute('data-abw')]=el.value;};});
+  var sv=$('#abwsave'); if(sv)sv.onclick=function(){var c=absCfg(), d=absDraft||{}, o={};
+    ['t','s'].forEach(function(k){var n=Math.round(Number(d[k]!=null?d[k]:c[k])); o[k]=n>=1?n:ABW_D[k];});
+    ['m1','m2','m3'].forEach(function(k){var t=String(d[k]!=null?d[k]:c[k]).trim().slice(0,600); o[k]=t||ABW_D[k];});
+    absDraft=null; saveConfig({absw:o}); render();};
+  var rs=$('#abwreset'); if(rs)rs.onclick=function(){absDraft=null; var c=absCfg(); saveConfig({absw:{t:c.t,s:c.s,m1:ABW_D.m1,m2:ABW_D.m2,m3:ABW_D.m3}}); render();};
+}
 
 function viewRoll(){
   if(rc)return rcCardHtml();
@@ -4792,7 +4894,7 @@ function viewTerms(){
     '<p class="mute">Days taken part are out of the class days of the block in that term. Stamp points are those earned in the term, minus points used in it. The bonus has no date, so it stays outside the terms.</p>'+
     (u!=='d'?'<div class="mute" style="margin-top:4px">Points that count as full marks, per term. Leave 0 to use the highest points in the block that term.</div><div class="tgrid">'+TK.map(function(k){return '<div><label for="gpm_'+k+'">'+TN[k]+'</label><input type="number" min="0" step="1" id="gpm_'+k+'" data-gpm="'+k+'" value="'+(Number(pm[k])||0)+'"></div>';}).join('')+'</div><div class="flex" style="margin-top:10px"><button class="btn ghost" id="gpmsave">Save full marks</button></div>':'')+
     '<p class="mute" style="margin-bottom:0">When written into the class record, points go in Participation 1 and days in Participation 2 (or Participation 1 when only one is used).</p></div>';
-  return h+attWCard()+viewTerm();
+  return h+attWCard()+absWCard()+viewTerm();
 }
 function termsSave(){
   var d={}; TK.forEach(function(k){var el=$('#ts_'+k); var v=el?String(el.value||''):''; d[k]=v?Number(v.replace(/-/g,'')):0;});
@@ -5243,6 +5345,7 @@ function viewHome(){
   var w=hmWeek(), noid=st.filter(function(s){return !s.dr&&!s.sch;}).length, h='';
   h+='<div class="hc hnext"><div><div class="k">'+(w?'Last roll call, '+esc(dayStr(w.last)):'No roll call yet')+'</div><div class="v">'+esc(w?(w.lastBlk||'No block'):'Take your first one')+'</div></div><div class="acts"><button class="btn" data-tab="roll">Start roll call</button></div></div>';
   if(noid)h+='<div class="hwarn"><b>'+noid+' student'+(noid===1?'':'s')+'</b> '+(noid===1?'has':'have')+' no school ID on file, so '+(noid===1?'their answer sheet':'their answer sheets')+' will ask who they are. <button class="hlink" data-tab="roster">Add IDs</button></div>';
+  h+=absHomeHtml();
   return h+'<h2 class="hbh">Class board</h2>'+viewBoard();
 }
 
@@ -5351,6 +5454,7 @@ function bind(){
   var rcrv=$('#rcreview'); if(rcrv)rcrv.onclick=function(){if(rc){rc.mode='call'; rc.i=rc.order.length; render();}};
   var rcap2=$('#rcallp'); if(rcap2)rcap2.onclick=function(){rcSetAll('p');};
   var rccl=$('#rcclear'); if(rccl)rccl.onclick=function(){rcSetAll(null);};
+  bindAbs(app);
   var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){if(!rcChanged()){rc=null;armed=null;render();return;} confirmThen('rccx',function(){rc=null;render();});};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rcu]'),function(b){b.onclick=function(){
     var id=b.getAttribute('data-rcu'); if(!rc)return; delete rc.marks[id]; delete rc.notes[id];
