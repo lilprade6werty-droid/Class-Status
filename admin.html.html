@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Class Status (instructor)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -18,32 +18,32 @@
    Paper, ink and ruled lines; one accent for action, one for attention, one for danger. */
 :root{
   color-scheme:light dark;
-  --bg:#EDEAE2; --card:#FCFBF8; --ink:#16202E; --mute:#5C6A78;
-  --line:#DCD7CB; --rule:#B6AF9F;
-  --acc:#17503F; --acc-ink:#FCFBF8; --tint:#EEF3EF;
-  --s1:#E9EFEA; --s2:#CBDFD2; --s3:#9CC2AE; --s4:#3F7A63; --s5:#17503F;
-  --s1i:#16202E; --s2i:#16202E; --s3i:#102A20; --s4i:#FCFBF8; --s5i:#FCFBF8;
-  --warn:#9A701A; --bad:#8E2A1F;
-  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
-  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --bg:#EEF5F2; --card:#FFFFFF; --ink:#12302C; --mute:#557570;
+  --line:#DCE8E3; --rule:#B9CEC7;
+  --acc:#0D5C55; --acc-ink:#FFFFFF; --tint:#DDF0E8;
+  --s1:#E3F1EC; --s2:#BFE0D3; --s3:#8CC9B3; --s4:#2E8A6E; --s5:#0D5C55;
+  --s1i:#12302C; --s2i:#12302C; --s3i:#0B2B27; --s4i:#FFFFFF; --s5i:#FFFFFF;
+  --warn:#9A6412; --bad:#B42318;
+  --serif:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --sans:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0E1318; --card:#171E25; --ink:#E6EBF0; --mute:#94A2B0;
-    --line:#2A333C; --rule:#3C4753;
-    --acc:#4AA183; --acc-ink:#05120E; --tint:#1A2B25;
-    --s1:#1C2A26; --s2:#21473A; --s3:#2E6D57; --s4:#3C8C70; --s5:#4AA183;
-    --s1i:#E6EBF0; --s2i:#E6EBF0; --s3i:#EAF4EF; --s4i:#06130F; --s5i:#06130F;
-    --warn:#D9A93C; --bad:#E58374;
+    --bg:#0B1F1D; --card:#12302C; --ink:#E6F2EE; --mute:#9DB8B2;
+    --line:#22433E; --rule:#33605A;
+    --acc:#5CC29C; --acc-ink:#04231F; --tint:#173B36;
+    --s1:#173B36; --s2:#1E5A4E; --s3:#2E8A6E; --s4:#4BAE8A; --s5:#8CD9BA;
+    --s1i:#E6F2EE; --s2i:#E6F2EE; --s3i:#F1FBF7; --s4i:#04231F; --s5i:#04231F;
+    --warn:#E9B949; --bad:#F08A7E;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0E1318; --card:#171E25; --ink:#E6EBF0; --mute:#94A2B0;
-  --line:#2A333C; --rule:#3C4753;
-  --acc:#4AA183; --acc-ink:#05120E; --tint:#1A2B25;
-  --s1:#1C2A26; --s2:#21473A; --s3:#2E6D57; --s4:#3C8C70; --s5:#4AA183;
-  --s1i:#E6EBF0; --s2i:#E6EBF0; --s3i:#EAF4EF; --s4i:#06130F; --s5i:#06130F;
-  --warn:#D9A93C; --bad:#E58374;
+  --bg:#0B1F1D; --card:#12302C; --ink:#E6F2EE; --mute:#9DB8B2;
+  --line:#22433E; --rule:#33605A;
+  --acc:#5CC29C; --acc-ink:#04231F; --tint:#173B36;
+  --s1:#173B36; --s2:#1E5A4E; --s3:#2E8A6E; --s4:#4BAE8A; --s5:#8CD9BA;
+  --s1i:#E6F2EE; --s2i:#E6F2EE; --s3i:#F1FBF7; --s4i:#04231F; --s5i:#04231F;
+  --warn:#E9B949; --bad:#F08A7E;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
@@ -344,6 +344,139 @@ td .sub{font-size:11.5px;font-weight:400;color:var(--mute);letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .qzw{margin:8px 0 0;padding-left:20px;font-size:.92em;color:var(--mute,#555)}.qzw li{margin:2px 0}.qzks{margin:8px 0 0;font-size:.9em}.qzks div{margin:3px 0;word-break:break-all}.qzks code{font-family:ui-monospace,monospace;letter-spacing:.06em}
 .syncbad{color:var(--bad,#8E2A1F);font-weight:600}
+
+/* ===== Design G: Bohol Hills look, ledger content ===== */
+:root{--r:16px;--rs:12px;--sun:#F5C542;--hill1:#2E8A6E;--hill2:#3C9C7C;--hill3:#4BAE8A;--band:#0D5C55;--band-ink:#FFFFFF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--band:#0F4A44;--hill1:#1F6B57;--hill2:#2A7C65;--hill3:#368F74}}
+:root[data-theme="dark"]{--band:#0F4A44;--hill1:#1F6B57;--hill2:#2A7C65;--hill3:#368F74}
+body{font:400 15px/1.5 var(--sans)}
+#app{max-width:none;padding:0 0 112px}
+.pg{max-width:780px;margin:0 auto;padding:0 14px}
+h1{font:700 22px/1.2 var(--serif)}
+h2{font:600 18px/1.3 var(--serif);border-bottom:1px solid var(--line)}
+
+/* header band */
+.mast{position:relative;overflow:hidden;background:var(--band);color:var(--band-ink);margin:0 -14px 14px;padding:16px 18px 0;border:0;border-radius:0 0 24px 24px}
+.mastrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand svg{flex:0 0 auto}
+.mark{font:600 19px/1.1 var(--sans);letter-spacing:-.01em;margin:0;color:var(--band-ink)}
+.ptitle{display:none;font:600 20px/1.1 var(--sans);margin:0;color:var(--band-ink)}
+.term{color:rgba(255,255,255,.85);font:500 12.5px/1.2 var(--sans);background:rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;white-space:nowrap}
+.tagrow{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:10px;position:relative;z-index:1}
+.inst{margin:0;font:500 12.5px/1.3 var(--sans);letter-spacing:0;color:rgba(255,255,255,.8)}
+.mast .sync{color:rgba(255,255,255,.85);font-size:12px}
+.mast .sync.up{color:var(--sun)} .mast .sync.off{color:#FFD2CB;font-weight:600}
+.sun{position:absolute;right:34px;bottom:16px;width:22px;height:22px;border-radius:50%;background:var(--sun)}
+.hills{display:block;width:calc(100% + 36px);height:34px;margin:8px -18px 0}
+.mast.home .hills{height:52px}
+.mast.home .sun{width:28px;height:28px;bottom:26px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin-top:16px;position:relative;z-index:1}
+.hero .hl{font-size:14px;color:rgba(255,255,255,.85)}
+.hero .hn{font:800 84px/.92 var(--sans);letter-spacing:-.05em}
+.hero .hn small{font-size:42px;color:var(--sun);letter-spacing:0}
+.hero .hs{display:flex;flex-direction:column;gap:4px;text-align:right;font-size:14px;padding-bottom:8px}
+.hero .hs b{font-size:19px;font-weight:700}
+
+/* navigation: bottom bar on phones and tablets */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;
+  margin:0;padding:6px 4px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border:0;border-radius:22px 22px 0 0;
+  box-shadow:0 -4px 18px rgba(13,92,85,.12);overflow:visible;-webkit-mask-image:none!important;mask-image:none!important}
+.sbrand,.shills{display:none}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:52px;padding:2px 0;margin:0;
+  border:0;border-radius:12px;background:transparent;color:var(--mute);font:500 11px/1.1 var(--sans);white-space:nowrap}
+.tab .ic{display:flex;align-items:center;justify-content:center;width:44px;max-width:100%;height:28px;border-radius:14px}
+.tab .tl{max-width:100%;overflow:hidden;text-overflow:clip}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--acc);font-weight:600}
+.tab.on .ic{background:var(--tint)}
+@media (max-width:380px){.tab{font-size:10px;letter-spacing:-.02em}.tab .ic{width:38px}}
+@media (min-width:600px) and (max-width:999px){.tabs{left:50%;right:auto;width:600px;transform:translateX(-50%)}}
+
+/* sub-tabs and term pills */
+.subtabs{gap:6px;margin:0 0 14px}
+.stab{border-radius:999px;padding:8px 15px;border-color:var(--rule)}
+.stab.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.tbar .stab{border-radius:999px}
+
+/* surfaces */
+.card{border-radius:var(--r);border:1px solid var(--line);box-shadow:0 2px 0 var(--line);padding:15px 16px 16px}
+.note{border-radius:var(--rs);border:1px solid var(--line);border-left:4px solid var(--warn)}
+.panel,.hist{border-radius:var(--rs)}
+.btn{border-radius:var(--rs);padding:10px 16px}
+.note .btn{border-radius:10px}
+input[type=text],input[type=number],input[type=date],input[type=file],textarea,select{border-radius:var(--rs)}
+.chip,.stab,.sb,.sxb{border-radius:10px}
+.chip{border-radius:999px}
+.p{border-radius:10px}
+.big button,.rb{border-radius:14px}
+.qc{border-radius:var(--rs)}
+.tagd,.tagm{border-radius:999px}
+th{border-bottom:1px solid var(--ink)}
+.bstats,.rcsum{border-top:1px solid var(--ink)}
+.bstats .stat b,.rcsum .stat b,.bnum b,.bv{font-weight:700}
+.bigname,.rcname{font-weight:700;letter-spacing:-.01em}
+#toast{border-radius:14px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+#scanov .res.ok,#scanov .kpa .kok,.omrv .kpa .kok{background:#0D5C55;border-color:#0D5C55}
+#scanov.score .top{background:#0D5C55;border-bottom-color:#0D5C55}
+
+/* home */
+.hgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.hc{background:var(--card);border-radius:var(--r);padding:15px 16px;box-shadow:0 2px 0 var(--line);border:1px solid var(--line)}
+.hnext{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.hnext .k{font-size:13px;color:var(--mute)} .hnext .v{font:700 20px/1.2 var(--sans);word-break:break-word}
+.hnext .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--ink)}
+.hhead h2{margin:0;padding:0;border:0;font-size:19px;font-weight:700}
+.hhead span{font-size:13.5px;color:var(--mute);text-align:right}
+.hhead a,.hlink{color:var(--acc);font-weight:600;cursor:pointer;background:none;border:0;padding:0;font-size:14px}
+.hbar{display:grid;grid-template-columns:52px minmax(0,1fr) 30px;gap:10px;align-items:center;margin:7px 0}
+.hbar span:first-child{font-size:13px;color:var(--mute)}
+.hbar .t{height:14px;background:var(--tint);border-radius:7px;overflow:hidden}
+.hbar .t i{display:block;height:100%;border-radius:7px;background:var(--s3)}
+.hbar .t i.top{background:var(--acc)}
+.hbar b{text-align:right;font-weight:600;font-size:14px}
+.hfoot{font-size:12.5px;color:var(--mute);margin-top:8px}
+table.hbl{margin:0}
+table.hbl td{padding:11px 0 11px 6px;border-top:1px solid var(--line);font-size:15px}
+table.hbl td:first-child{font-weight:600;padding-left:0}
+table.hbl tr:first-child td{border-top:0}
+table.hbl td.lo{color:var(--warn);font-weight:700} table.hbl td.ok{color:var(--acc);font-weight:700}
+.hwarn{background:color-mix(in srgb,var(--sun) 30%,var(--card));border-radius:var(--r);padding:13px 15px;font-size:14px;line-height:1.45}
+.hwarn .hlink{color:inherit;text-decoration:underline}
+.hacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hact{display:flex;align-items:center;gap:10px;padding:13px 14px;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 0 var(--line);
+  border-radius:var(--r);color:var(--ink);font:600 15px/1.2 var(--sans);cursor:pointer;text-align:left}
+.hact .ic{flex:0 0 auto;width:38px;height:38px;border-radius:12px;background:var(--tint);color:var(--acc);display:flex;align-items:center;justify-content:center}
+.hact small{display:block;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px}
+
+/* computer: sidebar on the left, wider pages */
+@media (min-width:1000px){
+  #app{padding:0 0 40px 248px}
+  .pg{max-width:1080px;padding:0 32px}
+  .tabs{left:0;top:0;bottom:0;right:auto;width:248px;transform:none;display:flex;flex-direction:column;align-items:stretch;gap:2px;
+    padding:20px 14px 0;border-radius:0;background:var(--band);box-shadow:none;overflow:hidden}
+  .sbrand{display:flex;align-items:center;gap:10px;color:#fff;font:600 19px/1.1 var(--sans);padding:4px 10px 22px}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 10px;font:500 15px/1 var(--sans);color:rgba(255,255,255,.8);border-radius:14px}
+  .tab .ic{width:30px;height:30px;border-radius:10px}
+  .tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .tab.on{color:#fff;background:rgba(255,255,255,.14)}
+  .tab.on .ic{background:var(--sun);color:#0D3B36}
+  .shills{display:block;margin-top:auto;width:calc(100% + 28px);margin-left:-14px;height:60px}
+  .mast{margin:20px 0 18px;border-radius:24px;padding:20px 26px 0}
+  .mast .brand{display:none}
+  .ptitle{display:block}
+  .hills{width:calc(100% + 52px);margin:10px -26px 0}
+  .mast.home .hills{height:64px}
+  .hero .hn{font-size:104px}
+  #toast{bottom:24px;left:calc(50% + 124px)}
+  .hgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .hgrid .wide{grid-column:1/-1}
+  .hacts{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:420px){.hnext{grid-template-columns:1fr}.hnext .acts .btn{width:100%}}
+@media (max-width:380px){.p{width:36px;height:42px}.row.aw .tin{width:66px}}
+@media print{.tabs,.mast{display:none}#app{padding:0}}
 </style>
 </head>
 <body>
@@ -353,18 +486,18 @@ td .sub{font-size:11.5px;font-weight:400;color:var(--mute);letter-spacing:.01em}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Class Status</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:light dark;
-  --bg:#EDEAE2;--card:#FCFBF8;--ink:#16202E;--mute:#5C6A78;--line:#DCD7CB;--rule:#B6AF9F;
-  --acc:#17503F;--acc-ink:#FCFBF8;--tint:#EEF3EF;--bad:#8E2A1F;
-  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
-  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --bg:#EEF5F2;--card:#FFFFFF;--ink:#12302C;--mute:#557570;--line:#DCE8E3;--rule:#B9CEC7;
+  --acc:#0D5C55;--acc-ink:#FFFFFF;--tint:#DDF0E8;--bad:#B42318;
+  --serif:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --sans:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0E1318;--card:#171E25;--ink:#E6EBF0;--mute:#94A2B0;--line:#2A333C;--rule:#3C4753;
-  --acc:#4AA183;--acc-ink:#05120E;--tint:#1A2B25;--bad:#E58374;}}
+  --bg:#0B1F1D;--card:#12302C;--ink:#E6F2EE;--mute:#9DB8B2;--line:#22433E;--rule:#33605A;
+  --acc:#5CC29C;--acc-ink:#04231F;--tint:#173B36;--bad:#F08A7E;}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--sans);
   font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
@@ -783,7 +916,7 @@ function viewScanTab(){
     trashHtml()+'<div class="note"><b id="scnet">'+scNetText()+'</b> Scans save on this phone and upload by themselves when the connection returns. To reload the page without signal, open it online at least twice first so it can save itself on this device.</div></div>';
 }
 
-var tab='award', sid=null, q='', expanded=null, armed=null, scAsk=null;
+var tab='home', sid=null, q='', expanded=null, armed=null, scAsk=null;
 /* Two tabs hold three sections each; the section you used last opens when you come back. */
 var GROUPS={totalsg:[['board','Board'],['totals','Table'],['recs','Records']],setup:[['import','Import'],['roster','Roster'],['cards','Cards'],['terms','Terms']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
 var grpLast={totalsg:'board',setup:'import',care:'fix'};
@@ -4940,6 +5073,112 @@ function focusKey(el){
   return null;
 }
 var rWait=false;
+
+
+/* ---- Design G: header band, navigation and the home page ---- */
+var UI_LOGO='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#F5C542"/><path d="M7 17v-5M12 17V7M17 17v-3" stroke="#0D3B36" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+var UI_ICON={
+  home:'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5',
+  award:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  roll:'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
+  scan:'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10',
+  scores:'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  '@totalsg':'M4 4h16v16H4zM4 10h16M10 10v10',
+  '@setup':'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',
+  '@care':'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z',
+  sheet:'M6 3h9l4 4v14H6zM9 9h2M9 13h2M9 17h2M13 9h3M13 13h3M13 17h3'
+};
+function uiIcon(k,sz){var d=UI_ICON[k]||UI_ICON.home; sz=sz||22;
+  return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';}
+function uiHills(cls,w,h){
+  var p=[[0,.0,.2,.55],[.13,.35,.08,.42],[.31,.3,.05,.62],[.44,.47,.09,.35],[.62,.66,.06,.55],[.76,.8,.1,.45]];
+  var col=['var(--hill1)','var(--hill2)','var(--hill1)','var(--hill3)','var(--hill2)','var(--hill1)'];
+  var s='<svg class="'+cls+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true">';
+  p.forEach(function(q,i){var x0=q[0]*w, x1=Math.min(w,(q[0]+q[2]+.18)*w), top=h*(1-q[3]-.35), c1=x0+(x1-x0)*.3, c2=x0+(x1-x0)*.7;
+    s+='<path d="M'+x0.toFixed(1)+' '+h+' C'+c1.toFixed(1)+' '+top.toFixed(1)+' '+c2.toFixed(1)+' '+top.toFixed(1)+' '+x1.toFixed(1)+' '+h+'Z" fill="'+col[i]+'"/>';});
+  s+='<path d="M'+(.86*w).toFixed(1)+' '+h+' C'+(.92*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(.99*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(1.05*w).toFixed(1)+' '+h+'Z" fill="var(--hill2)"/>';
+  return s+'</svg>';
+}
+function uiNav(tabs,g){
+  return '<nav class="tabs" aria-label="Sections"><div class="sbrand">'+UI_LOGO+'Class Status</div>'+tabs.map(function(x){
+    var on=tab===x[0]||(g&&x[0]==='@'+g);
+    return '<button class="tab'+(on?' on':'')+'" data-tab="'+x[0]+'"'+(on?' aria-current="page"':'')+'><span class="ic">'+uiIcon(x[0])+'</span><span class="tl">'+x[1]+'</span></button>';
+  }).join('')+uiHills('shills',248,90)+'</nav>';
+}
+function uiTitle(tabs,g){var t=''; tabs.forEach(function(x){if(tab===x[0]||(g&&x[0]==='@'+g))t=x[1];}); return t==='Home'?'Today':t;}
+function uiMast(tabs,g){
+  var home=tab==='home';
+  return '<header class="mast'+(home?' home':'')+'"><div class="mastrow"><div class="brand">'+UI_LOGO+'<p class="mark">'+(home?'Class Status':esc(uiTitle(tabs,g)))+'</p></div><p class="ptitle">'+esc(uiTitle(tabs,g))+'</p>'+
+    (periodName()?'<p class="term">'+esc(periodName())+'</p>':'')+'</div>'+(home?hmHero():'')+
+    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+syncPill()+'</div><div class="sun"></div>'+uiHills('hills',390,home?52:34)+'</header>';
+}
+
+/* attendance for the home page: the week holding the latest roll call */
+function hmYmd(dt){return dt.getFullYear()*10000+(dt.getMonth()+1)*100+dt.getDate();}
+function hmDate(n){return new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100);}
+function hmWeek(){
+  return memo('hmw',function(){
+    var today=ymdToday(), days=[];
+    Object.keys(attSum).forEach(function(k){var s=attSum[k]; if(s&&s.d)Object.keys(s.d).forEach(function(d){d=Number(d); if(d&&d<=today)days.push(d);});});
+    if(!days.length)return null;
+    var last=Math.max.apply(null,days), dt=hmDate(today), mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()+6)%7));
+    var ws=hmYmd(mon), cur=last>=ws;
+    if(!cur){var ld=hmDate(last); mon=new Date(ld); mon.setDate(ld.getDate()-((ld.getDay()+6)%7)); ws=hmYmd(mon);}
+    var end=new Date(mon); end.setDate(mon.getDate()+6); var we=hmYmd(end);
+    var by={}, P=0, T=0, lastB=[];
+    Object.keys(attSum).forEach(function(k){var s=attSum[k]; if(!s||!s.d)return; var b=s.blk||'', o=by[b]||(by[b]={p:0,t:0});
+      Object.keys(s.d).forEach(function(d){var n=Number(d), m=s.d[d]; if(!m||typeof m!=='object')return;
+        if(n===last&&lastB.indexOf(b)<0)lastB.push(b);
+        if(n<ws||n>we)return;
+        Object.keys(m).forEach(function(id){var v=m[id]; if(v!=='p'&&v!=='l'&&v!=='x'&&v!=='a')return; o.t++; T++; if(v==='p'||v==='l'){o.p++; P++;}});});});
+    return {cur:cur,ws:ws,pct:T?Math.round(P*100/T):null,by:by,last:last,lastBlk:lastB.sort().length>2?lastB.slice(0,2).join(', ')+' and '+(lastB.length-2)+' more':lastB.join(', ')};
+  });
+}
+function hmHero(){
+  var w=hmWeek(), st=students().filter(function(s){return !s.dr;}), nb=blocks().length;
+  var side='<div class="hs"><span><b>'+st.length+'</b> students</span><span><b>'+nb+'</b> block'+(nb===1?'':'s')+'</span></div>';
+  if(!w||w.pct===null)return '<div class="hero"><div><div class="hl">Students in your classes</div><div class="hn">'+st.length+'</div></div><div class="hs"><span><b>'+nb+'</b> block'+(nb===1?'':'s')+'</span><span>No roll call yet</span></div></div>';
+  return '<div class="hero"><div><div class="hl">'+(w.cur?'Present this week':'Present, week of '+esc(dayStr(w.ws)))+'</div><div class="hn">'+w.pct+'<small>%</small></div></div>'+side+'</div>';
+}
+/* the newest score item that has scores, for the current subject */
+function hmItem(){
+  var sj=sjCur(), its=gbList().filter(function(it){return it.sj===sj;}); if(!its.length)return null;
+  var withSc=its.filter(function(it){var m=GB.sc[it.id]; return m&&Object.keys(m).some(function(k){return m[k]!==null&&m[k]!==''&&m[k]!==undefined;});});
+  var pool=withSc.length?withSc:its; return pool[pool.length-1];
+}
+function hmItemHtml(){
+  var it=hmItem();
+  if(!it)return '<div class="hc"><div class="hhead"><h2>Scores</h2></div><p class="mute" style="margin:0 0 10px">No quizzes or exams yet. Add one in Scores, then check answer sheets with the camera.</p><button class="btn" data-tab="scores">Open Scores</button></div>';
+  var bl=it.b.length?it.b:gbBlocks(), seen={}, mem=[];
+  bl.forEach(function(b){gbMembers(b,it,true).forEach(function(s){if(!seen[s.id]&&!s.dr){seen[s.id]=1; mem.push(s);}});});
+  var mx=it.mx||0, vals=[]; mem.forEach(function(s){var v=gbScore(it.id,s.id); if(v!==null&&!isNaN(v))vals.push(v);});
+  var bins=[], k=mx>=5?5:Math.max(1,mx+1);
+  for(var i=0;i<k;i++){var lo=k===5?Math.ceil(i*mx/5):i, hi=k===5?(i===4?mx:Math.ceil((i+1)*mx/5)-1):i; bins.push({lo:lo,hi:hi,n:0});}
+  vals.forEach(function(v){for(var j=bins.length-1;j>=0;j--){if(v>=bins[j].lo||j===0){bins[j].n++; break;}}});
+  var top=Math.max.apply(null,bins.map(function(b){return b.n;}))||1;
+  var head='<div class="hhead"><h2>'+esc(it.n||'Score item')+'</h2><span><b>'+vals.length+'</b> of '+mem.length+' scored · <button class="hlink" data-tab="scores">Open</button></span></div>';
+  if(!vals.length)return '<div class="hc">'+head+'<p class="mute" style="margin:0">No scores yet. Check answer sheets or type scores in Scores.</p></div>';
+  return '<div class="hc">'+head+bins.map(function(b,i){return '<div class="hbar"><span>'+(b.lo===b.hi?b.lo:b.lo+'\u2013'+b.hi)+'</span><span class="t"><i'+(i>=bins.length-2?' class="top"':'')+' style="width:'+Math.round(b.n*100/top)+'%"></i></span><b>'+b.n+'</b></div>';}).join('')+
+    '<div class="hfoot">'+esc(TN[it.t]||'')+' · score out of '+mx+' · number of students</div></div>';
+}
+function hmBlocksHtml(){
+  var bl=blocks(); if(!bl.length)return '';
+  var w=hmWeek(), rows=bl.map(function(b){var n=students().filter(function(s){return !s.dr&&s.blk===b;}).length, o=w&&w.by[b], p=(o&&o.t)?Math.round(o.p*100/o.t):null;
+    return '<tr><td>'+esc(b)+'</td><td style="text-align:right">'+n+'</td><td style="text-align:right" class="'+(p===null?'':(p<90?'lo':'ok'))+'">'+(p===null?'\u2014':p+'%')+'</td></tr>';}).join('');
+  return '<div class="hc"><div class="hhead"><h2>Blocks</h2><span>'+(w?(w.cur?'this week':'week of '+esc(dayStr(w.ws))):'')+'</span></div><table class="hbl"><thead><tr><th>Block</th><th>Students</th><th>Present</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function viewHome(){
+  var st=students();
+  if(!st.length)return '<div class="hgrid"><div class="hc wide"><div class="hhead"><h2>Start here</h2></div><p style="margin:0 0 12px">Add your class list first. Everything else (roll call, stamps, scores) works from it.</p><button class="btn" data-tab="import">Add class list</button></div></div>';
+  var w=hmWeek(), noid=st.filter(function(s){return !s.dr&&!s.sch;}).length, h='<div class="hgrid">';
+  h+='<div class="hc hnext wide"><div><div class="k">'+(w?'Last roll call, '+esc(dayStr(w.last)):'No roll call yet')+'</div><div class="v">'+esc(w?(w.lastBlk||'No block'):'Take your first one')+'</div></div><div class="acts"><button class="btn" data-tab="roll">Start roll call</button></div></div>';
+  h+='<div class="hacts wide">'+[['award','Award stamps','Tap 1 to 5'],['scan','Scan cards','Class participation'],['scores','Check sheets','Answer sheets and scores'],['@totalsg','Totals','Board, table, records']].map(function(a){
+    return '<button class="hact" data-tab="'+a[0]+'"><span class="ic">'+uiIcon(a[0]==='scores'?'sheet':a[0],20)+'</span><span>'+a[1]+'<small>'+a[2]+'</small></span></button>';}).join('')+'</div>';
+  h+=hmItemHtml()+hmBlocksHtml();
+  if(noid)h+='<div class="hwarn wide"><b>'+noid+' student'+(noid===1?'':'s')+'</b> '+(noid===1?'has':'have')+' no school ID on file, so '+(noid===1?'their answer sheet':'their answer sheets')+' will ask who they are. <button class="hlink" data-tab="roster">Add IDs</button></div>';
+  return h+'</div>';
+}
+
 function render(){
   var app=$('#app'); if(!app||bkRun||authScreen||SC.open)return;
   /* while a score or number is being typed, a full redraw would move the cursor and save half a number:
@@ -4970,14 +5209,14 @@ function render0(app){
   else if(slow && !(loaded.roster&&loaded.awards)){ html+='<div class="note">Can\'t reach the saved data yet. What you see may be out of date.</div>'; }
   if(AW.legacyOnly&&(tab==='award'||tab==='scan'||tab==='@care'))html+='<div class="note" style="border-left-color:var(--bad)">Stamps are saved the old way because the Firebase rules refuse the new day records ("awd"). They still count, but they make the app slower to open over time. In the Firebase console \u2192 Firestore \u2192 Rules, allow "awd" the same way as "scansd".</div>';
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
-  var tabs=[['award','Award'],['roll','Roll call'],['scan','Scan'],['scores','Scores'],['@totalsg','Totals'],['@setup','Setup'],['@care','Tools']];
+  var tabs=[['home','Home'],['award','Award'],['roll','Roll call'],['scan','Scan'],['scores','Scores'],['@totalsg','Totals'],['@setup','Setup'],['@care','Tools']];
   var g=grpOf(tab); if(g)grpLast[g]=tab;
-  html+='<header class="mast"><div class="mastrow"><p class="inst">Trinidad Municipal College</p>'+(periodName()?'<p class="term">'+esc(periodName())+'</p>':'')+'</div><p class="mark">Class Status</p><div class="tagrow"><p class="tag">Stamp points, class participation and grades kept by Ryan Greg</p>'+syncPill()+'</div></header><div class="tabs">'+tabs.map(function(x){var on=tab===x[0]||(g&&x[0]==='@'+g); return '<button class="tab'+(on?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+  var NAV=uiNav(tabs,g), pre=html; html=uiMast(tabs,g)+pre+
     (g?'<div class="subtabs">'+GROUPS[g].map(function(x){return '<button class="stab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>':'');
   if(!(tab==='roll'&&rc)){html+=bkBanner(); html+=lpBanner(); if(tab!=='totals')html+=pubBanner();}
   if(db&&loaded.config)lpCheck();
-  html+= tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='terms'?viewTerms(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
-  app.innerHTML=html; bind(); autoPubTick();
+  html+= tab==='home'?viewHome(): tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='terms'?viewTerms(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
+  app.innerHTML=NAV+'<div class="pg">'+html+'</div>'; bind(); autoPubTick();
 }
 
 function bind(){
