@@ -3528,13 +3528,20 @@ function omRead(img,o){
   L=omLayout(ver); var Hm=omH([[0,0],[L.W,0],[L.W,L.H],[0,L.H]],best.dst); if(!Hm)return {ok:false,why:'orientation',q:q};
   var sc=best.sc;
   var D=L.b.map(function(r){return r.xs.map(function(x){return omBox(g,W,H,Hm,x,r.y,L.bw,L.bh);});});
-  /* Each row is judged against itself: its lightest box is the paper there, so a shadow over part of the sheet
-     does not make empty boxes look shaded. How dark a real mark is comes from the darkest marks on this sheet. */
-  var rel=[]; D.forEach(function(r){var mn=Math.min.apply(null,r); r.forEach(function(v){rel.push(v-mn);});}); rel.sort(function(a,b){return a-b;});
-  var span=Math.max(40,rel[Math.min(rel.length-1,Math.floor(rel.length*(1-0.5/L.c)))]||0);
-  function pick(vals,lab,mnv){
-    var mn=mnv===undefined?Math.min.apply(null,vals):mnv, f=vals.map(function(v){return (v-mn)/span;}), ix=f.map(function(v,i){return i;}).sort(function(a,b){return f[b]-f[a];}), f1=f[ix[0]], f2=f.length>1?f[ix[1]]:0;
-    if(f1<0.13)return {a:'-',fl:0,f:f};
+  var IDV=L.id.x.map(function(x){return L.id.y.map(function(y){return omBox(g,W,H,Hm,x,y,L.id.bw,L.id.bh);});});
+  /* Each row is judged against its own middle box, which is paper: light falling unevenly across a row,
+     or a shadow over part of the sheet, does not make an empty box look shaded. */
+  function base(v){var a=v.slice().sort(function(x,y){return x-y;}), m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+  /* How dark a real mark is: measured from the clearest marks on this sheet. Every sheet has 8 shaded ID digits,
+     so a sheet with many blank answers is still measured from real marks, not from empty boxes. */
+  var con=[]; D.concat(IDV).forEach(function(v){var c=Math.max.apply(null,v)-base(v); if(c>=30)con.push(c);}); con.sort(function(a,b){return b-a;});
+  var span=con.length?Math.max(40,con[Math.min(con.length-1,Math.floor(con.length*0.3))]):60;
+  function pick(vals,lab){
+    /* blank or not: measured from the row's middle box, so uneven light cannot fake a mark;
+       two marks, or a faint one: measured from the row's lightest box, so a second mark is never halved */
+    var md=base(vals), mn=Math.min.apply(null,vals), ix=vals.map(function(v,i){return i;}).sort(function(a,b){return vals[b]-vals[a];});
+    if((vals[ix[0]]-md)/span<0.11&&(vals[ix[0]]-mn)/span<0.3)return {a:'-',fl:0};
+    var f=vals.map(function(v){return (v-mn)/span;}), f1=f[ix[0]], f2=f.length>1?f[ix[1]]:0;
     if(f2>=0.4&&f2>=0.55*f1)return {a:'*',fl:1,f:f,alt:ix.filter(function(i){return f[i]>=0.4;}).map(function(i){return lab[i];}).join('')};
     if(f1<0.45)return {a:lab[ix[0]],fl:1,f:f};
     return {a:lab[ix[0]],fl:0,f:f};
@@ -3549,9 +3556,9 @@ function omRead(img,o){
     set=(ps.a==='-'||ps.a==='*')?'':ps.a; if(!set||ps.fl||OM_L.indexOf(set)>=o.k){setFl=true; if(set&&OM_L.indexOf(set)>=o.k)set='';}}
   /* school ID: one digit per column */
   var idd='', idFl=[];
-  L.id.x.forEach(function(x,j){var col=L.id.y.map(function(y){return omBox(g,W,H,Hm,x,y,L.id.bw,L.id.bh);}), p=pick(col,'0123456789');
+  IDV.forEach(function(col,j){var p=pick(col,'0123456789');
     if(p.a==='-'||p.a==='*'||p.fl){idFl.push(j); idd+='?';} else idd+=p.a;});
-  var r={ok:true,q:q,ver:ver,set:set,setFl:setFl,ans:ans,fl:fl,extra:extra,idd:idd,idFl:idFl,light:span<60};
+  var r={ok:true,q:q,ver:ver,set:set,setFl:setFl,ans:ans,fl:fl,extra:extra,idd:idd,idFl:idFl,light:span<60,span:Math.round(span)};
   try{r.nameImg=omCrop(g,W,H,Hm,L.name);}catch(e){}
   /* not one of our sheets, or only part of one: almost nothing reads clearly */
   if(idFl.length>=6&&fl.length>Math.max(4,o.n*0.3))return {ok:false,why:'corners',q:q};
@@ -3800,7 +3807,7 @@ function omPhotos(files){
   p.then(function(){omNextPhoto();});
 }
 function omImg(f){
-  return new Promise(function(res,rej){var u=URL.createObjectURL(f), im=new Image(); im.onload=function(){var k=Math.min(1,2200/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+  return new Promise(function(res,rej){var u=URL.createObjectURL(f), im=new Image(); im.onload=function(){var k=Math.min(1,1800/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
     var x=c.getContext('2d'); x.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(x.getImageData(0,0,c.width,c.height));}; im.onerror=function(){URL.revokeObjectURL(u); rej(new Error('img'));}; im.src=u;});
 }
 function omNextPhoto(){
