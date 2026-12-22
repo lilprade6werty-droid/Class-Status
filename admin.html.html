@@ -477,6 +477,11 @@ table.hbl td.lo{color:var(--warn);font-weight:700} table.hbl td.ok{color:var(--a
 @media (max-width:420px){.hnext{grid-template-columns:1fr}.hnext .acts .btn{width:100%}}
 @media (max-width:380px){.p{width:36px;height:42px}.row.aw .tin{width:66px}}
 #toast{width:max-content;max-width:min(92vw,520px)}
+.hnext,.hwarn{margin-bottom:12px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.byb th,table.byb td{white-space:nowrap}
+@media (max-width:520px){table.byb th,table.byb td{padding-left:4px;padding-right:4px;font-size:13.5px}}
+.hbh{margin:20px 0 10px;font-size:20px;font-weight:700}
 .publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 .pubchips .chip{margin:0}
@@ -948,8 +953,8 @@ function viewScanTab(){
 
 var tab='home', sid=null, q='', expanded=null, armed=null, scAsk=null;
 /* Two tabs hold three sections each; the section you used last opens when you come back. */
-var GROUPS={totalsg:[['board','Board'],['totals','Table'],['recs','Records']],setup:[['import','Import'],['roster','Roster'],['cards','Cards'],['terms','Terms']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
-var grpLast={totalsg:'board',setup:'import',care:'fix'};
+var GROUPS={totalsg:[['totals','Table'],['recs','Records']],setup:[['import','Import'],['roster','Roster'],['cards','Cards'],['terms','Terms']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
+var grpLast={totalsg:'totals',setup:'import',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
@@ -2718,12 +2723,12 @@ function viewBoard(){
   var rk=brdSort(rows), none=brdRank==='a'?rk[1].filter(function(r){return !r.ac.a;}).length:0;
   h+='<div class="bgrid">'+brdList(BRD[brdRank][0],rk[0],'',!blk)+brdList(BRD[brdRank][1],rk[1],brdRank==='a'?(none+' student'+(none===1?' has':'s have')+' no absences; those with the most points come first.'):'',!blk)+'</div>';
   if(multi){
-    h+='<div class="card"><h2>By block</h2><table><thead><tr><th>Block</th><th>Students</th><th>Attend.</th><th>Absences</th><th>Particip.</th><th>Avg points</th>'+(G?'<th>Avg grade</th>':'')+'</tr></thead><tbody>'+
+    h+='<div class="card"><h2>By block</h2><div class="tscroll"><table class="byb"><thead><tr><th>Block</th><th>Students</th><th>Attend.</th><th>Absences</th><th>Particip.</th><th>Avg points</th>'+(G?'<th>Avg grade</th>':'')+'</tr></thead><tbody>'+
       bl.map(function(b){
         var rr=rows.filter(function(r){return (r.s.blk||'')===b;});
         var a=avg(rr.filter(function(r){return r.ad;}).map(function(r){return r.att;})), pq=avg(rr.filter(function(r){return r.cd;}).map(function(r){return r.part;})), pa=avg(rr.map(function(r){return r.pts;})), ga=avg(rr.filter(function(r){return r.gr;}).map(function(r){return r.gr.r;}));
         return '<tr class="clk" data-brb="'+esc(b)+'"><td><b>'+esc(b||'No block')+'</b></td><td>'+rr.length+'</td><td>'+pct(a)+'</td><td>'+rr.reduce(function(p,r){return p+r.ac.a;},0)+'</td><td>'+pct(pq)+'</td><td>'+(pa===null?'\u2013':Math.round(pa*10)/10)+'</td>'+(G?'<td>'+fmtR(ga)+'</td>':'')+'</tr>';
-      }).join('')+'</tbody></table><p class="mute">Tap a block to see only its students.</p></div>';
+      }).join('')+'</tbody></table></div><p class="mute">Tap a block to see only its students.</p></div>';
   }
   return h;
 }
@@ -5190,42 +5195,13 @@ function hmHero(){
   return '<div class="hero"><div><div class="hl">'+(w.cur?'Present this week':'Present, week of '+esc(dayStr(w.ws)))+'</div><div class="hn">'+w.pct+'<small>%</small></div></div>'+side+'</div>';
 }
 /* the newest score item that has scores, for the current subject */
-function hmItem(){
-  var sj=sjCur(), its=gbList().filter(function(it){return it.sj===sj;}); if(!its.length)return null;
-  var withSc=its.filter(function(it){var m=GB.sc[it.id]; return m&&Object.keys(m).some(function(k){return m[k]!==null&&m[k]!==''&&m[k]!==undefined;});});
-  var pool=withSc.length?withSc:its; return pool[pool.length-1];
-}
-function hmItemHtml(){
-  var it=hmItem();
-  if(!it)return '<div class="hc"><div class="hhead"><h2>Scores</h2></div><p class="mute" style="margin:0 0 10px">No quizzes or exams yet. Add one in Scores, then check answer sheets with the camera.</p><button class="btn" data-tab="scores">Open Scores</button></div>';
-  var bl=it.b.length?it.b:gbBlocks(), seen={}, mem=[];
-  bl.forEach(function(b){gbMembers(b,it,true).forEach(function(s){if(!seen[s.id]&&!s.dr){seen[s.id]=1; mem.push(s);}});});
-  var mx=it.mx||0, vals=[]; mem.forEach(function(s){var v=gbScore(it.id,s.id); if(v!==null&&!isNaN(v))vals.push(v);});
-  var bins=[], k=mx>=5?5:Math.max(1,mx+1);
-  for(var i=0;i<k;i++){var lo=k===5?Math.ceil(i*mx/5):i, hi=k===5?(i===4?mx:Math.ceil((i+1)*mx/5)-1):i; bins.push({lo:lo,hi:hi,n:0});}
-  vals.forEach(function(v){for(var j=bins.length-1;j>=0;j--){if(v>=bins[j].lo||j===0){bins[j].n++; break;}}});
-  var top=Math.max.apply(null,bins.map(function(b){return b.n;}))||1;
-  var head='<div class="hhead"><h2>'+esc(it.n||'Score item')+'</h2><span><b>'+vals.length+'</b> of '+mem.length+' scored · <button class="hlink" data-tab="scores">Open</button></span></div>';
-  if(!vals.length)return '<div class="hc">'+head+'<p class="mute" style="margin:0">No scores yet. Check answer sheets or type scores in Scores.</p></div>';
-  return '<div class="hc">'+head+bins.map(function(b,i){return '<div class="hbar"><span>'+(b.lo===b.hi?b.lo:b.lo+'\u2013'+b.hi)+'</span><span class="t"><i'+(i>=bins.length-2?' class="top"':'')+' style="width:'+Math.round(b.n*100/top)+'%"></i></span><b>'+b.n+'</b></div>';}).join('')+
-    '<div class="hfoot">'+esc(TN[it.t]||'')+' · score out of '+mx+' · number of students</div></div>';
-}
-function hmBlocksHtml(){
-  var bl=blocks(); if(!bl.length)return '';
-  var w=hmWeek(), rows=bl.map(function(b){var n=students().filter(function(s){return !s.dr&&s.blk===b;}).length, o=w&&w.by[b], p=(o&&o.t)?Math.round(o.p*100/o.t):null;
-    return '<tr><td>'+esc(b)+'</td><td style="text-align:right">'+n+'</td><td style="text-align:right" class="'+(p===null?'':(p<90?'lo':'ok'))+'">'+(p===null?'\u2014':p+'%')+'</td></tr>';}).join('');
-  return '<div class="hc"><div class="hhead"><h2>Blocks</h2><span>'+(w?(w.cur?'this week':'week of '+esc(dayStr(w.ws))):'')+'</span></div><table class="hbl"><thead><tr><th>Block</th><th>Students</th><th>Present</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
-}
 function viewHome(){
   var st=students();
   if(!st.length)return '<div class="hgrid"><div class="hc wide"><div class="hhead"><h2>Start here</h2></div><p style="margin:0 0 12px">Add your class list first. Everything else (roll call, stamps, scores) works from it.</p><button class="btn" data-tab="import">Add class list</button></div></div>';
-  var w=hmWeek(), noid=st.filter(function(s){return !s.dr&&!s.sch;}).length, h='<div class="hgrid">';
-  h+='<div class="hc hnext wide"><div><div class="k">'+(w?'Last roll call, '+esc(dayStr(w.last)):'No roll call yet')+'</div><div class="v">'+esc(w?(w.lastBlk||'No block'):'Take your first one')+'</div></div><div class="acts"><button class="btn" data-tab="roll">Start roll call</button></div></div>';
-  h+='<div class="hacts wide">'+[['award','Award stamps','Tap 1 to 5'],['scan','Scan cards','Class participation'],['scores','Check sheets','Answer sheets and scores'],['@totalsg','Totals','Board, table, records']].map(function(a){
-    return '<button class="hact" data-tab="'+a[0]+'"><span class="ic">'+uiIcon(a[0]==='scores'?'sheet':a[0],20)+'</span><span>'+a[1]+'<small>'+a[2]+'</small></span></button>';}).join('')+'</div>';
-  h+=hmItemHtml()+hmBlocksHtml();
-  if(noid)h+='<div class="hwarn wide"><b>'+noid+' student'+(noid===1?'':'s')+'</b> '+(noid===1?'has':'have')+' no school ID on file, so '+(noid===1?'their answer sheet':'their answer sheets')+' will ask who they are. <button class="hlink" data-tab="roster">Add IDs</button></div>';
-  return h+'</div>';
+  var w=hmWeek(), noid=st.filter(function(s){return !s.dr&&!s.sch;}).length, h='';
+  h+='<div class="hc hnext"><div><div class="k">'+(w?'Last roll call, '+esc(dayStr(w.last)):'No roll call yet')+'</div><div class="v">'+esc(w?(w.lastBlk||'No block'):'Take your first one')+'</div></div><div class="acts"><button class="btn" data-tab="roll">Start roll call</button></div></div>';
+  if(noid)h+='<div class="hwarn"><b>'+noid+' student'+(noid===1?'':'s')+'</b> '+(noid===1?'has':'have')+' no school ID on file, so '+(noid===1?'their answer sheet':'their answer sheets')+' will ask who they are. <button class="hlink" data-tab="roster">Add IDs</button></div>';
+  return h+'<h2 class="hbh">Class board</h2>'+viewBoard();
 }
 
 function render(){
@@ -5252,6 +5228,7 @@ function render(){
   }
 }
 function render0(app){
+  if(tab==='board')tab='home';
   var html=''; fresh();
   if(!ready){ html='<p class="mute">Loading…</p>'; app.innerHTML=html; return; }
   if(!db){ html+='<div class="note">Saving is not available in this view, so nothing you do here will be kept.</div>'; }
