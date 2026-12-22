@@ -181,6 +181,7 @@ tr.drp td{opacity:.6}
 .omli img{display:block;max-width:100%;width:240px;height:auto;border-radius:2px;background:#fff}
 .omundo{align-items:center;font-size:12.5px;opacity:.9}.omundo button{white-space:nowrap}
 .omrv .omimg img{display:block;width:100%;max-width:420px;border-radius:3px;background:#fff;margin-bottom:6px}
+.omrowimg{display:block;width:100%;max-width:420px;margin:8px 0 2px;border-radius:3px;background:#fff}
 #scanov .omrp{display:none;padding:10px 14px 12px;background:#121921;max-height:48vh;overflow:auto}
 .omrv .omq{font-size:17px;font-weight:600;margin-bottom:6px}
 .omrv .omw{font-size:13px;opacity:.85;margin:6px 0}
@@ -697,7 +698,7 @@ function scLoop(){
   var v=document.getElementById('scvid'); if(!v)return;
   var t0=performance.now(), delay=160;
   if(v.paused){v.play().catch(function(){});}
-  if(SC.mode==='omr'){if(v.readyState>=2&&v.videoWidth&&t0>=SC.hold)omFrame(v); SC.timer=setTimeout(scLoop,120); return;}
+  if(SC.mode==='omr'){if(v.readyState>=2&&v.videoWidth&&t0>=SC.hold)omFrame(v); else if(v.videoWidth){try{omCamDraw(v,null,1);}catch(e){}} SC.timer=setTimeout(scLoop,120); return;}
   if(v.readyState>=2&&v.videoWidth&&t0>=SC.hold){
     SC.frames++;
     var w=v.videoWidth,h=v.videoHeight, vr=v.getBoundingClientRect(), bx=document.getElementById('scbox');
@@ -3393,7 +3394,7 @@ function omLayout(v){
   var b=[]; for(i=0;i<n;i++){var col=Math.floor(i/rows), row=i%rows, cx0=x0+col*cw, y=ay0+row*pitch+pitch/2, xs=[]; for(j=0;j<c;j++)xs.push(cx0+6.2+j*hp+hp/2); b.push({x0:cx0,y:y,xs:xs});}
   var bits=OM.bitX.map(function(f){return {x:W*f,y:H};});
   return {v:{s:n,c:c,p:v.p==='l'?'l':'s'},sw:sw,sh:sh,W:W,H:H,n:n,c:c,k:8,rows:rows,C:C,pitch:pitch,hp:hp,bw:bw,bh:bh,b:b,sets:sets,
-    id:{x:idc,y:idy,top:idTop,ph:ph,bw:3.4,bh:Math.min(4.8,ph*0.78)},bits:bits,name:{x0:8,x1:W*0.66,y0:5.2,y1:11.6},d:bw};
+    id:{x:idc,y:idy,top:idTop,ph:ph,bw:3.4,bh:Math.min(4.8,ph*0.78)},bits:bits,name:{x0:8,x1:W*0.66,y0:4.3,y1:12.8},d:bw};
 }
 /* ---- printing ---- */
 function omSheetSvg(it,L){
@@ -3426,7 +3427,8 @@ function omPrint(it,copies){
   var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Answer sheets</title><style>@page{size:8.5in '+ph+'in;margin:0}*{margin:0;padding:0;box-sizing:border-box}'+
     'body{background:#fff}.pg{width:8.5in;height:'+ph+'in;page-break-after:always;position:relative;overflow:hidden}.pg:last-child{page-break-after:auto}'+
     '.hf{height:'+(ph/2)+'in;display:flex;align-items:center;justify-content:center}.cut{position:absolute;left:0;right:0;top:50%;border-top:1px dashed #bbb}'+
-    '@media screen{body{background:#ccc}.pg{background:#fff;margin:10px auto}}</style></head><body>'+pages.join('')+'</body></html>';
+    '@media screen{body{background:#ccc}.pg{background:#fff;margin:10px auto}.tip{max-width:8.5in;margin:10px auto;padding:10px 14px;background:#FFF6DA;border:1px solid #E0C66B;font:15px/1.45 Arial,sans-serif;color:#222}}@media print{.tip{display:none}}</style></head><body>'+
+    '<div class="tip"><b>Before printing:</b> in the print window open <b>More settings</b>, turn <b>off Headers and footers</b>, set <b>Margins: None</b> and <b>Scale: Default (100%)</b>. Paper: '+(o.p==='l'?'long (8.5 \u00d7 13 in)':'short (8.5 \u00d7 11 in)')+'. This note does not print.</div>'+pages.join('')+'</body></html>';
   var w=window.open('','_blank');
   if(!w){save('Answer sheets.html',new Blob([html],{type:'text/html'})); toast('Downloaded the answer sheets; open the file and print.'); return;}
   w.document.open(); w.document.write(html); w.document.close(); setTimeout(function(){try{w.focus(); w.print();}catch(e){}},500);
@@ -3560,6 +3562,8 @@ function omRead(img,o){
     if(p.a==='-'||p.a==='*'||p.fl){idFl.push(j); idd+='?';} else idd+=p.a;});
   var r={ok:true,q:q,ver:ver,set:set,setFl:setFl,ans:ans,fl:fl,extra:extra,idd:idd,idFl:idFl,light:span<60,span:Math.round(span)};
   try{r.nameImg=omCrop(g,W,H,Hm,L.name);}catch(e){}
+  try{r.rowImg={}; fl.slice(0,15).forEach(function(f){var b0=L.b[f.i]; r.rowImg[f.i]=omCrop(g,W,H,Hm,{x0:b0.x0-0.5,x1:b0.x0+6.2+L.c*L.hp+0.5,y0:b0.y-L.pitch*0.62,y1:b0.y+L.pitch*0.62});});
+    if(idFl.length)r.idImg=omCrop(g,W,H,Hm,{x0:0.5,x1:44,y0:L.id.top-1,y1:L.id.y[9]+L.id.ph*0.6});}catch(e){}
   /* not one of our sheets, or only part of one: almost nothing reads clearly */
   if(idFl.length>=6&&fl.length>Math.max(4,o.n*0.3))return {ok:false,why:'corners',q:q};
   return r;
@@ -3674,7 +3678,7 @@ function omCamDraw(v,r,k){
     x.fillStyle=r.ok?'#3DDC84':'#F2B233'; q.forEach(function(p){x.beginPath(); x.arc(p[0],p[1],7*d,0,7); x.fill();});}
 }
 /* a live picture this small often cannot show the bubbles clearly */
-function omCamCheckRes(v){
+function omCamCheckRes(v){ return;
   if(OMCAM!=='live'||!v||!v.videoWidth)return;
   var px=v.videoWidth*v.videoHeight, st=document.getElementById('scst');
   if(px<900000&&st)st.textContent='This phone\u2019s live camera picture is small ('+v.videoWidth+'\u00d7'+v.videoHeight+'). If sheets are not read, tap Take photo.';
@@ -3689,6 +3693,7 @@ function omFrame(v){
   OMS.busy=true; var r;
   try{r=omRead(cx.getImageData(0,0,cw,ch),omOf(OMS.it));}catch(e){r={ok:false,why:'error'};}
   OMS.busy=false; try{omCamDraw(v,r,k);}catch(e){}
+  var st=document.getElementById('scst'); if(st)st.textContent='Camera '+w+'\u00d7'+h+(w*h<900000?' (small picture: Take photo reads better)':'')+' \u00b7 '+(r.ok?'sheet found':(r.why==='corners'?'looking for the four corner squares':'sheet seen, hold it flat'));
   if(!r.ok){OMS.last=null; OMS.same=0; omHint(omWhyText(r)); return;}
   var sig=[r.sid,r.set,r.ans.join('')].join('|');
   if(OMS.last===sig)OMS.same++; else {OMS.last=sig; OMS.same=1;}
@@ -3714,7 +3719,7 @@ function omGot(r,src){
   if(!needs&&OMS.auto){var sc=omSaveLogged(it,sid,r.set||'A',r.ans,r.nameImg); omBeep(true);
     omSay('ok',roster[sid].name+'  '+(sc===null?'saved':sc+' / '+o.n),'ID '+omIdFmt(r.idd)+(o.k>1?' \u00b7 Set '+r.set:'')+' \u00b7 '+(sc===null?'no answer key for set '+r.set+' yet':'saved')+' \u00b7 next sheet');
     if(src==='cam')SC.hold=performance.now()+1200; return;}
-  OMS.rev={r:r,sid:sid,who:w,set:r.set,ans:r.ans.slice(),fl:r.fl,prev:prev,dupe:dupe,src:src,q:'',img:r.nameImg||''}; omBeep(!r.fl.length&&!!sid);
+  OMS.rev={r:r,sid:sid,who:w,set:r.set,ans:r.ans.slice(),fl:r.fl,prev:prev,dupe:dupe,src:src,q:'',img:r.nameImg||'',rowImg:r.rowImg||{},idImg:r.idImg||''}; omBeep(!r.fl.length&&!!sid);
   omRevShow();
 }
 function omBeep(ok){try{scBeep(ok);}catch(e){}}
@@ -3757,7 +3762,7 @@ function omRevHtml(){
   var R=OMS.rev, it=OMS.it, o=omOf(it); if(!R)return '';
   var h='<div class="omrv">', w=R.who||{};
   if(R.img)h+='<div class="omimg"><img alt="Name as written on the sheet" src="'+R.img+'"></div>';
-  var idTxt='ID shaded: <b>'+esc(omIdFmt(R.r.idd))+'</b>';
+  var idTxt='ID shaded: <b>'+esc(omIdFmt(R.r.idd))+'</b>'+(R.idImg?'<img class="omrowimg" alt="The ID box as photographed" src="'+R.idImg+'">':'');
   if(!R.sid){
     var why=w.why==='unclear'?'some ID digits are faint, missing or doubled':w.why==='none'?'no student in your class list has this ID':w.why==='other'?'this ID is '+esc((roster[w.other]||{}).name||'')+' of '+esc((roster[w.other]||{}).blk||'another block')+', who does not take this exam':w.why==='twice'?'two students in this exam share this ID':'';
     var mem=omMembers(it), q=R.q.toLowerCase();
@@ -3768,8 +3773,8 @@ function omRevHtml(){
   else if(R.prev)h+='<div class="omw">Already checked before ('+(omScore(it,R.prev.a,R.prev.s)===null?'no score':omScore(it,R.prev.a,R.prev.s)+'/'+o.n)+'). Saving replaces it.</div>';
   if(R.r.extra&&R.r.extra.length)h+='<div class="omw"><b>Answers are shaded after No. '+o.n+'</b> (No. '+R.r.extra.slice(0,4).join(', ')+(R.r.extra.length>4?'\u2026':'')+'). Is this sheet for "'+esc(it.n)+'"?</div>';
   if(o.k>1)h+='<div class="omrow"><span>Set</span>'+OM_L.slice(0,o.k).split('').map(function(x){return '<button data-omset="'+x+'"'+(R.set===x?' class="on"':'')+'>'+x+'</button>';}).join('')+(R.set?'':'<em>not shaded</em>')+'</div>';
-  if(R.fl.length)h+='<div class="omw">Check '+(R.fl.length===1?'this item':'these items')+': the mark is faint, missing, doubled or outside the choices.</div>';
-  h+=R.fl.map(function(f){return '<div class="omrow"><span>No. '+(f.i+1)+'</span>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return '<button data-omans="'+f.i+'|'+x+'"'+(R.ans[f.i]===x?' class="on"':'')+'>'+(x==='-'?'blank':x)+'</button>';}).join('')+'</div>';}).join('');
+  if(R.fl.length)h+='<div class="omw">Check '+(R.fl.length===1?'this item':'these items')+' against the picture: a faint mark, a stray line or dot, two marks, or a mark outside the choices. The app\'s guess is lit; tap blank if nothing was meant.</div>';
+  h+=R.fl.map(function(f){return (R.rowImg&&R.rowImg[f.i]?'<img class="omrowimg" alt="No. '+(f.i+1)+' as photographed" src="'+R.rowImg[f.i]+'">':'')+'<div class="omrow"><span>No. '+(f.i+1)+'</span>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return '<button data-omans="'+f.i+'|'+x+'"'+(R.ans[f.i]===x?' class="on"':'')+'>'+(x==='-'?'blank':x)+'</button>';}).join('')+'</div>';}).join('');
   var sc=R.sid&&(R.set||o.k===1)?omScore(it,R.ans.join(''),R.set||'A'):null;
   h+='<div class="omsc">'+(sc===null?(R.set||o.k===1?'No answer key for set '+(R.set||'A')+' yet':''):'Score '+sc+' / '+o.n)+'</div>';
   return h+'<div class="kpa"><button data-omrev="no">Skip</button><button data-omrev="ok" class="kok"'+(R.sid&&(R.set||o.k===1)&&!R.fl.some(function(f){return OM_L.indexOf(R.ans[f.i])>=o.c||R.ans[f.i]==='*';})?'':' disabled')+'>Save</button></div></div>';
@@ -4242,9 +4247,11 @@ function qzBack(o,a,s){
   return out.join('');
 }
 function omAnalysis(it){
+  var few=false;
   var o=omOf(it), R=GB.res[it.id]||{}, rows=[], i, orig=!!(o.qz&&o.qz.ok&&o.qz.map);
   var list=Object.keys(R).map(function(sid){var r=R[sid], a=String(r.a||''), s=r.s||'A', sc=omScore(it,a,s); if(orig){var b=qzBack(o,a,s); if(b===null)orig=false; else return {a:b,s:'Q',sc:sc};} return {a:a,s:s,sc:sc};}).filter(function(x){return x.sc!==null;});
   if(orig&&list.some(function(x){return x.s!=='Q';}))orig=false;
+  few=list.length<20;
   var kf=function(s){return omKeyFor(it,s);}, kk=o.k;
   if(orig){var kq=o.qz.ok; kf=function(){return kq;}; kk=1;}
   if(list.length<2)return '';
@@ -4252,11 +4259,11 @@ function omAnalysis(it){
   for(i=0;i<o.n;i++){
     var cnt={}, ok=0; list.forEach(function(x){var k=kf(x.s)[i], a=x.a[i]||'-'; cnt[a]=(cnt[a]||0)+1; if(k==='*'||a===k)ok++;});
     var ph=hi.filter(function(x){var k=kf(x.s)[i]; return k==='*'||x.a[i]===k;}).length/g, pl=lo.filter(function(x){var k=kf(x.s)[i]; return k==='*'||x.a[i]===k;}).length/g;
-    var p=ok/list.length, di=ph-pl, note=p<0.3?'Hard':(p>0.9?'Easy':''); if(di<0)note=(note?note+'; ':'')+'Check the key or wording';
-    rows.push('<tr><td>'+(i+1)+'</td><td>'+esc(kk>1?OM_L.slice(0,o.k).split('').map(function(x){return omKeyFor(it,x)[i]||'?';}).join('/'):(kf('A')[i]||'?'))+'</td><td>'+Math.round(p*100)+'%</td><td>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return (cnt[x]||0);}).join(' \u00b7 ')+'</td><td>'+di.toFixed(2)+'</td><td>'+note+'</td></tr>');
+    var p=ok/list.length, di=ph-pl, note=few?'':(p<0.3?'Hard':(p>0.9?'Easy':'')); if(!few&&di<0)note=(note?note+'; ':'')+'Check the key or wording';
+    rows.push('<tr><td>'+(i+1)+'</td><td>'+esc(kk>1?OM_L.slice(0,o.k).split('').map(function(x){return omKeyFor(it,x)[i]||'?';}).join('/'):(kf('A')[i]||'?'))+'</td><td>'+Math.round(p*100)+'%</td><td>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return (cnt[x]||0);}).join(' \u00b7 ')+'</td>'+(few?'':'<td>'+di.toFixed(2)+'</td><td>'+note+'</td>')+'</tr>');
   }
-  return '<h2 style="margin-top:16px">How each question went</h2><p class="mute" style="margin-top:0">From '+list.length+' checked sheets'+(orig?', all sets together, by the numbers and letters of your original questionnaire':'')+'. "Got it" is the share who answered right; the counts are '+OM_L.slice(0,o.c).split('').join(', ')+' and blank; D is how much better the top 27% did than the bottom 27% (below 0 means the weaker students did better \u2014 worth checking the key).</p>'+
-    '<div style="overflow-x:auto"><table class="oma"><thead><tr><th>No.</th><th>Key</th><th>Got it</th><th>Answers</th><th>D</th><th></th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+  return '<h2 style="margin-top:16px">How each question went</h2><p class="mute" style="margin-top:0">From '+list.length+' checked sheet'+(list.length===1?'':'s')+(orig?', all sets together, by the numbers and letters of your original questionnaire':'')+'. "Got it" is the share who answered right; the counts are '+OM_L.slice(0,o.c).split('').join(', ')+' and blank'+(few?'. How well each question separates stronger from weaker students (D), and the Easy, Hard and "check the key" notes, appear from 20 checked sheets: with fewer, they mostly reflect one or two students.':'; D is how much better the top 27% did than the bottom 27% (below 0 means the weaker students did better \u2014 worth checking the key).')+'</p>'+
+    '<div style="overflow-x:auto"><table class="oma"><thead><tr><th>No.</th><th>Key</th><th>Got it</th><th>Answers</th>'+(few?'':'<th>D</th><th></th>')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
 }
 function bindOmr(app){
   var it=gbOpen&&GB.items[gbOpen]?Object.assign({id:gbOpen},GB.items[gbOpen]):null; if(!it)return;
