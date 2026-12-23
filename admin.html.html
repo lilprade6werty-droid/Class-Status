@@ -572,6 +572,33 @@ details.rsec>summary span{font-size:13px;color:var(--mute);text-align:right}
 .rsb{padding:0 0 12px 16px}
 .chip.atl{background:#FFF6DB;border-color:#F0DC9C}.chip.atx{color:var(--mute)}.chip.ata{background:color-mix(in srgb,var(--bad) 12%,var(--card));border-color:color-mix(in srgb,var(--bad) 35%,var(--card));color:var(--bad)}.chip.atn{color:var(--mute);border-style:dashed}
 @media (prefers-reduced-motion:reduce){details.rsec>summary b::before{transition:none}}
+.bdw{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.bdl,.bdr{min-width:0}.bdr{display:flex;flex-direction:column;gap:12px}
+.bdf{display:flex;flex-direction:column;gap:10px}
+.bdf .tbar{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.bdf .tbar .stab{flex:0 0 auto;min-width:0;padding:7px 12px}
+.bdch{display:flex;flex-wrap:wrap;gap:6px}
+.bdch .ch{font:500 13px/1 var(--sans);border:1px solid var(--rule);border-radius:999px;padding:7px 12px;background:var(--card);color:var(--ink);cursor:pointer}
+.bdch .ch.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.bdfig{display:grid;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.bdfig div{padding:10px 6px 10px 0;min-width:0}.bdfig b{display:block;font-size:22px;font-weight:800;color:var(--acc);letter-spacing:-.02em}.bdfig span{display:block;font-size:11.5px;color:var(--mute)}
+.bdsum{margin:0;font-size:12.5px;line-height:1.5}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}
+.bdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.bdot.l2{background:var(--bad)}.bdot.l1{background:#E0A100}.bdot.l0{background:var(--s3)}
+table.bdtab{width:100%;font-size:13.5px}
+table.bdtab th{padding:0;border-bottom:1px solid var(--ink);text-align:right;white-space:nowrap}
+table.bdtab th button{background:none;border:0;font:600 11.5px/1 var(--sans);color:var(--mute);padding:8px 3px;cursor:pointer;min-height:34px}
+table.bdtab th.on button{color:var(--acc)}
+table.bdtab th.bst{text-align:left}
+table.bdtab td{text-align:right;padding:9px 3px;border-bottom:1px solid var(--line);vertical-align:top}
+table.bdtab td:first-child{text-align:left}
+table.bdtab td b{font-weight:600}
+table.bdtab td small{display:block;font-size:11.5px;color:var(--mute);margin-left:15px;line-height:1.35}
+table.bdtab td.rd{color:var(--bad);font-weight:700}table.bdtab td.am{color:var(--warn);font-weight:700}
+table.bdtab .bdx{display:none}
+table.bdtab tr.clk{cursor:pointer}
+@media (min-width:1000px){.bdw{grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}.bdl{position:sticky;top:16px}table.bdtab .bdx{display:table-cell}table.bdtab td.bdb{text-align:left}table.bdtab{font-size:14px}}
 .hbh{margin:20px 0 10px;font-size:20px;font-weight:700}
 .publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -2991,7 +3018,7 @@ function hmBoard(){
   var list=students().filter(function(s){return !s.dr;}); if(!list.length)return '';
   var G=gbAny(), rows=brdData(list);
   var attA=avg(rows.filter(function(r){return r.ad;}).map(function(r){return r.att;})), partA=avg(rows.filter(function(r){return r.cd;}).map(function(r){return r.part;})),
-      ptsA=avg(rows.map(function(r){return r.pts;})), grA=avg(rows.filter(function(r){return r.gr;}).map(function(r){return r.gr.r;}));
+      ptsA=avg(rows.map(function(r){return r.pts;})), grA=avg(rows.filter(function(r){return r.gr&&r.gr.full;}).map(function(r){return r.gr.r;}));
   var tiles=[[pct(attA),'Attendance'],[pct(partA),'Took part'],[ptsA===null?'\u2013':Math.round(ptsA*10)/10,'Average points']];
   if(G)tiles.push([fmtR(grA),curT?'Average grade':'Average final']);
   var h='<section class="hc hbrd"><div class="hhead"><h2>Class board</h2><span>'+(curT?TN[curT]:'Whole semester')+' \u00b7 all blocks</span></div>'+
@@ -3060,77 +3087,87 @@ function brdData(list){
 }
 function pct(v){return v===null||v===undefined||isNaN(v)?'\u2013':Math.round(v*100)+'%';}
 function avg(a){return a.length?a.reduce(function(p,c){return p+c;},0)/a.length:null;}
-function brdVal(r){return brdRank==='a'?(r.ad?r.ac.a:null):brdRank==='p'?r.pts:brdRank==='q'?r.part:(r.gr?r.gr.v:null);}
-function brdShow(r){
-  if(brdRank==='a')return String(r.ac.a); if(brdRank==='p')return String(r.pts); if(brdRank==='q')return pct(r.part);
-  return r.gr?(r.gr.full?fmtR(r.gr.r):'<span class="sf">'+fmtR(r.gr.r)+'</span>'):'\u2013';
-}
-function brdSort(rows){
-  var nm=function(a,b){return a.s.name.localeCompare(b.s.name);}, r=rows.filter(function(x){return brdVal(x)!==null;});
-  var hi=r.slice().sort(function(a,b){return (brdVal(b)-brdVal(a))||(brdRank==='a'?((a.att||0)-(b.att||0)):0)||nm(a,b);});
-  var lo=r.slice().sort(function(a,b){return (brdVal(a)-brdVal(b))||(brdRank==='a'?(b.pts-a.pts):0)||nm(a,b);});
-  return [hi,lo];
-}
-function brdRowHtml(r,i,showBlk){
-  var v=brdVal(r), bad=(brdRank==='a'&&v>=3)||(brdRank==='q'&&v!==null&&v<0.5)||(brdRank==='g'&&r.gr&&r.gr.r>=5);
-  return '<div class="row clk" data-brs="'+esc(r.s.id)+'"><span class="brank">'+(i+1)+'</span><div class="nm">'+esc(r.s.name)+(showBlk?'<div class="sub">'+esc(r.s.blk||'No block')+'</div>':'')+'</div>'+
-    '<div class="bnum"'+(bad?' style="color:var(--bad)"':'')+'><b>'+brdShow(r)+'</b><span>'+BRD[brdRank][2]+'</span></div></div>';
-}
-function brdList(title,rows,note,showBlk){
-  var shown=brdN?rows.slice(0,brdN):rows;
-  return '<div class="card"><h2>'+title+'</h2>'+(note?'<p class="mute" style="margin-top:0">'+note+'</p>':'')+
-    (shown.length?shown.map(function(r,i){return brdRowHtml(r,i,showBlk);}).join(''):'<div class="empty">Nothing to rank yet.</div>')+'</div>';
-}
+
+
+
+
+
 function shortName(n){n=String(n||''); var i=n.indexOf(','); if(i<0)return n; var f=n.slice(i+1).trim(); return n.slice(0,i)+(f?', '+f.charAt(0)+'.':'');}
-function brdAvgShow(rr){
-  if(brdRank==='a'){var a=rr.filter(function(r){return r.ad;}); return a.length?String(Math.round(avg(a.map(function(r){return r.ac.a;}))*10)/10):'\u2013';}
-  if(brdRank==='p')return rr.length?String(Math.round(avg(rr.map(function(r){return r.pts;}))*10)/10):'\u2013';
-  if(brdRank==='q'){var q=rr.filter(function(r){return r.cd;}); return pct(q.length?avg(q.map(function(r){return r.part;})):null);}
-  var g=rr.filter(function(r){return r.gr;}); return g.length?fmtR(avg(g.map(function(r){return r.gr.r;}))):'\u2013';
+
+/* ---- Totals > Board (design B1): one sortable table, at-risk students first ----
+   A grade shows only when the term is complete: every part of the grade has scores (the workbook's "full" grade).
+   Until then the cell shows a dash, so a partial grade is never read as final. */
+var bdQ='', bdSort='risk', bdDir=1, bdAll=false;
+function bdGrade(r){return r.gr&&r.gr.full?r.gr.r:null;}
+function bdRisk(r){
+  var lim=curT?absCfg().t:absCfg().s, a=r.ad?r.ac.a:0, g=bdGrade(r), why=[], lv=0;
+  if(absWarn(r.s).length||a>=lim){lv=2; why.push(a+' absence'+(a===1?'':'s'));}
+  if(g!==null&&g>3){lv=2; why.push('failing ('+fmtR(g)+')');}
+  if(lv<2&&a>0&&a>=lim-1){lv=Math.max(lv,1); why.push(a+' absence'+(a===1?'':'s'));}
+  if(r.cd>=2&&r.part!==null&&r.part<0.5){lv=Math.max(lv,1); why.push('participation '+pct(r.part));}
+  if(lv<2&&g!==null&&g>=2.75){lv=Math.max(lv,1); why.push('grade '+fmtR(g));}
+  return {lv:lv,why:why,a:a};
 }
-function brdCell(list){
-  if(!list.length)return '<td class="mute">\u2013</td>';
-  var r=list[0], v=brdVal(r), ties=list.filter(function(x){return brdVal(x)===v;}).length-1;
-  return '<td class="clk bc" data-brs="'+esc(r.s.id)+'"><span class="bv">'+brdShow(r)+'</span><span class="bname">'+esc(shortName(r.s.name))+'</span>'+(ties>0?'<span class="sub">and '+ties+' more</span>':'')+'</td>';
+function bdSorted(rows){
+  var nm=function(a,b){return a.s.name.localeCompare(b.s.name);}, d=bdDir;
+  var key={name:null,blk:function(r){return r.s.blk||'';},abs:function(r){return r.ad?r.ac.a:-1;},att:function(r){return r.att===null?-1:r.att;},part:function(r){return r.part===null?-1:r.part;},
+    grade:function(r){var g=bdGrade(r); return g===null?-1:g;},pts:function(r){return r.pts;}}[bdSort];
+  return rows.slice().sort(function(a,b){
+    if(bdSort==='risk')return (b.rk.lv-a.rk.lv)||(b.rk.a-a.rk.a)||((a.part===null?1:a.part)-(b.part===null?1:b.part))||nm(a,b);
+    if(bdSort==='name')return d*nm(a,b);
+    if(bdSort==='blk')return d*String(key(a)).localeCompare(String(key(b)),undefined,{numeric:true})||nm(a,b);
+    return d*(key(b)-key(a))||nm(a,b);
+  });
 }
+function bdRowsHtml(rows){
+  var q=bdQ.trim().toLowerCase(), list=q?rows.filter(function(r){return r.s.name.toLowerCase().indexOf(q)>=0||String(r.s.sch||'').toLowerCase().indexOf(q)>=0;}):rows;
+  var shown=bdAll||q?list:list.slice(0,40), lim=curT?absCfg().t:absCfg().s;
+  if(!list.length)return {h:'<tr><td colspan="7" class="mute" style="text-align:left;padding:14px 0">No student matches.</td></tr>',n:0,all:0};
+  return {n:shown.length,all:list.length,h:shown.map(function(r){
+    var g=bdGrade(r), a=r.ad?r.ac.a:null, rk=r.rk;
+    var ca=a===null?'':(a>=lim?'rd':(a>0&&a>=lim-1?'am':'')), cp=r.cd>=2&&r.part!==null&&r.part<0.5?'am':'', cg=g===null?'':(g>3?'rd':(g>=2.75?'am':''));
+    var gc=g!==null?fmtR(g):(r.gr?'<span class="mute" title="Waiting for every part of the grade to have scores">\u2013</span>':'<span class="mute">\u2013</span>');
+    return '<tr class="clk" data-brs="'+esc(r.s.id)+'"><td><span class="bdot l'+rk.lv+'" title="'+(rk.lv===2?'Needs action':rk.lv===1?'Watch':'On track')+'"></span><b>'+esc(r.s.name)+'</b><small>'+esc(r.s.blk||'No block')+(rk.why.length?' \u00b7 '+esc(rk.why.join(', ')):'')+'</small></td>'+
+      '<td class="bdx bdb">'+esc(r.s.blk||'\u2013')+'</td><td class="'+ca+'">'+(a===null?'\u2013':a)+'</td><td>'+pct(r.att)+'</td><td class="'+cp+'">'+pct(r.part)+'</td><td class="bdx mute">'+r.pts+'</td><td class="'+cg+'">'+gc+'</td></tr>';}).join('')};
+}
+function bdHead(k,t,cls){var on=bdSort===k; return '<th class="'+(cls||'')+(on?' on':'')+'"><button data-bso="'+k+'" aria-sort="'+(on?(bdDir>0?'descending':'ascending'):'none')+'">'+t+(on&&k!=='risk'?(bdDir>0?' \u25BE':' \u25B4'):'')+'</button></th>';}
 function viewBoard(){
-  var list=view();
   if(!students().length)return '<div class="card"><div class="empty">Add your students in Setup \u2192 Roster first.</div></div>';
-  var G=gbAny(); if(brdRank==='g'&&!G)brdRank='a';
-  var rows=brdData(list), multi=!blk&&blocks().length>1, eachB=multi&&brdMode==='b', h=blockBar()+termBar();
-  var attA=avg(rows.filter(function(r){return r.ad;}).map(function(r){return r.att;})),
-      partA=avg(rows.filter(function(r){return r.cd;}).map(function(r){return r.part;})),
-      ptsA=avg(rows.map(function(r){return r.pts;})), absT=rows.reduce(function(p,r){return p+r.ac.a;},0),
-      grA=avg(rows.filter(function(r){return r.gr;}).map(function(r){return r.gr.r;}));
-  var tiles=[[pct(attA),'Attendance'],[pct(partA),'Participation'],[ptsA===null?'\u2013':Math.round(ptsA*10)/10,'Average points']];
-  if(G)tiles.push([fmtR(grA),curT?'Average grade':'Average final']);
-  h+='<div class="card"><div class="bstats" style="grid-template-columns:repeat('+tiles.length+',1fr)">'+tiles.map(function(x){return '<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>'+
-    '<p class="mute" style="margin:8px 0 0">'+(blk?esc(blk):'All blocks')+' \u00b7 '+rows.length+' students \u00b7 '+(curT?TN[curT]:'whole semester')+' \u00b7 '+absT+' absence'+(absT===1?'':'s')+' recorded. Tap a student to open their full record.</p>'+
-    '<div class="flex" style="margin-top:12px">'+[['a','Absences'],['p','Points'],['q','Participation']].concat(G?[['g','Grades']]:[]).map(function(o){return '<button class="stab'+(brdRank===o[0]?' on':'')+'" data-brk="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>'+
-    '<div class="flex" style="margin-top:8px">'+(multi?[['b','Each block'],['c','Whole class']].map(function(o){return '<button class="stab'+(brdMode===o[0]?' on':'')+'" data-brm="'+o[0]+'">'+o[1]+'</button>';}).join(''):'')+
-    (eachB?'':'<span class="mute" style="margin-left:auto">Show</span>'+[[8,'8'],[0,'All']].map(function(o){return '<button class="stab'+(brdN===o[0]?' on':'')+'" data-brn="'+o[0]+'">'+o[1]+'</button>';}).join(''))+'</div></div>';
-  if(brdRank==='a'&&!rows.some(function(r){return r.ad;})){
-    return h+'<div class="card"><div class="empty">No roll call yet'+(blk?' for '+esc(blk):'')+(curT?' in the '+TN[curT]:'')+'. Absences appear here once you take one.<div class="flex" style="justify-content:center;margin-top:10px"><button class="btn" data-tab="roll">Go to Roll call</button></div></div></div>';
+  var G=gbAny(), all=brdData(view());
+  all.forEach(function(r){r.rk=bdRisk(r);});
+  var rows=bdSorted(all), lim=curT?absCfg().t:absCfg().s, bl=blocks();
+  var full=all.filter(function(r){return bdGrade(r)!==null;});
+  var attA=avg(all.filter(function(r){return r.ad;}).map(function(r){return r.att;})), partA=avg(all.filter(function(r){return r.cd;}).map(function(r){return r.part;}));
+  var grA=full.length?avg(full.map(function(r){return bdGrade(r);})):null;
+  var nAbs=all.filter(function(r){return r.ad&&r.ac.a>=lim;}).length, nFail=full.filter(function(r){return bdGrade(r)>3;}).length, nLow=all.filter(function(r){return r.cd>=2&&r.part!==null&&r.part<0.5;}).length;
+  var nAct=all.filter(function(r){return r.rk.lv===2;}).length, nWat=all.filter(function(r){return r.rk.lv===1;}).length;
+  var chips='<div class="bdch" role="group" aria-label="Block"><button class="ch'+(!blk?' on':'')+'" data-brb="">All blocks</button>'+bl.map(function(b){return '<button class="ch'+(blk===b?' on':'')+'" data-brb="'+esc(b)+'">'+esc(b.replace(/^BSIT\s+/i,''))+'</button>';}).join('')+'</div>';
+  var tiles=[[pct(attA),'Attendance'],[pct(partA),'Participation']];
+  if(G)tiles.push([grA===null?'\u2013':fmtR(grA),'Average grade']);
+  var side='<section class="card bdf"><input type="text" id="bdq" placeholder="Search a name or ID" value="'+esc(bdQ)+'" autocomplete="off" aria-label="Search a name or ID">'+chips+termBar()+
+    '<div class="bdfig" style="grid-template-columns:repeat('+tiles.length+',minmax(0,1fr))">'+tiles.map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>'+
+    '<p class="mute bdsum">'+(blk?esc(blk):'All blocks')+' \u00b7 '+all.length+' students \u00b7 '+(curT?TN[curT]:'whole semester')+'<br>'+
+      [nAbs+' at the absence limit ('+lim+')',G?nFail+' failing':'',nLow+' below half participation'].filter(Boolean).join(' \u00b7 ')+
+      (G?'<br>Grades show once every part of the '+(curT?'term':'semester')+' has scores'+(full.length?' ('+full.length+' of '+all.length+' complete)':' (none complete yet)')+'.':'')+'</p>'+
+    '<div class="lg"><span><span class="bdot l2"></span>needs action <b>'+nAct+'</b></span><span><span class="bdot l1"></span>watch <b>'+nWat+'</b></span><span><span class="bdot l0"></span>on track <b>'+(all.length-nAct-nWat)+'</b></span></div></section>';
+  var R=bdRowsHtml(rows);
+  var tbl='<section class="card bdt"><div class="hhead"><h2>Students</h2><span id="bdcount">'+(bdSort==='risk'?'at risk first':'sorted')+'</span></div><div class="tscroll"><table class="bdtab"><thead><tr>'+
+    bdHead('risk','Student','bst')+bdHead('blk','Block','bdx')+bdHead('abs','Abs.')+bdHead('att','Attend.')+bdHead('part','Particip.')+bdHead('pts','Stamp pts','bdx')+bdHead('grade','Grade')+
+    '</tr></thead><tbody id="bdbody">'+R.h+'</tbody></table></div>'+
+    '<p class="mute" style="margin:8px 0 0;font-size:12.5px">Tap a heading to sort (tap again to reverse; <b>Student</b> puts at-risk students first). Tap a name for the full record. Stamp points are not part of the grade.</p>'+
+    (R.all>R.n?'<button class="btn ghost" style="width:100%;margin-top:10px" id="bdall">Show all '+R.all+'</button>':'')+'</section>';
+  var byb='';
+  if(!blk&&bl.length>1){
+    byb='<section class="card"><div class="hhead"><h2>By block</h2><span>tap to filter</span></div><table class="hbt"><thead><tr><th>Block</th><th>Students</th><th>Attend.</th><th>Particip.</th>'+(G?'<th>Grade</th>':'')+'</tr></thead><tbody>'+
+      bl.map(function(b){var rr=all.filter(function(r){return (r.s.blk||'')===b;}), a=avg(rr.filter(function(r){return r.ad;}).map(function(r){return r.att;})), p=avg(rr.filter(function(r){return r.cd;}).map(function(r){return r.part;})), fg=rr.filter(function(r){return bdGrade(r)!==null;}), g=fg.length?avg(fg.map(bdGrade)):null;
+        return '<tr class="clk" data-brb="'+esc(b)+'"><td><b>'+esc(b)+'</b></td><td>'+rr.length+'</td><td'+(a!==null&&a<0.9?' class="lo"':'')+'>'+pct(a)+'</td><td>'+pct(p)+'</td>'+(G?'<td>'+(g===null?'\u2013':fmtR(g))+'</td>':'')+'</tr>';}).join('')+'</tbody></table></section>';
   }
-  var bl=blocks(); if(students().some(function(s){return !s.blk;}))bl=bl.concat(['']);
-  if(eachB){
-    h+='<div class="card"><h2>'+BRD[brdRank][0]+' and '+BRD[brdRank][1].toLowerCase()+', block by block</h2><table class="bt"><thead><tr><th>Block</th><th>Average</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>'+
-      bl.map(function(b){var rr=rows.filter(function(r){return (r.s.blk||'')===b;}), sr=brdSort(rr);
-        return '<tr><td class="clk" data-brb="'+esc(b)+'"><b>'+esc(b||'No block')+'</b><div class="sub">'+rr.length+' students</div></td><td>'+brdAvgShow(rr)+'</td>'+brdCell(sr[0])+brdCell(sr[1])+'</tr>';}).join('')+
-      '</tbody></table><p class="mute">Highest and lowest '+BRD[brdRank][2]+(curT?' in the '+TN[curT]:' this semester')+'. Tap a name to open that record, or a block to see all of it ranked.</p></div>';
-    return h;
-  }
-  var rk=brdSort(rows), none=brdRank==='a'?rk[1].filter(function(r){return !r.ac.a;}).length:0;
-  h+='<div class="bgrid">'+brdList(BRD[brdRank][0],rk[0],'',!blk)+brdList(BRD[brdRank][1],rk[1],brdRank==='a'?(none+' student'+(none===1?' has':'s have')+' no absences; those with the most points come first.'):'',!blk)+'</div>';
-  if(multi){
-    h+='<div class="card"><h2>By block</h2><div class="tscroll"><table class="byb"><thead><tr><th>Block</th><th>Students</th><th>Attend.</th><th>Absences</th><th>Particip.</th><th>Avg points</th>'+(G?'<th>Avg grade</th>':'')+'</tr></thead><tbody>'+
-      bl.map(function(b){
-        var rr=rows.filter(function(r){return (r.s.blk||'')===b;});
-        var a=avg(rr.filter(function(r){return r.ad;}).map(function(r){return r.att;})), pq=avg(rr.filter(function(r){return r.cd;}).map(function(r){return r.part;})), pa=avg(rr.map(function(r){return r.pts;})), ga=avg(rr.filter(function(r){return r.gr;}).map(function(r){return r.gr.r;}));
-        return '<tr class="clk" data-brb="'+esc(b)+'"><td><b>'+esc(b||'No block')+'</b></td><td>'+rr.length+'</td><td>'+pct(a)+'</td><td>'+rr.reduce(function(p,r){return p+r.ac.a;},0)+'</td><td>'+pct(pq)+'</td><td>'+(pa===null?'\u2013':Math.round(pa*10)/10)+'</td>'+(G?'<td>'+fmtR(ga)+'</td>':'')+'</tr>';
-      }).join('')+'</tbody></table></div><p class="mute">Tap a block to see only its students.</p></div>';
-  }
-  return h;
+  return '<div class="bdw"><div class="bdl">'+side+'</div><div class="bdr">'+tbl+byb+'</div></div>';
+}
+function bindBoard(app){
+  Array.prototype.forEach.call(app.querySelectorAll('[data-bso]'),function(b){b.onclick=function(){var k=b.getAttribute('data-bso'); if(k==='risk'){bdSort='risk';bdDir=1;} else if(bdSort===k)bdDir=-bdDir; else {bdSort=k; bdDir=(k==='name'||k==='blk')?1:1;} render();};});
+  var q=$('#bdq'); if(q)q.oninput=function(){bdQ=q.value; var all=brdData(view()); all.forEach(function(r){r.rk=bdRisk(r);}); var R=bdRowsHtml(bdSorted(all)), tb=$('#bdbody'); if(tb)tb.innerHTML=R.h; var sa=$('#bdall'); if(sa)sa.style.display=R.all>R.n?'':'none';};
+  var sa=$('#bdall'); if(sa)sa.onclick=function(){bdAll=true; render();};
 }
 
 
@@ -5517,7 +5554,7 @@ function uiSwitch(){
   return '<button class="cx c'+c.st+'" id="sunb" aria-label="'+c.lab+'" title="'+c.lab+'"><span class="cxw">'+c.word+'</span><span class="cxt">'+(off?star+clouds+moon:sun)+'</span></button>';
 }
 /* the sun over the hills follows the connection too */
-function uiSun(){var st=uiConn().st; return '<div class="sun s'+st+'" aria-hidden="true"></div>';}
+
 function uiNav(tabs,g){
   return '<nav class="tabs" aria-label="Sections"><div class="sbrand">'+UI_LOGO+'Class Status</div>'+tabs.map(function(x){
     var on=tab===x[0]||(g&&x[0]==='@'+g);
@@ -5529,7 +5566,7 @@ function uiMast(tabs,g){
   var home=tab==='home';
   return '<header class="mast'+(home?' home':'')+'"><div class="mastrow"><div class="brand">'+UI_LOGO+'<p class="mark">'+(home?'Class Status':esc(uiTitle(tabs,g)))+'</p></div><p class="ptitle">'+esc(uiTitle(tabs,g))+'</p>'+
     ((home?hmTermWeek():periodName())?'<p class="term">'+esc(home?hmTermWeek():periodName())+'</p>':'')+'</div>'+(home?hmHead():'')+
-    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+uiSwitch()+'</div>'+uiSun()+uiHills('hills',390,34)+'</header>';
+    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+uiSwitch()+'</div>'+uiHills('hills',390,34)+'</header>';
 }
 
 /* attendance for the home page: the week holding the latest roll call */
@@ -5669,7 +5706,7 @@ function bind(){
   var rcrv=$('#rcreview'); if(rcrv)rcrv.onclick=function(){if(rc){rc.mode='call'; rc.i=rc.order.length; render();}};
   var rcap2=$('#rcallp'); if(rcap2)rcap2.onclick=function(){rcSetAll('p');};
   var rccl=$('#rcclear'); if(rccl)rccl.onclick=function(){rcSetAll(null);};
-  bindAbs(app); bindHome(app);
+  bindAbs(app); bindHome(app); bindBoard(app);
   Array.prototype.forEach.call(app.querySelectorAll('details[data-rsec]'),function(d){d.ontoggle=function(){recSec[d.getAttribute('data-rsec')]=d.open;};});
   var sb=$('#sunb'); if(sb)sb.onclick=function(){toast(sb.getAttribute('aria-label'));};
   var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){if(!rcChanged()){rc=null;armed=null;render();return;} confirmThen('rccx',function(){rc=null;render();});};
