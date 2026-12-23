@@ -1889,7 +1889,7 @@ function recMonths(days,chip){
   return h;
 }
 function detailPanel(s,x,T){
-  var got=partOf(s,T), all=clsDayList(s,T), cap=Number(config.cap)||0, G=gbAny();
+  var got=partOf(s,T), all=clsDayList(s,T), cap=Number(config.cap)||0, G=true;
   got.forEach(function(d){if(all.indexOf(d)<0)all.push(d);});
   all.sort(function(a,b){return b-a;});
   var ad=attDaysS(s.id,s.blk,T), ac=ad?attOf(s.id,s.blk,T):null, cd=clsDays(s,T);
@@ -1946,7 +1946,7 @@ function semBreak(s){
     '<tr class="gtot"><td>Final rating</td><td>'+(f.v!==null&&!f.full?'<span class="sf">so far</span>':'')+'</td><td>'+gradeCell(f.v,f.full)+'</td></tr></tbody></table>';
 }
 function totalsTableHtml(){
-  var T=curT, t=totM(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, G=gbAny(), SO=stampsOn();
+  var T=curT, t=totM(), term=tq.trim().toLowerCase(), capOn=Number(config.cap)>0, G=true, SO=stampsOn();
   var sts=view().filter(function(s){return !term||s.name.toLowerCase().indexOf(term)>=0||(s.sch||'').toLowerCase().indexOf(term)>=0;});
   if(!sts.length)return '<div class="empty">'+(students().length?'No match.':'No students yet.')+'</div>';
   var SH={q:'Quizzes',a:'Activities',o:'Particip.',j:'Projects',at:'Attend.',e:'Exam'};
@@ -1968,7 +1968,7 @@ function totalsTableHtml(){
   }).join('');
   var nodata=!G&&!imp.at&&!awards.length?'<div class="note">Nothing to show yet: no stamps have been given in this app and no KoboToolbox file has been imported. Go to <b>Import</b> and load your newest XLS export to fill in stamps and participation dates.</div>':'';
   return nodata+'<div class="ttw"><table class="tt'+(G?' ttg':'')+'"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>'+
-    '<p class="mute">'+(G&&T?'Every part of the '+TN[T]+' grade, as scores earned / possible. Participation is the scanned class participation and attendance is your roll call. ':(G?'The grade for each term and the final rating. Pick a term above to see every part of it. ':(T?'Everything here is for the '+TN[T]+'. ':'Everything here is for the whole semester. ')))+
+    (!gbAny()?'<div class="note" style="margin-top:10px">No quizzes, activities, projects or exams are in the app yet, so grades here count only class participation and attendance <i>so far</i>. Add scores in the <b>Scores</b> tab, or bring them in from your class record file there.</div>':'')+'<p class="mute">'+(G&&T?'Every part of the '+TN[T]+' grade, as scores earned / possible. Participation is the scanned class participation and attendance is your roll call. ':(G?'The grade for each term and the final rating. Pick a term above to see every part of it. ':(T?'Everything here is for the '+TN[T]+'. ':'Everything here is for the whole semester. ')))+
     (G?'A grade in grey italics is <i>so far</i>: that term still lacks some parts; it updates by itself as scores come in. ':'')+'Tap a name for the details'+(G?' and to raise a grade':'')+'.</p>';
 }
 function bindTotalsRows(root){
