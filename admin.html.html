@@ -532,12 +532,23 @@ table.hbt td.lo{color:var(--warn);font-weight:700}
 .hlink.mute{color:var(--mute);font-weight:500;margin-left:8px}
 @media (max-width:380px){table.hbt th:nth-child(4),table.hbt td:nth-child(4){display:none}}
 @media (min-width:1000px){.hcols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}.hnl{font-size:26px}}
-.sun{border:0;padding:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;z-index:1}
+.sun{pointer-events:none;right:30%!important}
 .sun.sok{background:var(--sun)}
 .sun.sup{background:var(--sun);animation:sunp 1.4s ease-in-out infinite}
-.sun.soff{background:#9AA9A6}
-.sun.soff svg{margin:0 -12px -6px 0}
-.sun:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sun.soff{background:#C9D3DD;box-shadow:inset -6px -3px 0 0 #9FB0BF}
+.cx{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0 2px 4px;color:#fff;font:600 13px/1 var(--sans);cursor:pointer;border-radius:999px}
+.cx:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cxw{opacity:.92}
+.cxt{position:relative;display:block;width:54px;height:30px;border-radius:999px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28);transition:background .25s}
+.cx .kn{position:absolute;top:3px;width:24px;height:24px;transition:left .25s}
+.cx.cok .kn,.cx.cup .kn{left:27px}
+.cx.cup .kn{animation:sunp 1.4s ease-in-out infinite;border-radius:50%}
+.cx.coff .cxt{background:#0E2236;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
+.cx.coff .kn{left:3px}
+.cx .cl{position:absolute;right:3px;top:9px;width:26px;height:14px}
+.cx .st1,.cx .st2{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.8}
+.cx .st1{right:12px;top:6px}.cx .st2{right:22px;top:10px;opacity:.5}
+@media (prefers-reduced-motion:reduce){.cxt,.cx .kn{transition:none}}
 @keyframes sunp{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.7)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0)}}
 @media (prefers-reduced-motion:reduce){.sun.sup{animation:none;box-shadow:0 0 0 4px rgba(245,197,66,.45)}}
 .awhelp{margin:0 0 12px;font-size:14px;color:var(--ink)}
@@ -5193,11 +5204,6 @@ function gbPub(s){
 
 /* ---- sync status shown under the letterhead ---- */
 var PEND={};
-function syncPill(){
-  if(!db)return '';
-  var off=navigator.onLine===false, up=Object.keys(PEND).some(function(k){return PEND[k];});
-  return '<span class="sync'+(off?' off':(up?' up':''))+'" id="syncp">'+(off?'Offline · saved on this device':(up?'Uploading changes…':'All changes saved'))+'</span>';
-}
 addEventListener('online',function(){render();}); addEventListener('offline',function(){render();});
 
 /* ---- publish by itself after changes, once this device is signed in to the public project ---- */
@@ -5496,11 +5502,22 @@ function uiHills(cls,w,h){
   s+='<path d="M'+(.86*w).toFixed(1)+' '+h+' C'+(.92*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(.99*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(1.05*w).toFixed(1)+' '+h+'Z" fill="var(--hill2)"/>';
   return s+'</svg>';
 }
-function uiSun(){
+function uiConn(){
   var off=navigator.onLine===false, up=Object.keys(PEND).some(function(k){return PEND[k];});
-  var st=off?'off':(up?'up':'ok'), lab=off?'Offline: changes stay on this device and upload when you reconnect':(up?'Online: uploading changes':'Online: all changes saved');
-  return '<button class="sun s'+st+'" id="sunb" aria-label="'+lab+'" title="'+lab+'">'+(off?'<svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><path d="M7 15h13a5 5 0 0 0 .6-9.96A6.5 6.5 0 0 0 8.2 6.1 4.5 4.5 0 0 0 7 15z" fill="#DDE6E3"/></svg>':'')+'</button>';
+  return {st:off?'off':(up?'up':'ok'), word:off?'Offline':(up?'Saving':'Online'),
+    lab:off?'Offline: changes stay on this device and upload when you reconnect':(up?'Online: uploading changes':'Online: all changes saved')};
 }
+/* the switch-style status pill: sun on the right when online, moon among clouds on the left when offline */
+function uiSwitch(){
+  var c=uiConn(), off=c.st==='off';
+  var sun='<svg class="kn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F5C542"/><circle cx="12" cy="12" r="10" fill="none" stroke="#FFE08A" stroke-width="1.5" opacity=".7"/></svg>';
+  var moon='<svg class="kn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#E6ECF2"/><circle cx="8.5" cy="9" r="2" fill="#C9D3DD"/><circle cx="14.5" cy="15" r="1.4" fill="#C9D3DD"/><circle cx="15.5" cy="8" r="1" fill="#C9D3DD"/></svg>';
+  var clouds='<svg class="cl" viewBox="0 0 30 16" aria-hidden="true"><path d="M5 14h12a4 4 0 0 0 .4-7.98A5.5 5.5 0 0 0 7 6.6 3.7 3.7 0 0 0 5 14z" fill="#8FA3B5"/><path d="M17 15h9a3 3 0 0 0 .3-5.98A4 4 0 0 0 19 9.4 2.8 2.8 0 0 0 17 15z" fill="#6F8598"/></svg>';
+  var star='<i class="st1"></i><i class="st2"></i>';
+  return '<button class="cx c'+c.st+'" id="sunb" aria-label="'+c.lab+'" title="'+c.lab+'"><span class="cxw">'+c.word+'</span><span class="cxt">'+(off?star+clouds+moon:sun)+'</span></button>';
+}
+/* the sun over the hills follows the connection too */
+function uiSun(){var st=uiConn().st; return '<div class="sun s'+st+'" aria-hidden="true"></div>';}
 function uiNav(tabs,g){
   return '<nav class="tabs" aria-label="Sections"><div class="sbrand">'+UI_LOGO+'Class Status</div>'+tabs.map(function(x){
     var on=tab===x[0]||(g&&x[0]==='@'+g);
@@ -5512,7 +5529,7 @@ function uiMast(tabs,g){
   var home=tab==='home';
   return '<header class="mast'+(home?' home':'')+'"><div class="mastrow"><div class="brand">'+UI_LOGO+'<p class="mark">'+(home?'Class Status':esc(uiTitle(tabs,g)))+'</p></div><p class="ptitle">'+esc(uiTitle(tabs,g))+'</p>'+
     ((home?hmTermWeek():periodName())?'<p class="term">'+esc(home?hmTermWeek():periodName())+'</p>':'')+'</div>'+(home?hmHead():'')+
-    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+syncPill()+'</div>'+uiSun()+uiHills('hills',390,34)+'</header>';
+    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+uiSwitch()+'</div>'+uiSun()+uiHills('hills',390,34)+'</header>';
 }
 
 /* attendance for the home page: the week holding the latest roll call */
