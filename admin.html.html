@@ -532,6 +532,19 @@ table.hbt td.lo{color:var(--warn);font-weight:700}
 .hlink.mute{color:var(--mute);font-weight:500;margin-left:8px}
 @media (max-width:380px){table.hbt th:nth-child(4),table.hbt td:nth-child(4){display:none}}
 @media (min-width:1000px){.hcols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}.hnl{font-size:26px}}
+.sun{border:0;padding:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;z-index:1}
+.sun.sok{background:var(--sun)}
+.sun.sup{background:var(--sun);animation:sunp 1.4s ease-in-out infinite}
+.sun.soff{background:#9AA9A6}
+.sun.soff svg{margin:0 -12px -6px 0}
+.sun:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes sunp{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,.7)}50%{box-shadow:0 0 0 9px rgba(245,197,66,0)}}
+@media (prefers-reduced-motion:reduce){.sun.sup{animation:none;box-shadow:0 0 0 4px rgba(245,197,66,.45)}}
+.awhelp{margin:0 0 12px;font-size:14px;color:var(--ink)}
+.awhelp>summary{cursor:pointer;list-style:none;line-height:1.45}
+.awhelp>summary::-webkit-details-marker{display:none}
+.awhelp>summary span{color:var(--acc);font-weight:600;white-space:nowrap}
+.awhelp p{margin:6px 0 0}
 .hbh{margin:20px 0 10px;font-size:20px;font-weight:700}
 .publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -1752,14 +1765,14 @@ function listHtml(){
   var rows=view().filter(function(s){return !term||s.name.toLowerCase().indexOf(term)>=0;});
   if(!rows.length)return '<div class="empty">'+(students().length?'No match.':'No students yet. Add your class list in the Roster tab.')+'</div>';
   return rows.map(function(s){
-    return '<div class="row aw"><div class="nm">'+esc(s.name)+'<div class="mute sub">'+t[s.id].n+' stamp'+(t[s.id].n===1?'':'s')+' · '+t[s.id].sum+' pt'+(t[s.id].sum===1?'':'s')+' · overall <b>'+overall(s,t[s.id].sum,t[s.id].used)+'</b>'+(t[s.id].used?' · used '+t[s.id].used:'')+'</div></div><input class="tin'+(s.bo!=null?' ov':'')+'" type="number" step="any" placeholder="Bonus" data-bo="'+esc(s.id)+'" value="'+(s.bo!=null?s.bo:'')+'" aria-label="Bonus"><div class="pts">'+
+    return '<div class="row aw"><div class="nm">'+esc(s.name)+'<div class="mute sub">'+t[s.id].n+' stamp'+(t[s.id].n===1?'':'s')+' · '+t[s.id].sum+' pt'+(t[s.id].sum===1?'':'s')+(t[s.id].used?' · used '+t[s.id].used:'')+(s.bo!=null&&s.bo!==''?' · bonus '+s.bo:'')+(overall(s,t[s.id].sum,t[s.id].used)!==t[s.id].sum?' · total <b>'+overall(s,t[s.id].sum,t[s.id].used)+'</b>':'')+'</div></div><input class="tin'+(s.bo!=null?' ov':'')+'" type="number" step="any" placeholder="Bonus" data-bo="'+esc(s.id)+'" value="'+(s.bo!=null?s.bo:'')+'" aria-label="Bonus"><div class="pts">'+
       [1,2,3,4,5].map(function(v){return '<button class="p v'+v+'" data-aw="'+esc(s.id)+'" data-v="'+v+'">'+v+'</button>';}).join('')+'</div></div>';
   }).join('');
 }
 function viewAward(){
-  return blockBar()+'<div class="card"><input type="text" id="q" placeholder="Search a name" value="'+esc(q)+'" autocomplete="off"></div>'+
-    '<div class="card" id="list">'+listHtml()+'</div>'+
-    '<p class="mute">Tap 1 to 5 to give a stamp worth that many points. The box on each row is for a bonus you add yourself. Stamps and points come only from the stamps given, and overall is points plus bonus. Clear the box to remove the bonus.</p>';
+  return blockBar()+'<details class="awhelp"><summary>Tap 1 to 5 to give a stamp worth that many points. <span>How this works</span></summary><p class="mute">The box on each row is for a bonus you add yourself; clear it to remove the bonus. Stamps and points come only from the stamps given. When a student has a bonus or has used points, the row also shows their total: points minus points used, plus bonus. Stamp points are separate from the grade.</p></details>'+
+    '<div class="card"><input type="text" id="q" placeholder="Search a name" value="'+esc(q)+'" autocomplete="off"></div>'+
+    '<div class="card" id="list">'+listHtml()+'</div>';
 }
 function koboRow(label,id,kind,x,off){
   return '<div><span'+(off?' style="text-decoration:line-through;opacity:.6"':'')+'>'+label+'</span><span style="display:flex;gap:8px;align-items:center"><span class="mute" style="font-size:12px">Kobo</span>'+hideBtn(kind,id,x.k,off)+'</span></div>';
@@ -3614,7 +3627,7 @@ function recExport(){
       ' Open it in Excel to see the totals and grades.',!!checks.bad.length);
   }).catch(function(e){
     var m=(e&&e.message)||'';
-    recMsg(m==='notpl'?'Store the official class record file first (below).':(m==='tplpart'?'The stored class record file is still downloading. Try again in a moment.':'Could not write the class record ('+(m||(e&&e.code)||'error')+').'),true);
+    recMsg(m==='notpl'?'Store the official class record file first, in the card below.':(m==='tplpart'?'The stored class record file is still downloading. Try again in a moment.':'Could not write the class record ('+(m||(e&&e.code)||'error')+').'),true);
   }).then(function(){recBusy=false;});
 }
 function recFileName(pi,n){var ri=recRI(); return ('TMC E-Class Record '+[ri.sem,ri.ay].filter(Boolean).join(' ')+(n>1?' part '+(pi+1):'')).replace(/[^A-Za-z0-9 ._-]/g,'').replace(/\s+/g,' ').trim()+'.xlsx';}
@@ -3782,8 +3795,11 @@ function viewRecs(){
     (pr.length?'<div class="note" style="border-left-color:var(--bad)"><b>Before printing or downloading:</b> '+pr.map(function(x){return esc(x.t);}).join('; ')+'. Set them in Setup \u2192 Classes. <button class="btn ghost" data-tab="classes" style="margin-top:6px">Open Classes</button></div>':'')+
     (navigator.onLine===false?'<p class="mute">You are offline: changes made on your other devices since you were last online are not in these files.</p>':'')+'</div>';
   if(!recSetup){
+  h+='<div class="card"><h2>The official class record file</h2><p class="mute" style="margin-top:0">Store the TMC E-Class Record file once; every download starts from a clean copy of it. Your other devices get it too.</p>'+
+    '<p>'+(tplMeta?'Stored: <b>'+esc(tplMeta.name||'class record')+'</b>, '+esc(fmt(tplMeta.at))+' \u00b7 '+(tplMeta.sheets||13)+' class sheets per file.':'<b>Not stored yet.</b>')+'</p>'+
+    '<label for="tplf">'+(tplMeta?'Replace it with':'Choose the file')+'</label><input type="file" id="tplf" accept=".xlsx"></div>';
     h+='<div class="card"><h2>Grade sheet for one block</h2>'+cls.map(function(c){return '<div class="row"><div class="nm">'+esc(recTitle(c))+'</div><button class="btn ghost" style="padding:6px 12px" data-gs1="'+esc(c.key)+'">Print</button></div>';}).join('')+
-      '<p class="mute" style="margin-bottom:0">Signatures, class details, schedules and the official class record file are in Setup \u2192 Classes.</p></div>';
+      '<p class="mute" style="margin-bottom:0">Signatures, class details and schedules are in Setup \u2192 Classes.</p></div>';
     return h;
   }
   h='<div id="recmsg" class="note" style="'+(recLast?'border-left-color:'+(recLast.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(recLast?esc(recLast.t):'')+'</div>';
@@ -3806,9 +3822,6 @@ function viewRecs(){
     }
     return x+'</div>';
   }).join('');
-  h+='<div class="card"><h2>The official class record file</h2><p class="mute" style="margin-top:0">Store the TMC E-Class Record file once; every download starts from a clean copy of it. Your other devices get it too.</p>'+
-    '<p>'+(tplMeta?'Stored: <b>'+esc(tplMeta.name||'class record')+'</b>, '+esc(fmt(tplMeta.at))+' \u00b7 '+(tplMeta.sheets||13)+' class sheets per file.':'<b>Not stored yet.</b>')+'</p>'+
-    '<label for="tplf">'+(tplMeta?'Replace it with':'Choose the file')+'</label><input type="file" id="tplf" accept=".xlsx"></div>';
   h+='<details class="card fold"><summary><b>Bring in details from a class record you already have</b><span class="mute">Used once, at the start of a semester</span></summary><p class="mute">If your students are already in a class record (for example from the TMC desktop program), pick that file to copy each student\'s male/female, middle initial and course & year, each class\'s subject, units, days, time and room, and the names in Required Info. Students are matched by name.</p><input type="file" id="recimp" accept=".xlsx,.xls"></details>';
   return h;
 }
@@ -5148,7 +5161,7 @@ var PEND={};
 function syncPill(){
   if(!db)return '';
   var off=navigator.onLine===false, up=Object.keys(PEND).some(function(k){return PEND[k];});
-  return '<span class="sync'+(off?' off':(up?' up':''))+'" id="syncp">'+(off?'Offline · changes are kept on this device and upload when you reconnect':(up?'Uploading changes…':'All changes saved'))+'</span>';
+  return '<span class="sync'+(off?' off':(up?' up':''))+'" id="syncp">'+(off?'Offline · saved on this device':(up?'Uploading changes…':'All changes saved'))+'</span>';
 }
 addEventListener('online',function(){render();}); addEventListener('offline',function(){render();});
 
@@ -5448,6 +5461,11 @@ function uiHills(cls,w,h){
   s+='<path d="M'+(.86*w).toFixed(1)+' '+h+' C'+(.92*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(.99*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(1.05*w).toFixed(1)+' '+h+'Z" fill="var(--hill2)"/>';
   return s+'</svg>';
 }
+function uiSun(){
+  var off=navigator.onLine===false, up=Object.keys(PEND).some(function(k){return PEND[k];});
+  var st=off?'off':(up?'up':'ok'), lab=off?'Offline: changes stay on this device and upload when you reconnect':(up?'Online: uploading changes':'Online: all changes saved');
+  return '<button class="sun s'+st+'" id="sunb" aria-label="'+lab+'" title="'+lab+'">'+(off?'<svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><path d="M7 15h13a5 5 0 0 0 .6-9.96A6.5 6.5 0 0 0 8.2 6.1 4.5 4.5 0 0 0 7 15z" fill="#DDE6E3"/></svg>':'')+'</button>';
+}
 function uiNav(tabs,g){
   return '<nav class="tabs" aria-label="Sections"><div class="sbrand">'+UI_LOGO+'Class Status</div>'+tabs.map(function(x){
     var on=tab===x[0]||(g&&x[0]==='@'+g);
@@ -5459,7 +5477,7 @@ function uiMast(tabs,g){
   var home=tab==='home';
   return '<header class="mast'+(home?' home':'')+'"><div class="mastrow"><div class="brand">'+UI_LOGO+'<p class="mark">'+(home?'Class Status':esc(uiTitle(tabs,g)))+'</p></div><p class="ptitle">'+esc(uiTitle(tabs,g))+'</p>'+
     ((home?hmTermWeek():periodName())?'<p class="term">'+esc(home?hmTermWeek():periodName())+'</p>':'')+'</div>'+(home?hmHead():'')+
-    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+syncPill()+'</div><div class="sun"></div>'+uiHills('hills',390,34)+'</header>';
+    '<div class="tagrow"><p class="inst">Trinidad Municipal College</p>'+syncPill()+'</div>'+uiSun()+uiHills('hills',390,34)+'</header>';
 }
 
 /* attendance for the home page: the week holding the latest roll call */
@@ -5491,6 +5509,7 @@ function hmHead(){
 function viewHome(){
   var st=students();
   if(!st.length)return '<div class="hgrid"><div class="hc wide"><div class="hhead"><h2>Start here</h2></div><p style="margin:0 0 12px">Add your class list first. Everything else (roll call, stamps, scores) works from it.</p><button class="btn" data-tab="import">Add class list</button></div></div>';
+  if(!loaded.config||!loaded.roster)return '<div class="hc"><p class="mute" style="margin:0">Loading today\u2026</p></div>';
   return '<div class="hcols"><div class="hcl">'+hmToday()+hmAttention()+'</div><div class="hcr">'+hmBoard()+'</div></div>';
 }
 
@@ -5599,6 +5618,7 @@ function bind(){
   var rcap2=$('#rcallp'); if(rcap2)rcap2.onclick=function(){rcSetAll('p');};
   var rccl=$('#rcclear'); if(rccl)rccl.onclick=function(){rcSetAll(null);};
   bindAbs(app); bindHome(app);
+  var sb=$('#sunb'); if(sb)sb.onclick=function(){toast(sb.getAttribute('aria-label'));};
   var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){if(!rcChanged()){rc=null;armed=null;render();return;} confirmThen('rccx',function(){rc=null;render();});};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rcu]'),function(b){b.onclick=function(){
     var id=b.getAttribute('data-rcu'); if(!rc)return; delete rc.marks[id]; delete rc.notes[id];
