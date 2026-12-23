@@ -545,6 +545,22 @@ table.hbt td.lo{color:var(--warn);font-weight:700}
 .awhelp>summary::-webkit-details-marker{display:none}
 .awhelp>summary span{color:var(--acc);font-weight:600;white-space:nowrap}
 .awhelp p{margin:6px 0 0}
+.rec2 .pmeta{margin-bottom:2px}
+.rtiles{display:grid;gap:0;margin:8px 0 6px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.rtiles div{padding:9px 6px 9px 0;min-width:0}.rtiles b{display:block;font-size:20px;font-weight:800;color:var(--acc);letter-spacing:-.02em;white-space:nowrap}
+.rtiles span{display:block;font-size:11.5px;color:var(--mute);line-height:1.2}
+.rtiles .rst{border-left:1px dashed var(--rule);padding-left:8px}.rtiles .rst b{color:var(--ink)}
+.rwarn{margin:6px 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--bad) 8%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 25%,var(--card))}
+details.rsec{border-top:1px solid var(--line)}
+details.rsec>summary{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0;cursor:pointer;list-style:none}
+details.rsec>summary::-webkit-details-marker{display:none}
+details.rsec>summary b{font-size:15px;font-weight:700}
+details.rsec>summary b::before{content:"\25B8";display:inline-block;width:16px;color:var(--mute);font-weight:400;transition:transform .15s}
+details.rsec[open]>summary b::before{transform:rotate(90deg)}
+details.rsec>summary span{font-size:13px;color:var(--mute);text-align:right}
+.rsb{padding:0 0 12px 16px}
+.chip.atl{background:#FFF6DB;border-color:#F0DC9C}.chip.atx{color:var(--mute)}.chip.ata{background:color-mix(in srgb,var(--bad) 12%,var(--card));border-color:color-mix(in srgb,var(--bad) 35%,var(--card));color:var(--bad)}.chip.atn{color:var(--mute);border-style:dashed}
+@media (prefers-reduced-motion:reduce){details.rsec>summary b::before{transition:none}}
 .hbh{margin:20px 0 10px;font-size:20px;font-weight:700}
 .publist{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .pubchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -1804,32 +1820,50 @@ function stampHist(x,id){
       return '<div><span>'+(a.adj?'Used ':'')+(a.pts>0?'+':'')+a.pts+' · '+esc(fmt(a.ts))+'</span><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-del="'+esc(a.id)+'">'+(armed===k?'Sure?':'Remove')+'</button></div>';
     }).join(''):(x.kn||x.ku?'':'<div><span class="mute">'+(imp.at?'No stamps for this student in the import or given in this app.':'No stamps given in this app, and no KoboToolbox file imported yet.')+'</span></div>'));
 }
+/* ---- a student's record, laid out like a report card: summary tiles, then sections that open and close ---- */
+var recSec={at:true};
+function recSecHtml(key,title,sum,body){return '<details class="rsec" data-rsec="'+key+'"'+(recSec[key]?' open':'')+'><summary><b>'+title+'</b><span>'+sum+'</span></summary><div class="rsb">'+body+'</div></details>';}
+function recMonths(days,chip){
+  var groups=[], h='';
+  days.forEach(function(n){var mk=Math.floor(n/100), g=groups[groups.length-1]; if(!g||g.mk!==mk){g={mk:mk,days:[]};groups.push(g);} g.days.push(n);});
+  groups.forEach(function(g){h+='<div class="mute" style="margin-top:6px">'+MON[(g.mk%100)-1]+' '+Math.floor(g.mk/100)+'</div><div>'+g.days.map(chip).join('')+'</div>';});
+  return h;
+}
 function detailPanel(s,x,T){
-  var got=partOf(s,T), all=clsDayList(s,T), h='', cap=Number(config.cap)||0;
+  var got=partOf(s,T), all=clsDayList(s,T), cap=Number(config.cap)||0, G=gbAny();
   got.forEach(function(d){if(all.indexOf(d)<0)all.push(d);});
   all.sort(function(a,b){return b-a;});
-  h+='<div class="pmeta">'+esc([s.sch,s.blk||'No block'].filter(Boolean).join(' \u00b7 '))+'</div>';
-  if(gbAny())h+=T?gradeBreak(s,T):semBreak(s);
-  if(!T){var bits=[x.n+' stamp'+(x.n===1?'':'s')+' worth '+x.sum]; if(s.bo)bits.push('bonus '+(s.bo>0?'+':'')+s.bo); if(x.used)bits.push(x.used+' used'); if(cap)bits.push('limit '+cap);
-    h+='<div class="mute">Points</div><div class="pline">'+bits.join(' \u00b7 ')+'</div>';}
-  var ad=attDaysS(s.id,s.blk,T);
-  if(hasTl(s.id))h+='<div class="mute">Enrolment</div><div class="pline">'+(tlOf(s.id)||[]).map(function(e){return (e.f?esc(dayStr(e.f)):'From the start')+': '+(e.b===''?'dropped':esc(e.b));}).join(' \u00b7 ')+'</div>';
-  if(ad){var ac=attOf(s.id,s.blk,T); h+='<div class="mute">Roll call</div><div class="pline">'+ac.p+' present \u00b7 '+ac.l+' late \u00b7 '+ac.x+' excused \u00b7 '+ac.a+' absent</div>';}
-  h+=absDetail(s);
-  h+='<div class="mute">Class participation dates</div>';
-  if(!all.length){h+='<div class="mute">'+(T?'No class days in the '+TN[T]+' yet.':(imp.at?'No class participation scans for this student in the last import.':'No KoboToolbox file imported yet. Open the Import tab to load your export.'))+'</div>';}
-  else{
-    var groups=[];
-    all.forEach(function(n){var mk=Math.floor(n/100), g=groups[groups.length-1]; if(!g||g.mk!==mk){g={mk:mk,days:[]};groups.push(g);} g.days.push(n);});
-    groups.forEach(function(g){
-      h+='<div class="mute" style="margin-top:6px">'+MON[(g.mk%100)-1]+' '+Math.floor(g.mk/100)+'</div><div>'+g.days.map(function(n){
-        var isGot=got.indexOf(n)>=0, isHid=(((imp.hdoc||{}).m||{})[s.id]||[]).indexOf(n)>=0;
-        if(isGot)return '<span class="chip">'+esc(dayStr(n))+'</span>';
-        return '<span class="chip miss">'+esc(dayStr(n))+(isHid?' \u00b7 removed':' \u00b7 missed')+'</span>';
-      }).join('')+'</div>';
-    });
-  }
-  h+='<div class="flex" style="margin-top:8px"><button class="btn ghost" style="padding:5px 11px" data-fixs="'+esc(s.id)+'">Add or remove a day</button></div>';
+  var ad=attDaysS(s.id,s.blk,T), ac=ad?attOf(s.id,s.blk,T):null, cd=clsDays(s,T);
+  var g=G?(T?gradeOf(s,T):finalOf(s)):null, gv=g?(T?g.r:g.v):null, gfull=g?g.full:false;
+  var pts=overall(s,x.sum,x.used);
+  var h='<div class="pmeta">'+esc([s.sch,s.blk||'No block'].filter(Boolean).join(' \u00b7 '))+(T?' \u00b7 '+TN[T]:' \u00b7 whole semester')+'</div>';
+  if(hasTl(s.id))h+='<div class="pmeta">Enrolment: '+(tlOf(s.id)||[]).map(function(e){return (e.f?esc(dayStr(e.f)):'From the start')+': '+(e.b===''?'dropped':esc(e.b));}).join(' \u00b7 ')+'</div>';
+  var tiles=[[ac?(ac.p+ac.l)+' / '+ad:'\u2013','Attendance'],[cd?got.length+' / '+cd:'\u2013','Class participation']];
+  if(G)tiles.push([gv===null||gv===undefined?'\u2013':fmtR(gv),gfull?(T?'Grade':'Final rating'):'Grade so far']);
+  tiles.push([String(pts),'Stamp points']);
+  h+='<div class="rtiles" style="grid-template-columns:repeat('+tiles.length+',minmax(0,1fr))">'+tiles.map(function(t,i){return '<div'+(i===tiles.length-1?' class="rst"':'')+'><b>'+t[0]+'</b><span>'+t[1]+'</span></div>';}).join('')+'</div>';
+  h+=absDetail(s)?'<div class="rwarn">'+absDetail(s)+'</div>':'';
+  // attendance
+  var ab='';
+  if(ac){
+    ab+='<div class="pline">'+ac.p+' present \u00b7 '+ac.l+' late \u00b7 '+ac.x+' excused \u00b7 '+ac.a+' absent</div>';
+    var ks={}; attListS(s.id,s.blk,T).forEach(function(q){var S=attSum[slugOf(q[1])], v=S&&S.d&&(S.d[q[0]]||{})[s.id]; ks[q[0]]=v||'-';});
+    var dd=Object.keys(ks).map(Number).sort(function(a,b){return b-a;}), NM={p:'',l:'late',x:'excused',a:'absent','-':'not marked'};
+    ab+=recMonths(dd,function(n){var k=ks[n]; return '<span class="chip at'+k.replace('-','n')+'">'+esc(dayStr(n))+(NM[k]?' \u00b7 '+NM[k]:'')+'</span>';});
+  } else ab+='<div class="mute">No roll call for this student'+(T?' in the '+TN[T]:'')+' yet.</div>';
+  h+=recSecHtml('at','Attendance',ac?((ac.p+ac.l)+' of '+ad+' days'+(ac.a?' \u00b7 '+ac.a+' absent':'')):'none yet',ab);
+  // class participation
+  var pb='';
+  if(!all.length)pb+='<div class="mute">'+(T?'No class days in the '+TN[T]+' yet.':(imp.at?'No class participation scans for this student in the last import.':'No class participation recorded yet.'))+'</div>';
+  else pb+=recMonths(all,function(n){var isGot=got.indexOf(n)>=0, isHid=(((imp.hdoc||{}).m||{})[s.id]||[]).indexOf(n)>=0;
+    return isGot?'<span class="chip">'+esc(dayStr(n))+'</span>':'<span class="chip miss">'+esc(dayStr(n))+(isHid?' \u00b7 removed':' \u00b7 missed')+'</span>';});
+  pb+='<div class="flex" style="margin-top:8px"><button class="btn ghost" style="padding:5px 11px" data-fixs="'+esc(s.id)+'">Add or remove a day</button></div>';
+  h+=recSecHtml('cp','Class participation',cd?got.length+' of '+cd+' days':'none yet',pb);
+  // grades
+  if(G)h+=recSecHtml('gr','Grades',(gv===null||gv===undefined?'nothing yet':fmtR(gv)+(gfull?'':' so far')),T?gradeBreak(s,T):semBreak(s));
+  // stamp points: kept apart from the grade
+  var bits=[x.n+' stamp'+(x.n===1?'':'s')+' worth '+x.sum]; if(s.bo)bits.push('bonus '+(s.bo>0?'+':'')+s.bo); if(x.used)bits.push(x.used+' used'); if(cap)bits.push('limit '+cap);
+  h+=recSecHtml('sp','Stamp points',pts+' available \u00b7 not part of the grade','<div class="pline">'+bits.join(' \u00b7 ')+(T?' <span class="mute">(whole semester)</span>':'')+'</div><div class="hist">'+stampHist(x,s.id)+'</div>');
   return h;
 }
 function gradeBreak(s,T){
@@ -1862,7 +1896,7 @@ function totalsTableHtml(){
     var h='<tr class="clk'+(s.dr?' drp':'')+'" data-ex="'+esc(s.id)+'"><td>'+esc(s.name)+stTag(s)+'</td><td><b>'+ptsIn(s,T,x)+'</b></td>'+
       '<td'+(low?' class="lowc"':'')+'><b>'+pdn+'</b>'+(dn?'<span class="mute">/'+dn+'</span>':'')+'</td>'+
       (!ad?'<td class="mute">\u2013</td>':'<td'+(asc/ad<0.5?' class="lowc"':'')+'><b>'+asc+'</b><span class="mute">/'+ad+'</span></td>')+gr+'</tr>';
-    if(open)h+='<tr><td colspan="'+cols+'" style="border-top:0"><div class="panel">'+detailPanel(s,x,T)+'</div><div class="hist">'+stampHist(x,s.id)+'</div></td></tr>';
+    if(open)h+='<tr><td colspan="'+cols+'" style="border-top:0"><div class="panel rec2">'+detailPanel(s,x,T)+'</div></td></tr>';
     return h;
   }).join('');
   var head='<th>Name</th><th>Points'+(capOn&&!T?' <span class="mute">(max '+Number(config.cap)+')</span>':'')+'</th><th>Particip.</th><th>Attend.</th>'+(G?'<th>'+(T?'Grade':'Final')+'</th>':'');
@@ -3144,7 +3178,7 @@ function gbMembers(b,it,enrolledOnly){var day=it?it.day:0; return students().fil
 function gbStats(it,mem){var n=0,sum=0,hi=null,lo=null; mem.forEach(function(s){var v=gbScore(it.id,s.id); if(v===null)return; n++; sum+=v; if(hi===null||v>hi)hi=v; if(lo===null||v<lo)lo=v;}); return {n:n,avg:n?sum/n:null,hi:hi,lo:lo};}
 
 /* ---- class participation part of the grade ---- */
-function gpUse(){var u=config.gpu; return (u==='d'||u==='p')?u:'b';}
+function gpUse(){var u=config.gpu; return (u==='b'||u==='p')?u:'d';}
 function ptsPerfect(blk,t){var m=Number((config.gpm||{})[t])||0; if(m>0)return m;
   return memo('pp'+blk+'|'+t,function(){var mx=0,tt=totM(); students().forEach(function(s){if((s.blk||'')===blk){var v=ptsIn(s,t,tt[s.id]); if(v>mx)mx=v;}}); return mx;});}
 
@@ -5053,11 +5087,12 @@ function viewTerms(){
     '<table class="wt"><tbody>'+GW.map(function(w){return '<tr><td>'+w[1]+'</td><td>'+w[2]+'%</td></tr>';}).join('')+'</tbody></table>'+
     '<p class="mute">Each part is the student\'s total divided by the highest possible total, times its weight. The sum is rounded to one decimal and turned into a grade with the TMC table: 75.0 is 3.00, 100 is 1.00, and anything below 75 is 5.00. The final rating is the average of the four term grades; an average above 3.00 becomes 5.00.</p>'+
     '<p class="mute" style="margin-bottom:0">A term with no quiz, activity, project, exam, roll call or class day yet has no full grade. Until then it shows a grade <span class="sf">so far</span>, worked out from the parts it does have.</p></div>';
-  h+='<div class="card"><h2>Class participation part</h2><p class="mute" style="margin-top:0">The 10% Oral / class participation part of each term is made from:</p>'+
-    [['b','Days taken part and stamp points'],['d','Days taken part only'],['p','Stamp points only']].map(function(o){return '<label class="opt"><input type="radio" name="gpu" value="'+o[0]+'"'+(u===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
+  h+='<div class="card"><h2>Class participation part</h2><p style="margin-top:0">The 10% Oral / class participation part of each term is the days a student took part, out of the class days of their block in that term.</p><p class="mute">Stamp points are kept separate from the grade. Students use them on their own terms, for example toward a failed major exam, which you add yourself.</p>'+
+    '<details class="fold"'+(u!=='d'?' open':'')+'><summary><b>Count stamp points in the grade too</b><span class="mute">'+(u==='d'?'Off':'On')+' \u00b7 for teachers who grade with stamps</span></summary><p class="mute" style="margin-top:0">The class participation part is made from:</p>'+
+    [['d','Days taken part only (recommended)'],['b','Days taken part and stamp points'],['p','Stamp points only']].map(function(o){return '<label class="opt"><input type="radio" name="gpu" value="'+o[0]+'"'+(u===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
     '<p class="mute">Days taken part are out of the class days of the block in that term. Stamp points are those earned in the term, minus points used in it. The bonus has no date, so it stays outside the terms.</p>'+
     (u!=='d'?'<div class="mute" style="margin-top:4px">Points that count as full marks, per term. Leave 0 to use the highest points in the block that term.</div><div class="tgrid">'+TK.map(function(k){return '<div><label for="gpm_'+k+'">'+TN[k]+'</label><input type="number" min="0" step="1" id="gpm_'+k+'" data-gpm="'+k+'" value="'+(Number(pm[k])||0)+'"></div>';}).join('')+'</div><div class="flex" style="margin-top:10px"><button class="btn ghost" id="gpmsave">Save full marks</button></div>':'')+
-    '<p class="mute" style="margin-bottom:0">When written into the class record, points go in Participation 1 and days in Participation 2 (or Participation 1 when only one is used).</p></div>';
+    '<p class="mute" style="margin-bottom:0">When written into the class record, points go in Participation 1 and days in Participation 2 (or Participation 1 when only one is used).</p></details></div>';
   return h+attWCard()+absWCard()+viewTerm();
 }
 function termsSave(){
@@ -5618,6 +5653,7 @@ function bind(){
   var rcap2=$('#rcallp'); if(rcap2)rcap2.onclick=function(){rcSetAll('p');};
   var rccl=$('#rcclear'); if(rccl)rccl.onclick=function(){rcSetAll(null);};
   bindAbs(app); bindHome(app);
+  Array.prototype.forEach.call(app.querySelectorAll('details[data-rsec]'),function(d){d.ontoggle=function(){recSec[d.getAttribute('data-rsec')]=d.open;};});
   var sb=$('#sunb'); if(sb)sb.onclick=function(){toast(sb.getAttribute('aria-label'));};
   var rcc=$('#rccancel'); if(rcc)rcc.onclick=function(){if(!rcChanged()){rc=null;armed=null;render();return;} confirmThen('rccx',function(){rc=null;render();});};
   Array.prototype.forEach.call(app.querySelectorAll('[data-rcu]'),function(b){b.onclick=function(){
