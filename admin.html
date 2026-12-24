@@ -390,6 +390,7 @@ h2{font:600 18px/1.3 var(--serif);border-bottom:1px solid var(--line)}
 .tab.on .ic{background:var(--tint)}
 @media (max-width:380px){.tab{font-size:10px;letter-spacing:-.02em}.tab .ic{width:38px}}
 .tabs.n7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.lklink{margin:12px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--tint)}.lklink label{display:block;font-weight:600;margin:0 0 6px}.lklink input{width:100%;box-sizing:border-box;font-size:13px}
 .rulesbox{white-space:pre-wrap;font-size:12px;line-height:1.45;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0;overflow-x:auto;max-height:300px}
 .sucard label{display:block;font-weight:600;font-size:14px;margin:0 0 5px}
 .sufield{margin-top:14px}.sufield input,.sufield textarea,.sucode input{width:100%;box-sizing:border-box}
@@ -793,8 +794,8 @@ function derive(id,cd,nn,v,it,salt){
   });
 }
 getJ('manifest','student-data.json')
-.then(function(d){data=d;idle();var ue=$('upd'); if(ue&&d.at)ue.textContent='Last updated '+new Date(d.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});})
-.catch(function(){$('go').textContent='Unavailable';fail('Could not load the points data. Please try again later.');});
+.then(function(d){data=d;idle();if(d.sch){var iq=document.querySelectorAll('.inst');for(var ii=0;ii<iq.length;ii++)iq[ii].textContent=d.sch;}var ue=$('upd'); if(ue&&d.at)ue.textContent='Last updated '+new Date(d.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});})
+.catch(function(){$('go').textContent='Unavailable';fail(window.__nolink?'This link is not complete. Ask your teacher for the full lookup link.':'Could not load the points data. Please try again later.');});
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quizzes','Q'],['a','Activities','A'],['o','Class participation','O'],['j','Projects','P']];
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 function of(a,b){return b!=null?a+' / '+b:String(a);}
@@ -1176,7 +1177,7 @@ var grpLast={totalsg:'totals',setup:'import',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
-var APP_VER='2026-12-24 v47', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
+var APP_VER='2026-12-24 v48', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
 var draft={rjoin:'',roster:'',rblk:null,link:null,form:null,csv:'',period:'',subj:undefined};
 var busy=false, usedraft='', useBusy=false, lastAw={};
 
@@ -1761,7 +1762,7 @@ function exportStudents(pub,quiet){
     if(!o)return;
     if(pub)return pubWrite(o,salt,at,quiet);
     var zip=new JSZip();
-    zip.file('student-data.json',JSON.stringify({v:LK_V,n:o.ns,it:LK_IT,salt:salt,at:at}));
+    zip.file('student-data.json',JSON.stringify({v:LK_V,n:o.ns,it:LK_IT,salt:salt,at:at,sch:String(schName()).slice(0,160)}));
     o.shards.forEach(function(s,i){zip.file('data-'+i+'.json',JSON.stringify(s));});
     return zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(function(blob){
       say('Ready. Confirm the download of student-data.zip.');
@@ -1808,6 +1809,7 @@ function loaderHtml(){
 /* Which lookup page is on GitHub right now: checked once per session, from the same site as this page. */
 var LPS='unknown', lpTried=false;
 function lpCheck(){
+  if(EDITION_SHARED)return;
   if(lpTried||!/^https?:/.test(location.protocol))return; lpTried=true;
   fetch(new URL('index.html',location.href).href,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.text();}).then(function(t){
     LPS=/CLASS-STATUS-LOADER v2/.test(t)?'loader':(/CLASS-STATUS-LOADER/.test(t)?'loader1':(/function derive\(/.test(t)?'full':(/Show my points|Class Status/.test(t)?'old':'unknown'))); render();
@@ -6060,8 +6062,8 @@ function lkCard(){
     '<p class="mute" style="margin:0">Subject names come from Setup \u2192 Terms.</p>'+
     '<label class="opt" style="margin-top:12px"><input type="checkbox" id="autopub"'+(config.autopub?' checked':'')+'>Publish by itself about 2 minutes after a change</label>'+
     '<p class="mute" style="margin:0 0 8px">This works while this page is open on a device where you have published once.'+(config.autopub&&!pubApp?' <b>Tap Publish to students once on this device to start it.</b>':'')+'</p>'+
-    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkcodes">Download student codes</button><button class="btn ghost" id="lkpage">Download lookup page</button></div>'+
-    '<p class="mute">'+(LPS==='loader'?'The lookup page on GitHub updates itself each time you publish.':'Upload the downloaded lookup page to GitHub as index.html once; after that it updates itself each time you publish.')+' Give each student their own code from the codes file, and never upload that file.</p></div>';
+    pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkcodes">Download student codes</button>'+(EDITION_SHARED?'':'<button class="btn ghost" id="lkpage">Download lookup page</button>')+'</div>'+(EDITION_SHARED?lkLinkBox():'')+
+    '<p class="mute">'+(EDITION_SHARED?'Give each student their own code from the codes file, and never share that file itself.</p></div>':'')+(EDITION_SHARED?'':(LPS==='loader'?'The lookup page on GitHub updates itself each time you publish.':'Upload the downloaded lookup page to GitHub as index.html once; after that it updates itself each time you publish.')+' Give each student their own code from the codes file, and never upload that file.</p></div>');
 }
 function viewCards(){
   var sts=view(), linkV=draft.link!==null?draft.link:config.link, formV=draft.form!==null?draft.form:config.form;
@@ -6384,6 +6386,8 @@ function bind(){
   var bkg=$('#bkgo'); if(bkg)bkg.onclick=function(){confirmThen('bkgo',doRestore);};
   var bkc=$('#bkcancel'); if(bkc)bkc.onclick=function(){bkPending=null;render();};
   var lc=$('#lkcodes'); if(lc)lc.onclick=exportCodes;
+  var lkc=$('#lkcopy'); if(lkc)lkc.onclick=function(){copyText(lkShareUrl(),'Link copied');};
+  var lkq=$('#lkqr'); if(lkq)lkq.onclick=function(){save('class-status-lookup-qr.html',new Blob([lkPoster()],{type:'text/html'}));};
   var lp=$('#lkpage'); if(lp)lp.onclick=function(){save('index.html',new Blob([loaderHtml()],{type:'text/html'}));};
   var lp2=$('#lkpage2'); if(lp2)lp2.onclick=function(){save('index.html',new Blob([loaderHtml()],{type:'text/html'}));};
   var cc=$('#cpcsv'); if(cc)cc.onclick=function(){
@@ -6678,6 +6682,27 @@ function suProbe(c){
 
 /* ---- Tools -> Backup: this device's connection (shared copy only) ---- */
 var CN={pub:'',school:null};
+/* ---- shared copy: one lookup page for every teacher; the link names the teacher's lookup project ---- */
+function lkShareUrl(){
+  if(!EDITION_SHARED||/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId))return '';
+  var base; try{base=new URL('./',location.href).href;}catch(e){base='';}
+  return base+'?t='+PUB_CONFIG.projectId+'~'+PUB_CONFIG.apiKey;
+}
+function lkLinkBox(){
+  var u=lkShareUrl();
+  if(!u)return '<div class="note" style="margin:10px 0">Add your lookup project first: Tools \u2192 Backup \u2192 Connection. Then your students\u2019 link shows here.</div>';
+  return '<div class="lklink"><label for="lkurl">Your students\u2019 lookup link</label><input type="text" id="lkurl" readonly value="'+esc(u)+'">'+
+    '<div class="flex" style="margin-top:8px"><button class="btn" id="lkcopy">Copy link</button><button class="btn ghost" id="lkqr">Download QR poster</button></div>'+
+    '<p class="mute" style="font-size:12.5px;margin:6px 0 0">Post it in your class group chat or print the QR poster. It is the same link for all your classes. Students see only what you have published.</p></div>';
+}
+function lkPoster(){
+  var u=lkShareUrl(); if(!u)return '';
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Class Status lookup</title><style>@page{size:A4;margin:18mm}body{font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;color:#0D3B36;text-align:center;margin:0}'+
+    'h1{font-size:34px;margin:10mm 0 2mm}p{margin:2mm 0}.q{width:120mm;height:120mm;margin:8mm auto}.q svg{width:100%;height:100%}.u{font-size:11px;color:#555;word-break:break-all;max-width:160mm;margin:6mm auto 0}</style></head><body>'+
+    '<h1>Check your class record</h1><p style="font-size:20px">'+esc(schName())+'</p>'+((CONN&&CONN.name)?'<p>'+esc(CONN.name)+'</p>':'')+
+    '<div class="q">'+qrSvg(u)+'</div><p style="font-size:18px">Scan, then sign in with your student ID, your code and your name.</p><p class="u">'+esc(u)+'</p></body></html>';
+}
+
 function connCard(){
   if(!EDITION_SHARED||!CONN)return '';
   var row=function(a,b){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span>'+a+'</span><b style="text-align:right;overflow-wrap:anywhere">'+b+'</b></div>';};
@@ -6958,7 +6983,7 @@ function pubPage(col){
 function pubWrite(o,salt,at,quiet){
   if(!quiet)toast('Publishing to students…');
   var fs=pubApp.firestore(), col=fs.collection('pub'), b=fs.batch(), k, js;
-  b.set(col.doc('manifest'),{j:JSON.stringify({v:LK_V,n:o.ns,it:LK_IT,salt:salt,at:at})});
+  b.set(col.doc('manifest'),{j:JSON.stringify({v:LK_V,n:o.ns,it:LK_IT,salt:salt,at:at,sch:String(schName()).slice(0,160)})});
   for(k=0;k<o.shards.length;k++){js=JSON.stringify(o.shards[k]); if(js.length>900000)throw new Error('big'); b.set(col.doc('d'+k),{j:js});}
   for(k=o.ns;k<32;k++)b.delete(col.doc('d'+k));
   return b.commit().then(function(){pubPage(col);}).then(function(){logEv('publish',(quiet?'Published to students by itself (':'Published to students (')+o.shards.length+' data files)'); cfgSet({pub:at}).catch(function(){}); if(!quiet)toast('Published. Students can now see the latest points.');});
