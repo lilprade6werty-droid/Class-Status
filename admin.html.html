@@ -2504,6 +2504,7 @@ function termClose(){
   toast('Saving "'+cur+'"\u2026 keep this page open');
   snapTake(cur,'period').then(function(){
     var p=Promise.resolve();
+    Object.keys(XT.rp||{}).forEach(function(id){if(ROSRAW&&ROSRAW[id])p=p.then(function(){return db.doc('roster/'+id).set(Object.assign({},ROSRAW[id],XT.rp[id]));});});
     ['awards','awd','imports','scores','scans','scansd','attday','attsum','att2','gbi','gbs','gbr','enrol'].forEach(function(n){p=p.then(function(){return delAll(n);});});
     return p;
   }).then(function(){
@@ -2937,7 +2938,7 @@ function absDates(s,T){return attListS(s.id,s.blk,T).filter(function(q){var S=at
 function absWarn(s){
   if(!s||s.dr)return [];
   return memo('abw'+s.id,function(){
-    var c=absCfg(), ok=(roster[s.id]||s).abok||{}, out=[];
+    var c=absCfg(), ok=abokOf(s.id), out=[];
     TK.forEach(function(T){var dd=absDates(s,T), n=dd.length, r=ok[T]; if(!n)return;
       if(r){if(n>r.n)out.push({k:'d',T:T,n:n,dd:dd});} else if(n>=c.t)out.push({k:'g',T:T,n:n,dd:dd});});
     var all=absDates(s), r2=ok.sem;
@@ -2950,7 +2951,7 @@ function absLabel(w){return w.k==='g'?w.n+' absences in the '+TN[w.T]+' \u00b7 g
 function absBtn(s,w){var key='abs'+s.id+w.T, on=armed===key; return '<button class="btn '+(on?'':'ghost')+'" style="padding:6px 12px" data-abset="'+esc(s.id)+'|'+w.T+'">'+(on?'Tap again to confirm':'Mark as settled')+'</button>';}
 
 function absDetail(s){
-  var ws=absWarn(s), ok=(roster[s.id]||s).abok||{}, keys=Object.keys(ok).filter(function(k){return ok[k];});
+  var ws=absWarn(s), ok=abokOf(s.id), keys=Object.keys(ok).filter(function(k){return ok[k];});
   if(!ws.length&&!keys.length)return '';
   var h='<div class="mute">Absence warnings</div>';
   ws.forEach(function(w){h+='<div class="pline abrow"><span class="abk'+w.k+'">'+esc(absLabel(w))+'</span> '+absBtn(s,w)+'</div>';});
@@ -2959,12 +2960,12 @@ function absDetail(s){
 }
 function absSettle(sid,T){
   var s=students().filter(function(x){return x.id===sid;})[0]; if(!s)return; var w=absWarn(s).filter(function(x){return x.T===T;})[0]; if(!w)return;
-  var ok=Object.assign({},s.abok||{}); ok[T]={at:Date.now(),n:w.n};
-  setRoster(sid,{abok:ok}); logEv('attend','Absence warning settled for '+s.name+' ('+(T==='sem'?'semester':TN[T])+', '+w.n+' absences)'); render();
+  var v={at:Date.now(),n:w.n}, o={ab:{}}; o.ab[sid]={}; o.ab[sid][T]=v; (XT.ab[sid]=XT.ab[sid]||{})[T]=v; fresh();
+  if(db)db.raw.merge('enrol','xt',o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');}); logEv('attend','Absence warning settled for '+s.name+' ('+(T==='sem'?'semester':TN[T])+', '+w.n+' absences)'); render();
 }
 function absUndo(sid,k){
-  var s=roster[sid]; if(!s||!s.abok)return; var ok=Object.assign({},s.abok); delete ok[k];
-  setRoster(sid,{abok:ok}); logEv('attend','Absence warning settlement undone for '+s.name+' ('+(k==='sem'?'semester':TN[k])+')'); render();
+  var s=roster[sid]; if(!s||!abokOf(sid)[k])return; var v={off:1,at:Date.now()}, o={ab:{}}; o.ab[sid]={}; o.ab[sid][k]=v; (XT.ab[sid]=XT.ab[sid]||{})[k]=v; fresh();
+  if(db)db.raw.merge('enrol','xt',o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');}); logEv('attend','Absence warning settlement undone for '+s.name+' ('+(k==='sem'?'semester':TN[k])+')'); render();
 }
 function absWCard(){
   var c=absCfg(), d=absDraft||{};
@@ -3721,11 +3722,15 @@ function recProblems(cls){
     var m=c.st.filter(function(s){return s.sex==='M';}).length, f=c.st.filter(function(s){return s.sex==='F';}).length, u=c.st.length-m-f;
     if(u)p.push({k:c.key,t:(c.b||'No block')+': '+u+' student'+(u===1?' has':'s have')+' no male/female set'});
     if(m>REC_MAX||f>REC_MAX)p.push({k:c.key,t:(c.b||'No block')+' has more than '+REC_MAX+' '+(m>REC_MAX?'male':'female')+' students, the most one sheet holds'});
+    /* more items in a term than the class record has columns: the extra scores would be left out of the file */
+    TK.forEach(function(T){GB_C.concat(cpSrc()==='m'?[GB_O]:[]).forEach(function(cc){var n=gbItems(c.b,T,cc[0],c.sj).length, lim=GB_LIM[cc[0]];
+      if(n>lim)p.push({k:c.key,t:(c.b||'No block')+', '+TN[T]+': '+n+' '+(n===1?GB_ONE[cc[0]]:({q:'quizzes',a:'activities',j:'projects',e:'major exams',o:'participation scores'})[cc[0]])+', but the class record holds '+lim+'. Delete or move the extra '+(lim===1?'one':'ones')+' in Scores first.'});});});
   });
   return p;
 }
 function recTitle(c){var cd=recCode(recInfo(c.sj,c.b),c.b); return (multiSj()?c.sjn+' \u00b7 ':'')+(c.b||'No block')+(cd?' \u00b7 '+cd:'');}
-function setRoster(id,patch){var r=roster[id]; if(!r||!db)return; var n=Object.assign({},r,patch); roster[id]=n; fresh(); db.doc('roster/'+id).set(n).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});}
+function setRoster(id,patch){var r=roster[id]; if(!r||!db)return; var n=Object.assign({},r,patch); roster[id]=n; if(ROSRAW)ROSRAW[id]=Object.assign({},ROSRAW[id]||r,patch); fresh(); db.doc('roster/'+id).set(n).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
+  var o={}; RP_F.forEach(function(k){if(k in patch)o[k]=patch[k]===undefined?null:patch[k];}); if(Object.keys(o).length){var w={rp:{}}; w.rp[id]=o; XT.rp[id]=Object.assign({},XT.rp[id]||{},o); db.raw.merge('enrol','xt',w).catch(function(){});}}
 
 /* ---- the official file, kept in the database once so every device has it ---- */
 function tplListen(){
@@ -3955,6 +3960,14 @@ function recVerify(blob,part,ck){
 }
 
 /* ---- printable grade sheet: the same numbers the GS sheet of the workbook shows ---- */
+/*P40*/
+var XT={fu:{},ab:{},rp:{}}, ROSRAW=null;
+/* a student's details as saved, with any single-field edits (male/female, middle initial, course & year) laid over them,
+   so two devices editing different details of the same student both keep their change */
+function rosterBuild(){if(!ROSRAW)return; var m={}; Object.keys(ROSRAW).forEach(function(id){var o=XT.rp[id]; m[id]=o?Object.assign({},ROSRAW[id],o):ROSRAW[id];}); roster=m; fresh();}
+var RP_F=['sex','mi','cy'];
+/* absence settlements: older ones in the student record, newer ones (and every undo) in XT */
+function abokOf(sid){var r=roster[sid]||{}, o=Object.assign({},r.abok||{}), x=XT.ab[sid]||{}; Object.keys(x).forEach(function(k){if(!x[k]||x[k].off)delete o[k]; else o[k]=x[k];}); return o;}
 /*P39*/
 /* ===================== missing work ===================== */
 /* A blank is "missing" only once the teacher has recorded that item for the student's block (half or more scored);
@@ -3972,7 +3985,8 @@ function missText(l){return l.map(function(m){return m.it.n+' ('+TN[m.t]+')';}).
 
 /* ===================== follow-up notes ===================== */
 var FU_Q=['Talked after class','Guardian came','Called or messaged the guardian','Gave make-up work','Referred to the adviser','Endorsed to the Dean'];
-function fuOf(s){var r=roster[s.id]||s; return Array.isArray(r.fu)?r.fu.slice().sort(function(a,b){return (b.d||0)-(a.d||0)||(b.at||0)-(a.at||0);}):[];}
+function fuOf(s){var r=roster[s.id]||s, l=Array.isArray(r.fu)?r.fu.slice():[], x=XT.fu[s.id]||{}; Object.keys(x).forEach(function(k){var n=x[k]; if(n&&!n.off&&n.t)l.push(n);});
+  return l.filter(function(n,i){return !l.slice(0,i).some(function(m){return String(m.at)===String(n.at);});}).sort(function(a,b){return (b.d||0)-(a.d||0)||(b.at||0)-(a.at||0);});}
 function fuRecent(s,days){var lim=Number(ymdOf(Date.now()-(days||14)*86400000)); return fuOf(s).some(function(n){return (n.d||0)>=lim;});}
 var FU={};
 function fuHtml(s){
@@ -3988,11 +4002,13 @@ function fuHtml(s){
 function fuSave(sid){
   var t=$('#fut_'+sid), d=$('#fud_'+sid), r=roster[sid]; if(!t||!r)return;
   var txt=String(t.value||'').trim().slice(0,300); if(!txt){toast('Write the note first, or tap one of the quick notes');return;}
-  var day=Number(String(d&&d.value||'').replace(/-/g,''))||ymdToday(), l=Array.isArray(r.fu)?r.fu.slice():[];
-  l.push({d:day,t:txt,at:Date.now()}); if(l.length>60)l=l.slice(l.length-60);
-  setRoster(sid,{fu:l}); FU[sid]={}; logEv('roster','Follow-up note for '+r.name+': '+txt,sid); toast('Note saved'); render();
+  var day=Number(String(d&&d.value||'').replace(/-/g,''))||ymdToday(), n={d:day,t:txt,at:Date.now()}, o={fu:{}}; o.fu[sid]={}; o.fu[sid]['n'+n.at]=n;
+  (XT.fu[sid]=XT.fu[sid]||{})['n'+n.at]=n; fresh(); if(db)db.raw.merge('enrol','xt',o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');}); FU[sid]={}; logEv('roster','Follow-up note for '+r.name+': '+txt,sid); toast('Note saved'); render();
 }
-function fuDel(sid,at){var r=roster[sid]; if(!r)return; var l=(r.fu||[]).filter(function(n){return String(n.at)!==String(at);}); setRoster(sid,{fu:l}); logEv('roster','Deleted a follow-up note for '+r.name,sid); render();}
+function fuDel(sid,at){var r=roster[sid]; if(!r)return;
+  if(XT.fu[sid]&&XT.fu[sid]['n'+at]){var o={fu:{}}; o.fu[sid]={}; o.fu[sid]['n'+at]=db.del(); delete XT.fu[sid]['n'+at]; fresh(); db.raw.merge('enrol','xt',o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});}
+  if((r.fu||[]).some(function(n){return String(n.at)===String(at);}))setRoster(sid,{fu:(r.fu||[]).filter(function(n){return String(n.at)!==String(at);})});
+  logEv('roster','Deleted a follow-up note for '+r.name,sid); render();}
 function bindFu(root){
   Array.prototype.forEach.call(root.querySelectorAll('[data-fuq]'),function(b){b.onclick=function(e){e.stopPropagation(); var p=b.getAttribute('data-fuq').split('|'), t=$('#fut_'+p[0]); if(t){t.value=t.value.trim()?t.value.trim()+'. '+p[1]:p[1]; (FU[p[0]]||(FU[p[0]]={})).t=t.value; t.focus();}};});
   Array.prototype.forEach.call(root.querySelectorAll('textarea[id^="fut_"]'),function(t){t.oninput=function(){var sid=t.id.slice(4); (FU[sid]||(FU[sid]={})).t=t.value;};});
@@ -6580,7 +6596,7 @@ function init(){
     if(!db){clearTimeout(timer);render();return;}
     var onErr=function(){loaded.roster=loaded.awards=true;render();};
     db.collection('roster').onSnapshot(function(s){
-      roster={}; s.docs.forEach(function(d){roster[d.id]=d.data();});
+      ROSRAW={}; s.docs.forEach(function(d){ROSRAW[d.id]=d.data();}); rosterBuild();
       PEND.ros=!!(s.metadata&&s.metadata.hasPendingWrites);
       loaded.roster=true; clearTimeout(timer); render();
     },onErr,true);
@@ -6611,8 +6627,8 @@ function init(){
     },function(){att2Loaded=true; attBuild(); render();});
     tplListen();
     db.raw.listen('enrol',function(rows){
-      var m={}, p=false; rows.forEach(function(r){if(r.id==='all')m=(r.data&&r.data.s)||{}; if(r.pending)p=true;});
-      ENR=m; enrLoaded=true; PEND.enr=p; render();
+      var m={}, p=false; rows.forEach(function(r){if(r.id==='all')m=(r.data&&r.data.s)||{}; if(r.id==='xt'){XT.fu=(r.data&&r.data.fu)||{}; XT.ab=(r.data&&r.data.ab)||{}; XT.rp=(r.data&&r.data.rp)||{};} if(r.pending)p=true;});
+      ENR=m; rosterBuild(); fresh(); enrLoaded=true; PEND.enr=p; render();
     },function(){enrLoaded=true; render();});
     db.raw.listen('gbr',function(rows){var m={}; rows.forEach(function(r){m[r.id]=(r.data&&r.data.r)||{};}); GB.res=m; if(!(SC.open&&SC.mode==='omr'))render();},function(){});
     db.raw.listen('gbi',function(rows){
