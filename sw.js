@@ -1,5 +1,5 @@
 /* Stamp Points admin: lets admin.html open without signal. Upload this file next to admin.html. */
-var CACHE='stamp-admin-v44';
+var CACHE='stamp-admin-v45';
 var FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 var LIBS=[
  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
@@ -41,8 +41,10 @@ self.addEventListener('fetch',function(e){
   if(url.origin===self.location.origin&&/\/admin\.html$/.test(url.pathname)){
     e.respondWith(new Promise(function(resolve){
       var done=false;
-      var timer=setTimeout(function(){caches.match('admin.html').then(function(hit){if(hit&&!done){done=true;resolve(hit);}});},3000);
-      fetch(req).then(function(r){
+      /* always ask the site for the current file (not the browser's own 10-minute copy); on slow data, open the saved copy after 5 seconds
+         while the new one keeps downloading in the background for next time */
+      var timer=setTimeout(function(){caches.match('admin.html').then(function(hit){if(hit&&!done){done=true;resolve(hit);}});},5000);
+      fetch(req.url,{cache:'no-cache',credentials:'same-origin'}).then(function(r){
         if(r.ok){var cp=r.clone(); caches.open(CACHE).then(function(c){c.put('admin.html',cp);});}
         if(!done){done=true; clearTimeout(timer); resolve(r);}
       }).catch(function(){

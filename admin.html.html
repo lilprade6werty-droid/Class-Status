@@ -1153,6 +1153,7 @@ var grpLast={totalsg:'totals',setup:'import',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
+var APP_VER='2026-12-24 v45', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
 var draft={rjoin:'',roster:'',rblk:null,link:null,form:null,csv:'',period:'',subj:undefined};
 var busy=false, usedraft='', useBusy=false, lastAw={};
 
@@ -5964,9 +5965,21 @@ function logCsv(){
 
 var bkPending=null, bkRun=false, BK_COLS=['roster','awards','awd','imports','scores','config','scans','scansd','attday','attsum','att2','gbi','gbs','gbr','enrol','log'];
 function isRawDoc(col,id){return col==='awd'||col==='scansd'||col==='attday'||col==='attsum'||col==='att2'||col==='gbi'||col==='gbs'||col==='gbr'||col==='enrol'||(col==='config'&&id==='f');}
+function devCard(){
+  var up=Object.keys(PEND).filter(function(k){return PEND[k];}).length, row=function(a,b,bad){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><span>'+a+'</span><b'+(bad?' style="color:var(--bad)"':'')+'>'+b+'</b></div>';};
+  return '<div class="card" id="devc"><h2>This device</h2>'+
+    row('Version',esc(APP_VER)+(UPD?' \u00b7 newer: '+esc(UPD):''),!!UPD)+
+    row('Offline copy of your data',PST.ok===null?'starting\u2026':PST.ok?'on':'off ('+esc(PST.err)+')',PST.ok===false)+
+    row('Browser keeps the copy when space runs low',PST.keep===null?'not known':PST.keep?'yes':'not promised',PST.keep===false)+
+    row('Connection',navigator.onLine===false?'offline':'online')+
+    row('Changes waiting to upload',up?'yes':'none',false)+
+    (PST.ok===false?'<p class="mute" style="margin:8px 0 0">Without an offline copy this device needs signal to open your class. Use a normal Chrome window (not incognito), keep Class Status open in one tab only, and reload.</p>':'')+
+    (PST.keep===false?'<p class="mute" style="margin:8px 0 0">To make Chrome keep it, add this page to your home screen (Chrome menu \u2192 Add to Home screen) and open it from there.</p>':'')+
+  '</div>';
+}
 function viewBackup(){
   var ok=db&&!bkRun;
-  var h='<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, stamps, bonuses, Kobo imports, scans, roll calls, score sheets and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
+  var h=devCard()+'<div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">Saves everything in one file: class list, stamps, bonuses, Kobo imports, scans, roll calls, score sheets and settings. Download one every week or two and keep it somewhere safe, such as Google Drive. The file holds student names and the secret behind the lookup codes, so do not share it or upload it to GitHub.</p><div class="flex"><button class="btn" id="bkdl"'+(ok?'':' disabled')+'>Download backup</button></div></div>';
   h+='<div class="card"><h2>Restore</h2><p class="mute" style="margin-top:0">Replaces everything saved here with the contents of a backup file. If you are unsure, download a fresh backup first.</p>';
   if(bkPending){
     var c=bkPending.c, cn=function(k){return Object.keys(c[k]||{}).length;};
@@ -6093,7 +6106,7 @@ function uiHills(cls,w,h){
 function uiConn(){
   var off=navigator.onLine===false, up=Object.keys(PEND).some(function(k){return PEND[k];});
   return {st:off?'off':(up?'up':'ok'), word:off?'Offline':(up?'Saving':'Online'),
-    lab:off?'Offline: changes stay on this device and upload when you reconnect':(up?'Online: uploading changes':'Online: all changes saved')};
+    lab:off?(PST.ok===false?'Offline, and this browser is not keeping an offline copy: reconnect before closing the page':'Offline: changes stay on this device and upload when you reconnect'):(up?'Online: uploading changes':'Online: all changes saved'), warn:PST.ok===false};
 }
 /* the switch-style status pill: sun on the right when online, moon among clouds on the left when offline */
 function uiSwitch(){
@@ -6146,8 +6159,24 @@ function hmHead(){
   return '<div class="hnow"><div class="hdt">'+esc(d)+'</div><div class="hnl">'+esc(hmHeadline())+'</div></div>';
 }
 /* the newest score item that has scores, for the current subject */
+function updCheck(){
+  if(navigator.onLine===false||UPD)return;
+  fetch(location.pathname.replace(/[^\/]*$/,'')+'admin.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    var m=/var APP_VER='([^']+)'/.exec(t); if(m&&m[1]!==APP_VER){UPD=m[1]; render();}}).catch(function(){});
+}
+function updBanner(){return UPD?'<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>A newer version of Class Status is ready ('+esc(UPD)+').</span><button class="btn" id="updgo">Update now</button></div>':'';}
+function noCopyCard(){
+  var off=navigator.onLine===false;
+  if(!NOCOPY||!off)return '<div class="card"><p class="mute" style="margin:0">'+(slow?'Still waiting for your saved data\u2026 If this stays, check the connection and reload.':'Loading your class\u2026')+'</p></div>';
+  var why=PST.ok===false?'This browser is not keeping an offline copy'+(PST.err==='failed-precondition'?' because Class Status is open in another tab that started first. Close the other tabs of this page and reload.':PST.err==='unimplemented'?' (private or incognito mode, or a browser that does not allow it). Use a normal Chrome window.':' ('+esc(PST.err)+').'):
+    'This device has no saved copy of your class yet, or the browser cleared it.';
+  return '<div class="card" style="border-left:4px solid var(--bad)"><h2 style="margin-top:0">Your class is not on this device yet</h2>'+
+    '<p>'+why+'</p><p>Your records are safe in your account. Connect to the internet and keep this page open for a moment: it downloads your class and from then on opens without signal.</p>'+
+    '<p class="mute" style="margin-bottom:0">Do not add your class list again here; it is already saved.</p></div>';
+}
 function viewHome(){
   var st=students();
+  if(!loaded.config||!loaded.roster)return '<div class="hc"><p class="mute" style="margin:0">Loading today\u2026</p></div>';
   if(!st.length)return '<div class="hgrid"><div class="hc wide"><div class="hhead"><h2>Start here</h2></div><p style="margin:0 0 12px">Add your class list first. Everything else (roll call, stamps, scores) works from it.</p><button class="btn" data-tab="import">Add class list</button></div></div>';
   if(!loaded.config||!loaded.roster)return '<div class="hc"><p class="mute" style="margin:0">Loading today\u2026</p></div>';
   return '<div class="hcols"><div class="hcl">'+hmToday()+hmAttention()+'</div><div class="hcr">'+hmBoard()+'</div></div>';
@@ -6190,8 +6219,11 @@ function render0(app){
     (g?'<div class="subtabs">'+GROUPS[g].map(function(x){return '<button class="stab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>':'');
   if(!(tab==='roll'&&rc)){if(tab!=='home')html+=bkBanner(); html+=lpBanner(); if(tab!=='totals'&&tab!=='home')html+=pubBanner();}
   if(db&&loaded.config)lpCheck();
+  html=html.replace('<div class="subtabs">',updBanner()+'<div class="subtabs">'); if(!g)html+=updBanner();
+  if(db&&!loaded.roster&&tab!=='@care'&&tab!=='backup'&&tab!=='log'&&tab!=='fix'){app.innerHTML=NAV+'<div class="pg">'+html+noCopyCard()+'</div>'; bind(); return;}
   html+= tab==='home'?viewHome(): tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='classes'?viewClasses(): tab==='terms'?viewTerms(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): viewCards();
   app.innerHTML=NAV+'<div class="pg">'+html+'</div>'; bind(); autoPubTick();
+  var ug=$('#updgo'); if(ug)ug.onclick=function(){try{caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}).then(function(){location.reload();});}catch(e){location.reload();}};
 }
 
 function bind(){
@@ -6560,7 +6592,10 @@ function fbConnect(){
     }
     if(typeof firebase==='undefined'){show('<h2>Could not load Firebase</h2><p class="mute">Check your internet connection and reload the page.</p>'); return;}
     firebase.initializeApp(FB_CONFIG);
-    var fs=firebase.firestore(); try{fs.enablePersistence({synchronizeTabs:true}).catch(function(){});}catch(e){}
+    var fs=firebase.firestore();
+    try{fs.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED,merge:true});}catch(e){}
+    try{fs.enablePersistence({synchronizeTabs:true}).then(function(){PST.ok=true; render();}).catch(function(e){PST.ok=false; PST.err=(e&&e.code)||'error'; render();});}catch(e){PST.ok=false; PST.err='error';}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){return p||navigator.storage.persist();}).then(function(p){PST.keep=!!p; render();}).catch(function(){});}catch(e){}
     var auth=firebase.auth();
     auth.onAuthStateChanged(function(u){
       if(done){ if(!u)location.reload(); return; }
@@ -6587,6 +6622,7 @@ function fbConnect(){
 }
 
 /* ---------- start ---------- */
+setTimeout(updCheck,8000); setInterval(updCheck,30*60000); addEventListener('online',function(){setTimeout(updCheck,3000);});
 function init(){
   readHash();
   var timer=null;
@@ -6594,10 +6630,12 @@ function init(){
     timer=setTimeout(function(){slow=true;render();},10000);
     db=r[0]; dl=r[1]; ready=true;
     if(!db){clearTimeout(timer);render();return;}
-    var onErr=function(){loaded.roster=loaded.awards=true;render();};
+    var onErr=function(){NOCOPY=false; loaded.roster=loaded.awards=true;render();};
     db.collection('roster').onSnapshot(function(s){
-      ROSRAW={}; s.docs.forEach(function(d){ROSRAW[d.id]=d.data();}); rosterBuild();
+      var fc=!!(s.metadata&&s.metadata.fromCache);
       PEND.ros=!!(s.metadata&&s.metadata.hasPendingWrites);
+      if(fc&&!s.docs.length&&!loaded.roster){NOCOPY=true; render(); return;}
+      NOCOPY=false; ROSRAW={}; s.docs.forEach(function(d){ROSRAW[d.id]=d.data();}); rosterBuild();
       loaded.roster=true; clearTimeout(timer); render();
     },onErr,true);
     db.collection('awards').onSnapshot(function(s){
