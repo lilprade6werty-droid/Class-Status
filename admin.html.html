@@ -3826,6 +3826,37 @@ function recExport(){
   }).then(function(){recBusy=false;});
 }
 function recFileName(pi,n){var ri=recRI(); return ('TMC E-Class Record '+[ri.sem,ri.ay].filter(Boolean).join(' ')+(n>1?' part '+(pi+1):'')).replace(/[^A-Za-z0-9 ._-]/g,'').replace(/\s+/g,' ').trim()+'.xlsx';}
+/* tab names: Subject #6 -> CMC-BLK6, GS - Subject #6 -> GS - CMC-BLK6; every formula that points at them follows */
+var REC_TABS={};
+function recTabName(x){return String(x||'').replace(/[\[\]:*?\/\\]/g,'-').replace(/^'+|'+$/g,'').trim().slice(0,26);}
+function recRenameTabs(zip,info,part){
+  var used={}, map={}, k;
+  Object.keys(info.map).forEach(function(n){used[n.toLowerCase()]=1;});
+  part.forEach(function(c,i){
+    var n=recTabName(recCode(recInfo(c.sj,c.b),c.b)); if(!n)return;
+    var base=n, j=2; while(used[n.toLowerCase()]||used[('GS - '+n).toLowerCase()]){n=base.slice(0,22)+' ('+j+')'; j++;}
+    used[n.toLowerCase()]=1; used[('GS - '+n).toLowerCase()]=1; map[i+1]=n;
+  });
+  REC_TABS=map;
+  if(!Object.keys(map).length)return Promise.resolve();
+  var xa=function(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+  var q=function(t){return t.replace(/'/g,"''");};
+  var refs=function(x){
+    return x.replace(/(')(GS - )?Subject #(\d+)'!/g,function(m,a,gs,n){return map[n]?"'"+(gs?'GS - ':'')+q(map[n])+"'!":m;})
+            .replace(/(&apos;)(GS - )?Subject #(\d+)&apos;!/g,function(m,a,gs,n){return map[n]?'&apos;'+(gs?'GS - ':'')+q(map[n]).replace(/'/g,'&apos;')+'&apos;!':m;});
+  };
+  var files=Object.keys(zip.files).filter(function(f){return /^xl\/worksheets\/[^\/]+\.xml$/.test(f)||/^xl\/charts\/[^\/]+\.xml$/.test(f);});
+  return Promise.all(files.map(function(f){return zip.file(f).async('string').then(function(x){if(x.indexOf('Subject #')>=0)zip.file(f,refs(x));});})).then(function(){
+    return Promise.resolve(info.wbxml||zip.file('xl/workbook.xml').async('string')).then(function(wx){
+      wx=wx.replace(/(<sheet\b[^>]*\bname=")(GS - )?Subject #(\d+)(")/g,function(m,a,gs,n,b){return map[n]?a+(gs?'GS - ':'')+xa(map[n])+b:m;});
+      wx=wx.replace(/(<definedName\b[^>]*>)([^<]*)(<\/definedName>)/g,function(m,a,t,b){return a+refs(t)+b;});
+      zip.file('xl/workbook.xml',wx); info.wbxml=wx;
+    });
+  }).then(function(){
+    var ap=zip.file('docProps/app.xml'); if(!ap)return;
+    return ap.async('string').then(function(x){zip.file('docProps/app.xml',x.replace(/<vt:lpstr>(GS - )?Subject #(\d+)<\/vt:lpstr>/g,function(m,gs,n){return map[n]?'<vt:lpstr>'+(gs?'GS - ':'')+xa(map[n])+'</vt:lpstr>':m;}));});
+  });
+}
 function recWriteFile(buf,part,ri,irr){
   return JSZip.loadAsync(buf).then(function(zip){return ecSheetPaths(zip).then(function(info){
     var p=Promise.resolve(), k=0, total=0;
@@ -3838,7 +3869,7 @@ function recWriteFile(buf,part,ri,irr){
         var gm=c?recGroups(c):{m:[],f:[]};
         if(c){
           var info2=recInfo(c.sj,c.b), rows=[];
-          ecVal(doc,'D3',recCode(info2,c.b)); ecVal(doc,'D4',info2.desc); ecVal(doc,'E3',info2.units); ecVal(doc,'E4',info2.days); ecVal(doc,'E5',info2.time); ecVal(doc,'E6',info2.room);
+          ecVal(doc,'D3',recBase(info2.code)); ecVal(doc,'D4',info2.desc); ecVal(doc,'E3',info2.units); ecVal(doc,'E4',info2.days); ecVal(doc,'E5',info2.time); ecVal(doc,'E6',info2.room);
           ecVal(doc,'D5',ri.sem); ecVal(doc,'D6',ri.ay);
           [[gm.m,REC_MALE],[gm.f,REC_FEMALE]].forEach(function(g){g[0].forEach(function(s,i){var r=g[1]+i, n=nmParts(s.name);
             ecStr(doc,'B'+r,n.last); ecStr(doc,'D'+r,n.first); ecVal(doc,'E'+r,s.mi||null); ecVal(doc,'F'+r,s.cy||null); rows.push({r:r,s:s}); if(hasTl(s.id))irr[s.name]=1;});});
@@ -3858,7 +3889,7 @@ function recWriteFile(buf,part,ri,irr){
       var rp=info.map['Required Info']; if(!rp)return;
       return zip.file(rp).async('string').then(function(x){var d=new DOMParser().parseFromString(x,'application/xml');
         ecVal(d,'B3',ri.ins); ecVal(d,'B4',ri.dep); ecVal(d,'B5',ri.head); ecVal(d,'B6',ri.reg); zip.file(rp,new XMLSerializer().serializeToString(d));});
-    }).then(function(){
+    }).then(function(){return recRenameTabs(zip,info,part);}).then(function(){
       if(zip.file('xl/calcChain.xml')){zip.remove('xl/calcChain.xml'); var ct=zip.file('[Content_Types].xml'), rl=zip.file('xl/_rels/workbook.xml.rels');
         return Promise.all([ct?ct.async('string'):'',rl?rl.async('string'):'']).then(function(a){
           if(a[0])zip.file('[Content_Types].xml',a[0].replace(/<Override[^>]*calcChain[^>]*\/>/g,''));
@@ -3878,11 +3909,11 @@ function recVerify(blob,part,ck){
   return (blob.arrayBuffer?blob.arrayBuffer():new Response(blob).arrayBuffer()).then(function(ab){
     var wb=XLSX.read(ab,{type:'array'});
     part.forEach(function(c,k){
-      var ws=wb.Sheets['Subject #'+(k+1)]; if(!ws){ck.bad.push('sheet '+(k+1)+' missing');return;}
+      var tn=REC_TABS[k+1]||('Subject #'+(k+1)), ws=wb.Sheets[tn]; if(!ws){ck.bad.push('sheet '+tn+' missing');return;}
       var gm=recGroups(c);
       function cell(a){var x=ws[a]; return x?x.v:null;}
-      function same(a,want){ck.cells++; var got=cell(a); if(want===null||want===undefined||want===''){if(got!==null&&got!==undefined&&got!==''){ck.bad.push('Subject #'+(k+1)+' '+a);}return;}
-        if(typeof want==='number'?Math.abs(Number(got)-want)>1e-9:String(got).trim()!==String(want).trim())ck.bad.push('Subject #'+(k+1)+' '+a);}
+      function same(a,want){ck.cells++; var got=cell(a); if(want===null||want===undefined||want===''){if(got!==null&&got!==undefined&&got!==''){ck.bad.push(tn+' '+a);}return;}
+        if(typeof want==='number'?Math.abs(Number(got)-want)>1e-9:String(got).trim()!==String(want).trim())ck.bad.push(tn+' '+a);}
       [[gm.m,REC_MALE],[gm.f,REC_FEMALE]].forEach(function(g){g[0].forEach(function(s,i){var r=g[1]+i, n=nmParts(s.name); ck.n++;
         same('B'+r,n.last); same('D'+r,n.first);
         TK.forEach(function(T){var base=7+45*TK.indexOf(T);
@@ -4086,7 +4117,7 @@ function gsHtml(cls,logo){
     h+=row(18.75,td('Office of the Registrar','t2',12));
     h+=row(12.75,td('','',12));
     h+=row(24,td('GRADE SHEET','t4',12));
-    [['SUBJECT',recCode(info,c.b),'UNITS:',units(info.units)],['DESCRIPTION',E(info.desc),'DAYS:',E(info.days)],['SEMESTER',E(ri.sem),'TIME:',E(info.time)],['ACADEMIC YEAR',E(ri.ay),'ROOM:',E(info.room)]].forEach(function(x,i){
+    [['SUBJECT',recBase(info.code),'UNITS:',units(info.units)],['DESCRIPTION',E(info.desc),'DAYS:',E(info.days)],['SEMESTER',E(ri.sem),'TIME:',E(info.time)],['ACADEMIC YEAR',E(ri.ay),'ROOM:',E(info.room)]].forEach(function(x,i){
       h+=row(12.95,td(x[0],'',2)+td(':','c')+td(i===0?E(x[1]):x[1],'u',7)+td(x[2])+td(x[3],'u'),'i');});
     h+=row(12.95,td('','',12))+row(6,td('','',12));
     h+=row(26.25,td('No.','b c')+td('NAME','b c',4)+td('Course &amp;<br>Year','b c')+td('Prelim','b c')+td('Midterm','b c')+td('Semi-<br>Final','b c')+td('Final','b c')+td('Final<br>Grade','b c')+td('Remarks','b c'),'hh');
@@ -4203,7 +4234,7 @@ function viewRecs(){
     var x='<div class="card"><h2>'+esc(recTitle(c))+'<span class="cnt">'+g.m.length+' male \u00b7 '+g.f.length+' female'+(un?' \u00b7 <b style="color:var(--bad)">'+un+' not set</b>':'')+'</span></h2><div class="tgrid">'+
       [['code','Subject code (e.g. CMC)'],['desc','Description'],['units','Units'],['room','Room'],['sc','Sheet code']].map(function(o){
         var ac=o[0]==='sc'?recAutoCode(info,c.b):'';
-        return '<div><label for="ci_'+esc(c.key)+'_'+o[0]+'">'+o[1]+'</label><input type="text" id="ci_'+esc(c.key)+'_'+o[0]+'" data-ci="'+esc(c.key)+'|'+o[0]+'" value="'+esc(info[o[0]]||'')+'"'+(o[0]==='sc'?' placeholder="'+esc(ac||'Type a subject code first')+'"':'')+' autocomplete="off">'+(o[0]==='sc'?'<p class="mute" style="margin:4px 0 0;font-size:13px">'+(ac?'Leave empty to use <b>'+esc(ac)+'</b>. ':'')+'Goes on the SUBJECT line of the class record and grade sheet.</p>':'')+'</div>';}).join('')+
+        return '<div><label for="ci_'+esc(c.key)+'_'+o[0]+'">'+o[1]+'</label><input type="text" id="ci_'+esc(c.key)+'_'+o[0]+'" data-ci="'+esc(c.key)+'|'+o[0]+'" value="'+esc(info[o[0]]||'')+'"'+(o[0]==='sc'?' placeholder="'+esc(ac||'Type a subject code first')+'"':'')+' autocomplete="off">'+(o[0]==='sc'?'<p class="mute" style="margin:4px 0 0;font-size:13px">'+(ac?'Leave empty to use <b>'+esc(ac)+'</b>. ':'')+'Names this class\u2019s tabs in the class record file: '+esc(ac||'CMC-BLK6')+' and GS - '+esc(ac||'CMC-BLK6')+'.</p>':'')+'</div>';}).join('')+
       '</div>'+(function(){var sc=schOf(info); return '<label>Schedule</label><div class="dwrow" role="group" aria-label="Days">'+SCH_D.map(function(d){var on=sc.dw.indexOf(d[0])>=0; return '<button class="dwb'+(on?' on':'')+'" data-cidw="'+esc(c.key)+'|'+d[0]+'" aria-pressed="'+on+'">'+d[1]+'</button>';}).join('')+'</div>'+
         '<div class="flex" style="margin-top:8px;gap:8px;align-items:center"><input type="time" aria-label="Start time" data-ci="'+esc(c.key)+'|t1" value="'+esc(sc.t1)+'" style="max-width:150px"><span class="mute">to</span><input type="time" aria-label="End time" data-ci="'+esc(c.key)+'|t2" value="'+esc(sc.t2)+'" style="max-width:150px"></div>'+
         ((info.days||info.time)&&!(sc.dw&&sc.t1)?'<p class="mute" style="margin:6px 0 0">Typed before: '+esc([info.days,info.time].filter(Boolean).join(' '))+'. Pick the days and times above so roll call can use them.</p>':'');})()+'</div><div class="flex" style="margin-top:10px"><button class="btn ghost" data-cisave="'+esc(c.key)+'">Save</button><button class="btn ghost" data-recopen="'+esc(c.key)+'">'+(open?'Close students':'Students: male/female, middle initial, course & year')+'</button></div>';
