@@ -191,6 +191,7 @@ tr.drp td{opacity:.6}
 .omrv .omwl button{text-align:left;font-weight:400}
 .omrv input{width:100%;padding:8px;border-radius:4px;border:1px solid #3B4753;background:#0B0F13;color:#F2F5F8}
 .omrv .omsc{font:600 18px var(--serif);margin:8px 0}
+.omrv .omkey{font-size:13px;margin:-4px 0 8px;word-break:break-word}.omrv .omkey code{font-size:12px;letter-spacing:.04em}
 .omrv .kpa{display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px}
 .omrv .kpa button{padding:11px 0;font-size:16px;font-weight:600;border-radius:4px;border:1px solid #3B4753;background:#1A222B;color:#F2F5F8}
 .omrv .kpa .kok{background:#17503F;border-color:#17503F} .omrv .kpa button[disabled]{opacity:.45}
@@ -401,7 +402,15 @@ h2{font:600 18px/1.3 var(--serif);border-bottom:1px solid var(--line)}
 .hwq{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.hwq .bdseg{margin-top:6px}
 .gbsame{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .rzw{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.rzwr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px dashed var(--line)}.rzwr span{overflow-wrap:anywhere}
-.rzput{margin-top:12px}.sbm{font-size:11px;font-weight:600;color:#8a5a00;background:#fff3d6;border-radius:6px;padding:1px 5px;margin-left:4px;white-space:nowrap}
+.rzf2{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin:6px 0}.rzf2 select{min-width:150px}
+.rzf2 .flex{flex-wrap:nowrap}.rzf2 input[type=number]{max-width:78px!important;padding:8px 10px}.btn.rzq{padding:6px 9px;min-height:0;font-size:14px;flex:0 0 auto}.rzq.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.rzmath{font-size:14px;margin:8px 0;line-height:1.5}
+.rzt2 td.rzctl{text-align:center;white-space:nowrap;width:76px}.rzpm{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#ccd);background:var(--card,#fff);font:600 17px/1 inherit;cursor:pointer;margin:0 2px;color:var(--acc)}
+.rzpm:disabled{opacity:.3;cursor:default}.rzlock{opacity:.55;font-size:13px}.rzdet td{font-size:12.5px;color:var(--acc);padding-top:0!important;text-align:right;border-top:0!important}.rzt2 .sub{white-space:nowrap}.rzpm{width:28px!important;height:28px!important}
+@media (max-width:480px){.rzf2{grid-template-columns:1fr}}
+.cpopt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;margin:0 0 6px;padding:10px 12px}.cpopt .mute{font-weight:400;font-size:13px}
+.cpall summary{cursor:pointer;color:var(--acc);font-weight:600;margin:8px 0 4px}.cprow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.cprow>span:last-child{text-align:right}
+.rzput summary{cursor:pointer;color:var(--acc);font-weight:600;margin:10px 0 4px}.rzput{margin-top:12px}.sbm{font-size:11px;font-weight:600;color:#8a5a00;background:#fff3d6;border-radius:6px;padding:1px 5px;margin-left:4px;white-space:nowrap}
 .lklink{margin:12px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--tint)}.lklink label{display:block;font-weight:600;margin:0 0 6px}.lklink input{width:100%;box-sizing:border-box;font-size:13px}
 .rulesbox{white-space:pre-wrap;font-size:12px;line-height:1.45;background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0;overflow-x:auto;max-height:300px}
 .sucard label{display:block;font-weight:600;font-size:14px;margin:0 0 5px}
@@ -1215,7 +1224,7 @@ function viewScanTab(){
   return (stampsOn()?'<div class="card"><h2>Give stamps</h2><p class="mute" style="margin-top:0">Pick 1 to 5 points, then scan each student\'s card. The points stay picked until you change them. Scanning the same card again within a minute asks before giving another stamp, and every stamp has an Undo.</p>'+
     '<p class="mute" style="margin:0">Stamps and class participation are kept apart: a stamp never counts as taking part, and a participation scan never gives a stamp.</p>'+
     '<div class="flex" style="margin-top:6px"><button class="btn" id="stopen">Open stamp scanner</button></div></div>':'')+
-    '<div class="card"><h2>'+(scUse()==='a'?'Scan attendance':scUse()==='b'?'Scan participation and attendance':'Scan participation')+'</h2>'+(scUse()!=='p'?'<p class="mute" style="margin-top:0">Each scan marks the student present in today\'s roll call for their block, or late once '+scLateMin()+' minutes have passed since the class start'+(scUse()==='b'?', and counts class participation too':'')+'. Change this in Setup \u2192 Cards & lookup.</p>':'')+'<p class="mute" style="margin-top:0">Camera scans each student card and counts that student as taking part today. One scan per student per day; scanning twice does nothing. This is class participation, not your roll call, and no stamps are given here.</p>'+
+    (!scanOn()?'':'<div class="card"><h2>'+(scUse()==='a'?'Scan attendance':scUse()==='b'?'Scan participation and attendance':'Scan participation')+'</h2>'+(scUse()!=='p'?'<p class="mute" style="margin-top:0">Each scan marks the student present in today\'s roll call for their block, or late once '+scLateMin()+' minutes have passed since the class start'+(scUse()==='b'?', and counts class participation too':'')+'. Change this in Setup \u2192 Grading.</p>':'')+'<p class="mute" style="margin-top:0">Camera scans each student card and counts that student as taking part today. One scan per student per day; scanning twice does nothing. This is class participation, not your roll call, and no stamps are given here.</p>'+
     '<div class="flex"><button class="btn" id="scopen">Open scanner</button></div>'+scAttFinish()+
     '<p class="mute">Today: <b>'+todayN+'</b> scanned. All time from this scanner: '+tot+'.'+(scanPending?' <b>Some scans are waiting to sync.</b>':'')+'</p>'+
     (tot?(ask
@@ -1223,17 +1232,17 @@ function viewScanTab(){
       : '<div class="flex" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
         (todayN?'<button class="btn ghost" id="scclt">Delete today\'s scans ('+todayN+')</button>':'')+'</div>')+
       '<p class="mute" style="margin:6px 0 0">For test scans. You will be asked to confirm; there is no time limit. This does not touch your imported class record.</p>':'')+
-    trashHtml()+'<div class="note"><b id="scnet">'+scNetText()+'</b> Scans save on this phone and upload by themselves when the connection returns. To reload the page without signal, open it online at least twice first so it can save itself on this device.</div></div>';
+    trashHtml()+'<div class="note"><b id="scnet">'+scNetText()+'</b> Scans save on this phone and upload by themselves when the connection returns. To reload the page without signal, open it online at least twice first so it can save itself on this device.</div></div>');
 }
 
 var tab='home', sid=null, q='', expanded=null, armed=null, scAsk=null;
 /* Two tabs hold three sections each; the section you used last opens when you come back. */
-var GROUPS={totalsg:[['board','Board'],['totals','Table'],['recs','Records']],setup:[['roster','Class list'],['classes','Classes'],['cards','Cards & lookup'],['terms','Terms'],['import','Kobo']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
+var GROUPS={totalsg:[['board','Board'],['totals','Table'],['recs','Records']],setup:[['roster','Class list'],['classes','Classes'],['grading','Grading'],['terms','Terms'],['cards','Cards & lookup'],['import','Kobo']],care:[['fix','Fix'],['backup','Backup'],['log','Log']]};
 var grpLast={totalsg:'totals',setup:'roster',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
-var APP_VER='2026-12-25 v54', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
+var APP_VER='2026-12-26 v69', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
 var draft={rjoin:'',roster:'',rblk:null,link:null,form:null,csv:'',period:'',subj:undefined};
 var busy=false, usedraft='', useBusy=false, lastAw={};
 
@@ -1382,6 +1391,8 @@ function awRuleNote(){
   toast('Stamps are being saved the old way because the Firebase rules refuse the new "awd" records. In the Firebase console, allow "awd" the same way as "scansd".');
 }
 /* save one stamp or points-used entry; offline it is kept on this device and sent later */
+/* for writes made in the background: if one is refused, say so (offline writes wait and are not refused) */
+function wErr(what){return function(e){toast(what+' not saved ('+((e&&e.code)||'error')+'). Reload to see what was kept.');};}
 function awSave(e){
   if(AW.legacyOnly)return db.collection('awards').doc(e.id).set(awRec(e)).then(function(){AW.where[e.id]='L';});
   var dk=awDocId(e.ts,e.sid), o={day:ymdOf(e.ts),e:{}}; o.e[e.id]=awRec(e); AW.where[e.id]=dk;
@@ -1468,10 +1479,17 @@ function usePoints(id){
   if(!isFinite(amt)||amt<=0){toast('Enter the points to use');return;}
   var x=totals()[id], av=overall(s,x.sum,x.used);
   if(amt>av){toast('Only '+av+' points available');return;}
+  var stu=Object.assign({id:id},s), tt=termOf(ymdOf(Date.now())), fit=stAutoOn()&&tt?stUseFit(stu,tt,amt):null, note='';
+  if(fit){var rate=fit.rate;
+
+    if(Math.abs(amt/rate-Math.round(amt/rate))>1e-9&&Math.floor((stUsedPool(stu,tt)+amt)/rate+1e-9)===Math.floor(stUsedPool(stu,tt)/rate+1e-9)){toast('At '+rate+' stamp points per score point, use '+rate+' or more');return;}
+    if(fit.scored&&fit.fits<=0){toast((s.name||id)+'\u2019s '+fit.name+' is already at full marks or the limit; nothing more can be added');return;}
+    if(fit.scored&&Math.floor(amt/rate+1e-9)>fit.fits){toast('Only +'+fit.fits+' more fits on '+fit.name+' (full marks or the limit). Use '+r2(fit.fits*rate)+' points');return;}
+    note=!fit.exams?' \u2192 goes onto the '+TN[tt]+' major exam once it is added and scored':fit.scored?' \u2192 +'+fit.add+' on '+fit.name:' \u2192 goes onto '+fit.name+' once it has a score';}
   if(useBusy)return; useBusy=true;
   var t0=Date.now(), e={id:awNewId(t0),sid:id,pts:-amt,ts:t0,adj:true};
   awSave(e).then(function(){
-    usedraft=''; logEv('use','Used '+amt+' points from '+(s.name||id),id); toast('Used '+amt+' from '+(s.name||id),awRef(e.id));
+    usedraft=''; fresh(); logEv('use','Used '+amt+' points from '+(s.name||id)+note,id); toast('Used '+amt+' from '+(s.name||id)+note,awRef(e.id));
   }).catch(function(e){
     toast('Not saved ('+((e&&e.code)||'error')+'). Only the owner can use points.');
   }).then(function(){useBusy=false;});
@@ -1583,7 +1601,8 @@ function parseRecordSheet(name,aoa){
         P[ck]={i:its,m:scNum(mx[o.items[0].c]),t:o.tot>=0?scNum(row[o.tot]):null,tm:o.tot>=0?scNum(mx[o.tot]):null};
       });
       var g=L.g!=null?scNum(row[L.g]):null, r=L.r!=null?scNum(row[L.r]):null, ex=L.e?scNum(row[L.e.s]):null;
-      if(!any&&!(g>0)&&!(ex>0))return;
+      var atv=L.at?scNum(row[L.at.s]):null;
+      if(!any&&!(g>0)&&!(ex>0)&&!(atv>0))return;
       if(L.at){var a=scNum(row[L.at.s]); if(a!==null)P.at={s:a,m:scNum(mx[L.at.s])};}
       if(L.e&&ex!==null)P.e={s:ex,m:scNum(mx[L.e.s])};
       if(g!==null)P.g=g; if(r!==null)P.r=r;
@@ -1597,8 +1616,9 @@ function parseRecordSheet(name,aoa){
   if(!students.length)return null;
   var mxm={};
   layouts.forEach(function(lo){var L=lo.L, o={};
-    ['q','a','j'].forEach(function(k){var x=L[k]; if(!x)return; var m={}; x.items.forEach(function(it){var v=scNum(mx[it.c]); if(v>0)m[it.n]=v;}); o[k]=m;});
+    ['q','a','j','o'].forEach(function(k){var x=L[k]; if(!x)return; var m={}; x.items.forEach(function(it){var v=scNum(mx[it.c]); if(v>0)m[it.n]=v;}); o[k]=m;});
     if(L.e){var ev=scNum(mx[L.e.s]); if(ev>0)o.e={1:ev};}
+    if(L.at){var av=scNum(mx[L.at.s]); if(av>0)o.at=av;}
     mxm[lo.k]=o;});
   return {code:code,desc:desc,sheet:name,students:students,mx:mxm};
 }
@@ -1626,12 +1646,13 @@ function matchRecord(recs,ros){
   });
   return {by:by,un:un,fz:fz,rows:rows};
 }
-function scMsg(text,bad){var el=$('#scmsg'); if(!el)return; el.style.display='block'; el.style.borderLeftColor=bad?'var(--bad)':'var(--acc)'; el.textContent=text;}
+var scLast=null;
+function scMsg(text,bad){scLast={t:text,bad:!!bad}; var el=$('#scmsg'); if(!el)return; el.style.display='block'; el.style.borderLeftColor=bad?'var(--bad)':'var(--acc)'; el.textContent=text;}
 function importRecord(files){
   if(!files||!files.length)return;
   if(!db){scMsg('Saving is not available in this view.',true);return;}
   if(typeof XLSX==='undefined'){scMsg('The spreadsheet reader did not load. Check your connection and reload.',true);return;}
-  if(!Object.keys(roster).length){scMsg('Add your students in the Roster tab first, so records can be matched by name.',true);return;}
+  if(!Object.keys(roster).length){scMsg('Add your students first (Setup \u2192 Class list, or import the grade sheet), so the workbook can be matched by name.',true);render();return;}
   scMsg('Reading\u2026',false);
   var recs=[], chain=Promise.resolve();
   Array.prototype.forEach.call(files,function(f){
@@ -1651,12 +1672,15 @@ function importRecord(files){
     return snapTake('Before Excel scores','manual').catch(function(){return null;}).then(function(){return seedRecord(recs);}).then(function(r){
       logEv('grading','Brought in Excel scores for '+r.students+' students: '+r.nsc+' scores, '+r.made+' new score sheets'+(r.upd?', '+r.upd+' highest possible scores updated':''));
       scMsg('Copied '+r.nsc+' score'+(r.nsc===1?'':'s')+' for '+r.students+' student'+(r.students===1?'':'s')+' into '+(r.made?r.made+' new score sheet'+(r.made===1?'':'s'):'your score sheets')+(r.upd?' and updated '+r.upd+' highest possible score'+(r.upd===1?'':'s'):'')+'.'+
+        (r.carried.o||r.carried.at?' Class participation ('+r.carried.o+') and attendance ('+r.carried.at+') totals were brought in per term.':' No class participation or attendance was found in the workbook.')+
+        (r.chk?'\n'+(r.same===r.chk?'All '+r.chk+' term grades match the workbook.':r.same+' of '+r.chk+' term grades match the workbook. Different: '+r.diff.slice(0,6).join('; ')+(r.diff.length>6?'\u2026':'')+'.'):'')+
+        (r.nsc?'':'\nNothing was copied. Check that the workbook is a TMC class record with names and scores filled in.')+
         (r.skipped?' '+r.skipped+' column'+(r.skipped===1?' was':'s were')+' skipped because that kind is already full for the term.':'')+
         (m.un.length?' '+m.un.length+' name'+(m.un.length===1?'':'s')+' did not match: '+m.un.slice(0,6).join('; ')+(m.un.length>6?'\u2026':'')+'.':'')+
         (m.fz.length?' Matched by similar spelling, please check: '+m.fz.slice(0,6).join('; ')+(m.fz.length>6?'\u2026':'')+'.':''),false);
       render();
     });
-  }).catch(function(e){scMsg('Could not bring in the scores ('+((e&&(e.code||e.message))||'error')+').',true);});
+  }).catch(function(e){scMsg('Could not bring in the scores ('+((e&&(e.code||e.message))||'error')+').',true); render();});
 }
 function scFor(id){
   var sv=config.sv||{}, subs=(sc.by&&sc.by[id])||[], out=[];
@@ -1700,7 +1724,8 @@ function lkReady(){
   if(!loaded.config)return Promise.reject(new Error('noconfig'));
   if(config.sec)return Promise.resolve();
   var a=new Uint8Array(16); crypto.getRandomValues(a);
-  cfgSet({sec:hexOf(a)}).catch(function(){}); return Promise.resolve();
+  var sec=hexOf(a);
+  return cfgSet({sec:sec}).catch(function(e){if(config.sec===sec){delete config.sec; delete cfgF.sec; fresh();} var x=new Error('nosec'); x.code=(e&&e.code)||''; throw x;});
 }
 function lkSalt(){return crypto.subtle.digest('SHA-256',lkEnc.encode('lookup-salt|'+config.sec)).then(function(h){return hexOf(h).slice(0,32);});}
 function lkCodes(list){
@@ -1772,7 +1797,8 @@ function lkCacheRead(){return db.doc('lkcache/main').get().then(function(d){retu
 function lkFp(st,code,salt){
   return crypto.subtle.digest('SHA-256',lkEnc.encode('fp|'+LK_V+'|'+LK_IT+'|'+salt+'|'+lkId(st)+'|'+code)).then(function(h){return hexOf(h).slice(0,16);});
 }
-function lkFail(e){if(e&&e.message==='noconfig'){toast('Still loading your saved settings. Try again in a moment.');return;} toast(e&&e.message==='nodb'?'Saving is not available in this view':(e&&e.message==='nocrypto'?'This browser cannot do the encryption needed':'Could not prepare the file'));}
+function lkFail(e){if(e&&e.message==='noconfig'){toast('Still loading your saved settings. Try again in a moment.');return;}
+  if(e&&e.message==='nosec'){toast('Could not save the lookup key ('+(e.code||'error')+'), so no codes were made. Check the connection and sign-in, then try again.');return;} toast(e&&e.message==='nodb'?'Saving is not available in this view':(e&&e.message==='nocrypto'?'This browser cannot do the encryption needed':'Could not prepare the file'));}
 function exportStudents(pub,quiet){
   var list=students(); if(!list.length){toast('No students yet');return;}
   if(busy)return; busy=true; fresh(); var say=quiet?function(){}:toast; say('Preparing '+list.length+' records…');
@@ -1827,7 +1853,8 @@ function exportStudents(pub,quiet){
     });
   }).catch(function(e){
     var m=(e&&e.message)||'', c=(e&&e.code)||''; if(quiet)apFail=Date.now();
-    if(m==='nopub')toast('Publishing is not set up yet. Add the public Firebase project values first.');
+    if(m==='nosec')toast('Could not save the lookup key ('+(c||'error')+'), so nothing was published. Check the connection and sign-in, then try again.');
+    else if(m==='nopub')toast('Publishing is not set up yet. Add the public Firebase project values first.');
     else if(m==='wrongacct')toast('Sign in with '+FB_EMAIL+' to publish.');
     else if(m==='big')toast('A data file is too large to publish. Tell your assistant.');
     else if(c==='permission-denied')toast('Publish was refused. Check the public project rules and the Google account.');
@@ -1974,13 +2001,14 @@ function koboHist(id,x){
     return koboRow('+'+v+' \u00b7 '+(d?esc(dayStr(d)):'no date'),id,'s',y,hid.indexOf(y.k)>=0);
   }).join('');
 }
+function stRzIds(sid){var rz={}; Object.keys(GB.x||{}).forEach(function(iid){var v=(GB.x[iid]||{})[sid]; if(v&&Array.isArray(v.h))v.h.forEach(function(e){if(e.aw)rz[e.aw]=1;});}); return rz;}
 function stampHist(x,id){
   var av=overall(roster[id]||{},x.sum,x.used);
-  return '<div class="mute">Use points (deducts from earned)</div><div style="gap:8px;padding:6px 0;justify-content:flex-start"><input type="number" min="0" step="any" id="useamt" placeholder="Points" value="'+esc(usedraft)+'" style="width:110px"><button class="btn" data-use="'+esc(id)+'">Use points</button><span class="mute">Available: '+av+'</span></div>'+
+  return '<div class="mute">Use points (deducts from earned'+(stAutoOn()?'; goes onto the major exam of this term':'')+')</div><div style="gap:8px;padding:6px 0;justify-content:flex-start"><input type="number" min="0" step="any" id="useamt" placeholder="Points" value="'+esc(usedraft)+'" style="width:110px"><button class="btn" data-use="'+esc(id)+'">Use points</button><span class="mute">Available: '+av+'</span></div>'+
     '<div class="mute" style="margin-top:6px">Stamp history</div>'+
     koboHist(id,x)+(x.list.length?x.list.map(function(a){
       var k='del'+a.id;
-      return '<div><span>'+(a.adj?'Used ':'')+(a.pts>0?'+':'')+a.pts+' · '+esc(fmt(a.ts))+'</span><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-del="'+esc(a.id)+'">'+(armed===k?'Sure?':'Remove')+'</button></div>';
+      return '<div><span>'+(a.adj?'Used ':'')+(a.pts>0?'+':'')+a.pts+' · '+esc(fmt(a.ts))+(a.adj&&stAutoOn()&&!stRzIds(id)[a.id]?' <span class="mute">\u00b7 on the '+esc(TN[termOf(ymdOf(a.ts))]||'')+' exam</span>':'')+'</span><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-del="'+esc(a.id)+'">'+(armed===k?'Sure?':'Remove')+'</button></div>';
     }).join(''):(x.kn||x.ku?'':'<div><span class="mute">'+(imp.at?'No stamps for this student in the import or given in this app.':'No stamps given in this app, and no KoboToolbox file imported yet.')+'</span></div>'));
 }
 /* ---- a student's record, laid out like a report card: summary tiles, then sections that open and close ---- */
@@ -1999,6 +2027,12 @@ function recMonths(days,chip){
   groups.forEach(function(g){h+='<div class="mute" style="margin-top:6px">'+MON[(g.mk%100)-1]+' '+Math.floor(g.mk/100)+'</div><div>'+g.days.map(chip).join('')+'</div>';});
   return h;
 }
+/* attendance and participation as the grade counts them, when some were brought in from a class record */
+function oaOf(s,T){
+  if(!gbCarryItems().length)return null; var o={g:0,m:0,c:0}, a={g:0,m:0,c:0};
+  (T?[T]:TK).forEach(function(k){var c=gradeOf(s,k).c; if(c.o){o.g+=c.o.got; o.m+=c.o.max; if(c.o.ci){o.c+=c.o.ci.m; o.rp=o.rp||c.o.ci.rp;}} if(c.at){a.g+=c.at.got; a.m+=c.at.max; if(c.at.ci){a.c+=c.at.ci.m; a.rp=a.rp||c.at.ci.rp;}}});
+  if(!o.c&&!a.c)return null; o.g=r2(o.g); o.m=r2(o.m); a.g=r2(a.g); a.m=r2(a.m); return {o:o,at:a};
+}
 function detailPanel(s,x,T){
   var got=partOf(s,T), all=clsDayList(s,T), cap=Number(config.cap)||0, G=true;
   got.forEach(function(d){if(all.indexOf(d)<0)all.push(d);});
@@ -2008,7 +2042,8 @@ function detailPanel(s,x,T){
   var pts=overall(s,x.sum,x.used);
   var h='<div class="pmeta">'+esc([s.sch,s.blk||'No block'].filter(Boolean).join(' \u00b7 '))+(T?' \u00b7 '+TN[T]:' \u00b7 whole semester')+'</div>';
   if(hasTl(s.id))h+='<div class="pmeta">Enrolment: '+(tlOf(s.id)||[]).map(function(e){return (e.f?esc(dayStr(e.f)):'From the start')+': '+(e.b===''?'dropped':esc(e.b));}).join(' \u00b7 ')+'</div>';
-  var tiles=[[ac?(ac.p+ac.l)+' / '+ad:'\u2013','Attendance'],[cd?got.length+' / '+cd:'\u2013','Class participation']];
+  var tiles=[[ac?(ac.p+ac.l)+' / '+ad:'\u2013','Attendance'],[cd?got.length+' / '+cd:'\u2013','Class participation']], oa=oaOf(s,T);
+  if(oa){if(oa.at.c)tiles[0]=[oa.at.m?oa.at.g+' / '+oa.at.m:'\u2013','Attendance'+(oa.at.rp?' (class record)':' (with class record)')]; if(oa.o.c)tiles[1]=[oa.o.m?oa.o.g+' / '+oa.o.m:'\u2013','Participation'+(oa.o.rp?' (class record)':' (with class record)')];}
   if(G)tiles.push([gv===null||gv===undefined?'\u2013':fmtR(gv),gfull?(T?'Grade':'Final rating'):'Grade so far']);
   if(stampsOn())tiles.push([String(pts),'Stamp points']);
   h+='<div class="rtiles" style="grid-template-columns:repeat('+tiles.length+',minmax(0,1fr))">'+tiles.map(function(t,i){return '<div'+(i===tiles.length-1&&stampsOn()?' class="rst"':'')+'><b>'+t[0]+'</b><span>'+t[1]+'</span></div>';}).join('')+'</div>';
@@ -2034,7 +2069,7 @@ function detailPanel(s,x,T){
   h+=recSecHtml('cp','Class participation',cd?got.length+' of '+cd+' days':'none yet',pb);
   // grades
   if(G)h+=recSecHtml('gr','Grades',(gv===null||gv===undefined?'nothing yet':fmtR(gv)+(gfull?'':' so far')),T?gradeBreak(s,T):semBreak(s));
-  if(G)h+=recSecHtml('rz','Raise a grade','to a grade you choose',rzHtml(s));
+  if(G)h+=recSecHtml('rz','Consideration','add points to reach a grade',rzHtml(s));
   var fl=fuOf(s); h+=recSecHtml('fu','Follow-up notes',fl.length?fl.length+' \u00b7 last '+dayStr(fl[0].d):'none yet',fuHtml(s));
   // stamp points: kept apart from the grade
   var bits=[x.n+' stamp'+(x.n===1?'':'s')+' worth '+x.sum]; if(s.bo)bits.push('bonus '+(s.bo>0?'+':'')+s.bo); if(x.used)bits.push(x.used+' used'); if(cap)bits.push('limit '+cap);
@@ -2073,9 +2108,10 @@ function totalsTableHtml(){
   var body=sts.map(function(s){
     var x=t[s.id], open=expanded===s.id, cells='';
     if(G&&T){var g=gradeOf(s,T), rz=ttRaised(s,T);
-      cells=GW.map(function(w){var c=g.c[w[0]], td=ttPart(c); if(w[0]==='e'&&rz)td=td.replace('</td>',' <span class="rzm" title="Raised">+'+rz+'</span></td>'); if(w[0]==='e'&&c&&c.sb)td=td.replace('</td>',' <span class="sbm" title="Added from stamp points">+'+c.sb+' stamps</span></td>'); return td;}).join('')+'<td>'+ttGrade(g.r,g.full)+'</td>';}
+      cells=GW.map(function(w){var c=g.c[w[0]], td=ttPart(c), rzc=0; gbItemsS(s,T,w[0]).forEach(function(it){rzc+=gbAddSum(gbAdd(it.id,s.id));}); rzc=r2(rzc); if(rzc)td=td.replace('</td>',' <span class="rzm" title="Consideration">+'+rzc+'</span></td>'); if(w[0]==='e'&&c&&c.sb)td=td.replace('</td>',' <span class="sbm" title="Added from stamp points">+'+c.sb+' stamps</span></td>'); return td;}).join('')+'<td>'+ttGrade(g.r,g.full)+'</td>';}
     else if(G){var f=finalOf(s); cells=f.terms.map(function(g){return '<td>'+ttGrade(g.r,g.full)+'</td>';}).join('')+'<td>'+ttGrade(f.v,f.full)+'</td>';}
-    else {var pdn=partOf(s,T).length, dn=clsDays(s,T), low=dn&&pdn/dn<0.5, ad=attDaysS(s.id,s.blk,T), asc=ad?attScore(s.id,s.blk,T):0;
+    else {var pdn=partOf(s,T).length, dn=clsDays(s,T), low=dn&&pdn/dn<0.5, ad=attDaysS(s.id,s.blk,T), asc=ad?attScore(s.id,s.blk,T):0, oa=oaOf(s,T);
+      if(oa&&oa.o.c){pdn=oa.o.g; dn=oa.o.m; low=dn&&pdn/dn<0.5;} if(oa&&oa.at.c){asc=oa.at.g; ad=oa.at.m;}
       cells='<td'+(low?' class="lowc"':'')+'><b>'+pdn+'</b>'+(dn?'<span class="mute">/'+dn+'</span>':'')+'</td>'+(!ad?'<td class="mute">\u2013</td>':'<td'+(asc/ad<0.5?' class="lowc"':'')+'><b>'+asc+'</b><span class="mute">/'+ad+'</span></td>');}
     var h='<tr class="clk'+(s.dr?' drp':'')+(open?' ttopen':'')+'" data-ex="'+esc(s.id)+'"><td class="ttn">'+esc(s.name)+stTag(s)+'</td>'+(SO?'<td><b>'+ptsIn(s,T,x)+'</b></td>':'')+cells+'</tr>';
     if(open)h+='<tr class="ttd"><td colspan="'+cols+'" style="border-top:0"><div class="panel rec2">'+detailPanel(s,x,T)+'</div></td></tr>';
@@ -2535,7 +2571,7 @@ function addPreview2(n){
   if(Object.keys(heads).length)cp.cdh=heads;
   var ri0=recRI(), ri1=riWithHead(Object.assign({},ri0,{sem:ri0.sem||sem,ay:ri0.ay||ay}),Object.keys(heads).length?heads:null);
   if(JSON.stringify(ri1)!==JSON.stringify(ri0))cp.ri=ri1;
-  if(Object.keys(cp).length)cfgSet(cp).catch(function(){});
+  if(Object.keys(cp).length)cfgSet(cp).catch(wErr('Class details'));
   upds.forEach(function(u){setRoster(u[0],u[1]);});
   var extra=(upds.length?', '+upds.length+' updated (male/female, middle initial, course & year)':'')+(nC?'; class details filled for '+nC+' block'+(nC===1?'':'s')+' in Setup \u2192 Classes':'');
   var hiN=n;
@@ -3238,7 +3274,7 @@ function hmToday(){
 }
 /* the score item being checked now: newest item of this subject that has some scores but not all */
 function hmCheckItem(){
-  var sj=sjCur(), its=gbList().filter(function(it){return it.sj===sj&&it.mx;});
+  var sj=sjCur(), its=gbList().filter(function(it){return it.sj===sj&&it.mx&&!it.ci;});
   for(var i=its.length-1;i>=0;i--){var it=its[i], bl=it.b&&it.b.length?it.b:gbBlocks(), seen={}, mem=[];
     bl.forEach(function(b){gbMembers(b,it,true).forEach(function(s){if(!seen[s.id]&&!s.dr){seen[s.id]=1; mem.push(s);}});});
     var got=mem.filter(function(s){var v=gbScore(it.id,s.id); return v!==null&&v!==undefined&&!isNaN(v);}).length;
@@ -3315,17 +3351,23 @@ setInterval(function(){if(tab==='home'&&!rc&&document.visibilityState!=='hidden'
    config.scUse: what a card scan records: 'p' class participation (default), 'a' attendance, 'b' both.
    config.scLate: minutes after a class starts (from the schedule) when a scan counts as late. */
 function stampsOn(){return !config.stOff;}
+function scanOn(){return !config.scOff;}
 function scUse(){var u=config.scUse; return u==='a'||u==='b'?u:'p';}
 function scLateMin(){var n=Number(config.scLate); return n>=0&&config.scLate!==''&&config.scLate!=null?n:15;}
-function useCard(){
-  var u=scUse(), on=stampsOn();
-  return '<div class="card"><h2>What you use this app for</h2>'+
-    '<div class="usew"><div><b>Stamp points</b><div class="mute">Points students earn and can use, kept apart from the grade. Off hides the Award tab, the stamp scanner and points everywhere, including the lookup page. Nothing is deleted.</div></div>'+
-      '<button class="tgl'+(on?' on':'')+'" id="usest" role="switch" aria-checked="'+on+'" aria-label="Stamp points"><span></span></button></div>'+(on?stValCard():'')+
-    '<div class="usew" style="display:block"><b>A card scan records</b><div class="mute" style="margin-bottom:6px">Used by the scanner in the Scan tab.</div>'+
+function useCardStamps(){
+  var on=stampsOn();
+  return '<div class="usew"><div><b>Stamp points</b><div class="mute">Points students earn and can use, kept apart from the grade. Off hides the Award tab, the stamp scanner and points everywhere, including the lookup page. Nothing is deleted.</div></div>'+
+      '<button class="tgl'+(on?' on':'')+'" id="usest" role="switch" aria-checked="'+on+'" aria-label="Stamp points"><span></span></button></div>'+(on?stValCard():'');
+}
+function useCardPart(){
+  var u=scUse();
+  return cpCard()+
+    '<div class="usew"><div><b>Card scanning</b><div class="mute">Scan students\' ID cards for class participation or attendance. Off: attendance is taken in Roll call only, and the scanner and Kobo import are hidden. Scans already made are kept, just not counted while it is off.</div></div>'+
+      '<button class="tgl'+(scanOn()?' on':'')+'" id="usesc" role="switch" aria-checked="'+scanOn()+'" aria-label="Card scanning"><span></span></button></div>'+
+    (!scanOn()?'':'<div class="usew" style="display:block"><b>A card scan records</b><div class="mute" style="margin-bottom:6px">Used by the scanner in the Scan tab.</div>'+
       [['p','Class participation'],['a','Attendance (present, or late after the start)'],['b','Both']].map(function(o){return '<label class="opt"><input type="radio" name="scuse" value="'+o[0]+'"'+(u===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
       (u!=='p'?'<div class="flex" style="align-items:center;gap:8px;margin-top:6px"><label for="sclate" style="margin:0">Late after</label><input type="number" id="sclate" min="0" max="120" step="1" style="max-width:90px" value="'+scLateMin()+'"><span class="mute">minutes from the class start in Setup \u2192 Classes</span></div>':'')+
-    '</div>'+cpCard()+'</div>';
+    '</div>');
 }
 /* attendance by scan: present, or late once the scheduled start plus the late minutes has passed */
 function scAttMark(id,st,day,now){
@@ -3338,7 +3380,7 @@ function scAttMark(id,st,day,now){
   var p=db.raw.merge('att2',slug,o);
   return {k:k,blk:blk,slug:slug,D:D,p:p};
 }
-function scAttUndo(e){if(!db||!e.att)return; var o={d:{}}; o.d[e.att.D]={}; o.d[e.att.D][e.att.id]=db.del(); db.raw.merge('att2',e.att.slug,o).catch(function(){}); logEv('roll','Undid the attendance scan of '+e.name);}
+function scAttUndo(e){if(!db||!e.att)return; var o={d:{}}; o.d[e.att.D]={}; o.d[e.att.D][e.att.id]=db.del(); db.raw.merge('att2',e.att.slug,o).catch(wErr('Attendance undo')); logEv('roll','Undid the attendance scan of '+e.name);}
 /* after scanning: the students of a block not scanned today are marked absent with one tap */
 function scAttFinish(){
   if(scUse()==='p')return '';
@@ -3358,6 +3400,7 @@ function scAttRestAbsent(b){
 }
 function bindUse(app){
   var t=$('#usest'); if(t)t.onclick=function(){saveConfig({stOff:stampsOn()}); render();};
+  var t2=$('#usesc'); if(t2)t2.onclick=function(){var off=scanOn(); saveConfig({scOff:off}); logEv('settings','Card scanning turned '+(off?'off: roll call only':'on')); fresh(); render();};
   bindStVal(); bindCp();
   Array.prototype.forEach.call(app.querySelectorAll('input[name=scuse]'),function(r){r.onchange=function(){if(r.checked){saveConfig({scUse:r.value}); render();}};});
   var l=$('#sclate'); if(l)l.onchange=function(){var n=Math.round(Number(l.value)); if(n>=0&&n<=120)saveConfig({scLate:n});};
@@ -3404,9 +3447,11 @@ function brdData(list){
     var x=t[s.id], ad=attDaysS(s.id,s.blk,T), cd=clsDays(s,T), pd=partOf(s,T).length, gr=null;
     if(G){if(T){var g=gradeOf(s,T); if(g.pct!==null)gr={v:g.pct,r:g.r,full:g.full};} else {var f=finalOf(s); if(f.v!==null)gr={v:-f.v,r:f.v,full:f.full};}}
     var part=cd?pd/cd:null;
-    if(cpSrc()==='m'){var om=0,og=0; (T?[T]:TK).forEach(function(k){var o=gradeOf(s,k).c.o; og+=o.got; om+=o.max;}); part=om>0?og/om:null; cd=om>0?2:0;}
+    var oa=oaOf(s,T);
+    if(cpSrc()==='m'||(oa&&oa.o.c)){var om=0,og=0; (T?[T]:TK).forEach(function(k){var o=gradeOf(s,k).c.o; og+=o.got; om+=o.max;}); part=om>0?og/om:null; cd=om>0?2:0;}
     else if(cpNoData())part=null;
-    return {s:s,pts:ptsIn(s,T,x),ad:ad,ac:attOf(s.id,s.blk,T),att:ad?attScore(s.id,s.blk,T)/ad:null,cd:cd,pd:pd,part:part,gr:gr,mw:missOf(s,T).length};
+    var att=ad?attScore(s.id,s.blk,T)/ad:null; if(oa&&oa.at.c)att=oa.at.m?oa.at.g/oa.at.m:null;
+    return {s:s,pts:ptsIn(s,T,x),ad:ad,ac:attOf(s.id,s.blk,T),att:att,cd:cd,pd:pd,part:part,gr:gr,mw:missOf(s,T).length};
   });
 }
 function pct(v){return v===null||v===undefined||isNaN(v)?'\u2013':Math.round(v*100)+'%';}
@@ -3551,14 +3596,25 @@ function r2(x){return Math.round(x*100)/100;}
 function trans(p){if(p===null||p===undefined||isNaN(p))return null; var k=Math.round(p*10); if(k<750)return 5; if(k>1000)k=1000; return TT[k-750]/100;}
 function fmtR(r){return (r===null||r===undefined)?'–':Number(r).toFixed(2);}
 function gbList(){return memo('gbl',function(){return Object.keys(GB.items).map(function(id){var o=GB.items[id]||{};
-  return {id:id,t:o.t,c:o.c,sj:String(o.sj||'main'),n:String(o.n||''),mx:Number(o.mx)||0,day:Number(o.day)||0,b:(o.b&&o.b.length)?o.b:[],ts:Number(o.ts)||0};})
+  return {id:id,t:o.t,c:o.c,sj:String(o.sj||'main'),n:String(o.n||''),mx:Number(o.mx)||0,day:Number(o.day)||0,b:(o.b&&o.b.length)?o.b:[],ts:Number(o.ts)||0,ci:o.ci==='o'||o.ci==='at'?o.ci:'',rp:o.rp?1:0,xs:(o.xs&&typeof o.xs==='object')?o.xs:null};})
   .filter(function(it){return TK.indexOf(it.t)>=0&&GB_LIM[it.c];})
   .sort(function(a,b){return ((a.day||99999999)-(b.day||99999999))||(a.ts-b.ts)||(a.id<b.id?-1:1);});});}
-function gbItems(blk,t,c,sj){sj=sj||sjCur(); return memo('gi'+blk+'|'+t+'|'+(c||'')+'|'+sj,function(){if(!sjTakes(sj,blk))return []; return gbList().filter(function(it){return it.t===t&&it.sj===sj&&(!c||it.c===c)&&(!it.b.length||it.b.indexOf(blk)>=0);});});}
-function gbScore(id,sid){var m=GB.sc[id]; var v=m?m[sid]:undefined; return (v===undefined||v===null||v==='')?null:Number(v);}
+function gbItems(blk,t,c,sj){sj=sj||sjCur(); return memo('gi'+blk+'|'+t+'|'+(c||'')+'|'+sj,function(){if(!sjTakes(sj,blk))return []; return gbList().filter(function(it){return !it.ci&&it.t===t&&it.sj===sj&&(!c||it.c===c)&&(!it.b.length||it.b.indexOf(blk)>=0);});});}
+/* participation or attendance brought in from a class record workbook for one student and term (null if none) */
+function gbCarry(s,t,k,sj){
+  sj=sj||sjCur(); var g=0,m=0,n=0,rp=0, b=s.blk||'';
+  gbList().forEach(function(it){if(it.ci!==k||it.t!==t||it.sj!==sj||!(it.mx>0))return; if(it.b.length&&it.b.indexOf(b)<0)return;
+    var v=gbScore(it.id,s.id); if(v===null)return; g+=v; m+=it.mx; n++; if(it.rp)rp=1;});
+  return n?{g:r2(g),m:r2(m),rp:rp}:null;
+}
+function gbCarryItems(sj){sj=sj||sjCur(); return gbList().filter(function(it){return it.ci&&it.sj===sj;});}
+function gbScore(id,sid){var m=GB.sc[id]; var v=m?m[sid]:undefined; if(v===undefined||v===null||v==='')return null; v=Number(v); return isFinite(v)?v:null;}
+/* what a score counts for: never below 0 or above the highest possible, even if one got stored that way
+   (the highest possible lowered on another device, an imported file) */
+function gbCnt(it,v){var mx=Number(it.mx)||0; return v<0?0:(mx>0&&v>mx?mx:v);}
 function gbAny(){var sj=sjCur(); return gbList().some(function(it){return it.sj===sj;});}
 function gbBlocks(){var sj=sjCur(), b=blocks().filter(function(x){return sjTakes(sj,x);}); if(sjTakes(sj,'')&&students().some(function(s){return !s.blk;}))b=b.concat(['']); return b;}
-function gbMembers(b,it,enrolledOnly){var day=it?it.day:0; return students().filter(function(s){var bb=blkOn(s,day); if(bb===b)return true; return !enrolledOnly&&!!it&&bb===null&&(s.blk||'')===b&&hasTl(s.id)&&(!s.dr||gbScore(it.id,s.id)!==null);}).sort(function(x,y){return x.name.localeCompare(y.name);});}
+function gbMembers(b,it,enrolledOnly){var day=it?it.day:0; return students().filter(function(s){var bb=blkOn(s,day); if(bb===b)return true; if(it&&it.xs&&it.xs[s.id]&&itFor(it,b)&&(it.b.length?it.b[0]===b:b===(gbBlocks()[0]||'')))return true; return !enrolledOnly&&!!it&&bb===null&&(s.blk||'')===b&&hasTl(s.id)&&(!s.dr||gbScore(it.id,s.id)!==null);}).sort(function(x,y){return x.name.localeCompare(y.name);});}
 function gbStats(it,mem){var n=0,sum=0,hi=null,lo=null; mem.forEach(function(s){var v=gbScore(it.id,s.id); if(v===null)return; n++; sum+=v; if(hi===null||v>hi)hi=v; if(lo===null||v<lo)lo=v;}); return {n:n,avg:n?sum/n:null,hi:hi,lo:lo};}
 
 /* ---- class participation part of the grade ---- */
@@ -3572,16 +3628,17 @@ function gradeOf(s,t,sj){
   return memo('g'+s.id+'|'+t+'|'+sj,function(){
     var blk=s.blk||'', C={};
     GB_C.forEach(function(c){var its=gbItemsS(s,t,c[0],sj), got=0, max=0, n=0;
-      its.forEach(function(it){max+=it.mx; var v=gbScore(it.id,s.id); if(v!==null){got+=v;n++;}});
+      its.forEach(function(it){max+=it.mx; var v=gbScore(it.id,s.id); if(v!==null){got+=gbCnt(it,v);n++;}});
       C[c[0]]={got:r2(got),max:r2(max),n:n,k:its.length};});
     var sb=stBonus(s,t,sj); if(sb&&C.e){C.e.got=r2(C.e.got+sb.add); C.e.sb=sb.add;}
     var u=stampsOn()?gpUse():'d', og=0, om=0, pv=null, pd=null, cd=0, pm=0, cps=cpSrc();
-    if(cps==='m'){var oi=gbItemsS(s,t,'o',sj), on=0; oi.forEach(function(it){om+=it.mx; var v=gbScore(it.id,s.id); if(v!==null){og+=v;on++;}}); C.o={got:r2(og),max:r2(om),pts:null,pm:0,days:null,cd:0,man:true,n:on,k:oi.length};}
+    if(cps==='m'){var oi=gbItemsS(s,t,'o',sj), on=0; oi.forEach(function(it){om+=it.mx; var v=gbScore(it.id,s.id); if(v!==null){og+=gbCnt(it,v);on++;}}); C.o={got:r2(og),max:r2(om),pts:null,pm:0,days:null,cd:0,man:true,n:on,k:oi.length};}
     else {
     if(u!=='d'){pm=ptsPerfect(blk,t); pv=Math.min(ptsIn(s,t),pm); og+=pv; om+=pm;}
     if(u!=='p'){cd=clsDays(s,t); pd=Math.min(partOf(s,t).length,cd); og+=pd; om+=cd;}
     C.o={got:r2(og),max:r2(om),pts:pv,pm:pm,days:pd,cd:cd};}
-    var ad=attDaysS(s.id,blk,t); C.at={got:ad?attScore(s.id,blk,t):0,max:ad};
+    var co=gbCarry(s,t,'o',sj); if(co){if(co.rp)C.o={got:co.g,max:co.m,pts:null,pm:0,days:null,cd:0}; else {C.o.got=r2(C.o.got+co.g); C.o.max=r2(C.o.max+co.m);} C.o.ci=co;}
+    var ad=attDaysS(s.id,blk,t), ca=gbCarry(s,t,'at',sj); if(ca&&ca.rp)ad=0; C.at={got:r2((ad?attScore(s.id,blk,t):0)+(ca?ca.g:0)),max:r2(ad+(ca?ca.m:0)),ci:ca};
     var sum=0, ws=0, full=true;
     /* A part the block has but this student was not enrolled for (joined late, dropped) is left out of their grade,
        and the other parts are scaled up, so their term can still be complete. A part the block has not had yet keeps the term "so far". */
@@ -3741,10 +3798,16 @@ function clsDayList(s,t){
 function clsDays(s,t){return clsDayList(s,t).length;}
 /* quizzes etc. that count for one student: those given to the block they were in that day */
 function gbItemsS(s,t,c,sj){
-  sj=sj||sjCur(); if(!hasTl(s.id))return gbItems(s.blk||'',t,c,sj);
+  sj=sj||sjCur();
+  var xsI=gbList().filter(function(it){return it.xs&&it.xs[s.id]&&!it.ci&&it.t===t&&it.sj===sj&&(!c||it.c===c)&&!itFor(it,s.blk||'');});
+  if(xsI.length)return memo('gx'+s.id+'|'+t+'|'+(c||'')+'|'+sj,function(){return gbItemsS0(s,t,c,sj).concat(xsI);});
+  return gbItemsS0(s,t,c,sj);
+}
+function gbItemsS0(s,t,c,sj){
+  if(!hasTl(s.id))return gbItems(s.blk||'',t,c,sj);
   return memo('gs'+s.id+'|'+t+'|'+(c||'')+'|'+sj,function(){
     return gbList().filter(function(it){
-      if(it.t!==t||it.sj!==sj||(c&&it.c!==c))return false;
+      if(it.ci||it.t!==t||it.sj!==sj||(c&&it.c!==c))return false;
       var b=blkOn(s,it.day);
       if(b===null){var cur=s.blk||''; if(!(itFor(it,cur)&&sjTakes(sj,cur)))return false; return lateZero()||gbScore(it.id,s.id)!==null;}
       return itFor(it,b)&&sjTakes(sj,b);
@@ -3771,7 +3834,7 @@ function enrWrite(sid,patch,cur){
   ENR[sid]=loc; fresh();
   db.raw.merge('enrol','all',{s:o}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
   var nb=latestBlk(loc,cur);
-  if(nb!==cur&&roster[sid]){var r=Object.assign({},roster[sid],{blk:nb}); roster[sid]=r; db.doc('roster/'+sid).set(r).catch(function(){});}
+  if(nb!==cur&&roster[sid]){var r=Object.assign({},roster[sid],{blk:nb}); roster[sid]=r; db.doc('roster/'+sid).set(r).catch(wErr('Block change'));}
 }
 function rosApply(sid){
   var r=roster[sid], a=rosAct; if(!r||!a||!db)return;
@@ -3932,7 +3995,7 @@ function recProblems(cls){
 }
 function recTitle(c){var cd=recCode(recInfo(c.sj,c.b),c.b); return (multiSj()?c.sjn+' \u00b7 ':'')+(c.b||'No block')+(cd?' \u00b7 '+cd:'');}
 function setRoster(id,patch){var r=roster[id]; if(!r||!db)return; var n=Object.assign({},r,patch); roster[id]=n; if(ROSRAW)ROSRAW[id]=Object.assign({},ROSRAW[id]||r,patch); fresh(); db.doc('roster/'+id).set(n).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
-  var o={}; RP_F.forEach(function(k){if(k in patch)o[k]=patch[k]===undefined?null:patch[k];}); if(Object.keys(o).length){var w={rp:{}}; w.rp[id]=o; XT.rp[id]=Object.assign({},XT.rp[id]||{},o); db.raw.merge('enrol','xt',w).catch(function(){});}}
+  var o={}; RP_F.forEach(function(k){if(k in patch)o[k]=patch[k]===undefined?null:patch[k];}); if(Object.keys(o).length){var w={rp:{}}; w.rp[id]=o; XT.rp[id]=Object.assign({},XT.rp[id]||{},o); db.raw.merge('enrol','xt',w).catch(wErr('Student details'));}}
 
 /* ---- the official file, kept in the database once so every device has it ---- */
 function tplListen(){
@@ -4004,17 +4067,20 @@ function recTerm(doc,rows,T,blk,sj){
     rows.forEach(function(x){for(var i=0;i<GB_LIM[c];i++)ecVal(doc,ecCol(base+OFF[c]+i)+x.r,i<its.length?gbScoreFor(its[i],x.s):null);});});
   var ex=gbItems(blk,T,'e',sj)[0]; ecVal(doc,ecCol(base+40)+'8',ex?ex.mx:null);
   rows.forEach(function(x){ecVal(doc,ecCol(base+40)+x.r,ex?gbScoreFor(ex,x.s):null);});
-  if(cpSrc()==='m'){var oi=gbItems(blk,T,'o',sj); for(var j0=0;j0<5;j0++)ecVal(doc,ecCol(base+24+j0)+'8',j0<oi.length?oi[j0].mx:null);
+  var cio=gbList().filter(function(it){return it.ci==='o'&&it.t===T&&it.sj===sj&&itFor(it,blk);}), rpo=cio.some(function(it){return it.rp;});
+  if(cpSrc()==='m'||rpo){var oi=(rpo?cio:cio.concat(gbItems(blk,T,'o',sj))).slice(0,5); for(var j0=0;j0<5;j0++)ecVal(doc,ecCol(base+24+j0)+'8',j0<oi.length?oi[j0].mx:null);
     rows.forEach(function(x){for(var j1=0;j1<5;j1++)ecVal(doc,ecCol(base+24+j1)+x.r,j1<oi.length?gbScoreFor(oi[j1],x.s):null);});}
   else {
   if(!stampsOn())u='d';
   var cd=(bdM(T)[blk]||[]).length, pm=u!=='d'?ptsPerfect(blk,T):0, slots=[];
-  if(u!=='d')slots.push(['p',pm]); if(u!=='p')slots.push(['d',cd]);
+  cio.forEach(function(it){slots.push(['c',it.mx,it]);});
+  if(u!=='d'&&pm>0)slots.push(['p',pm]); if(u!=='p'&&(cd>0||!cio.length))slots.push(['d',cd]);
   for(var j=0;j<5;j++)ecVal(doc,ecCol(base+24+j)+'8',j<slots.length&&slots[j][1]>0?slots[j][1]:null);
-  rows.forEach(function(x){var g=gradeOf(x.s,T,sj).c.o; for(var j=0;j<5;j++)ecVal(doc,ecCol(base+24+j)+x.r,j<slots.length&&slots[j][1]>0?(slots[j][0]==='p'?g.pts:g.days):null);});
+  rows.forEach(function(x){var g=gradeOf(x.s,T,sj).c.o; for(var j=0;j<5;j++)ecVal(doc,ecCol(base+24+j)+x.r,j<slots.length&&slots[j][1]>0?(slots[j][0]==='c'?gbScore(slots[j][2].id,x.s.id):(slots[j][0]==='p'?g.pts:g.days)):null);});
   }
-  var ad=attDaysFor(blk,T); ecVal(doc,ecCol(base+38)+'8',ad||null);
-  rows.forEach(function(x){ecVal(doc,ecCol(base+38)+x.r,ad?Math.min(attScore(x.s.id,x.s.blk,T),ad):null);});
+  var cia=gbList().filter(function(it){return it.ci==='at'&&it.t===T&&it.sj===sj&&itFor(it,blk);}), ad=cia.some(function(it){return it.rp;})?0:attDaysFor(blk,T), cam=cia.reduce(function(p,it){return p+it.mx;},0);
+  ecVal(doc,ecCol(base+38)+'8',(ad+cam)||null);
+  rows.forEach(function(x){var cv=0; cia.forEach(function(it){var v=gbScore(it.id,x.s.id); if(v!==null)cv+=v;}); ecVal(doc,ecCol(base+38)+x.r,(ad+cam)?r2((ad?Math.min(attScore(x.s.id,x.s.blk,T),ad):0)+cv):null);});
 }
 /* Formula cells keep the last result they were saved with. A clean template's results are old (blank names,
    "Please fill-up the required info"), and some programs show those instead of working the formula out again.
@@ -4022,7 +4088,7 @@ function recTerm(doc,rows,T,blk,sj){
 function ecStripCache(xml){
   return xml.replace(/<c\b([^>]*?)>(<f\b[^>]*\/>|<f\b[^>]*>[\s\S]*?<\/f>)(?:<v\b[^>]*\/>|<v\b[^>]*>[\s\S]*?<\/v>)<\/c>/g,function(m,a,f){return '<c'+a.replace(/\s+t="[^"]*"/,'')+'>'+f+'</c>';});
 }
-function gbScoreFor(it,s){var v=gbScore(it.id,s.id); if(v!==null)return r2(v+stBonusItem(it,s)); return null;}
+function gbScoreFor(it,s){var v=gbScore(it.id,s.id); if(v!==null)return r2(gbCnt(it,v)+stBonusItem(it,s)); return null;}
 function recClearSheet(doc){
   ['D3','D4','D5','D6','E3','E4','E5','E6'].forEach(function(a){ecVal(doc,a,null);});
   for(var r=REC_MALE;r<REC_MALE+REC_MAX;r++)recClearRow(doc,r);
@@ -4251,7 +4317,11 @@ function iaData(it){
     return {i:i,k:k,p:p,D:D,v:v,cnt:cnt,dis:dis};
   });
   var K=its.length, kr=(K>1&&vr>0)?(K/(K-1))*(1-spq/vr):null;
-  return {N:N,g:g,K:K,mean:mean,sd:Math.sqrt(vr),kr:kr,items:items,useMap:useMap,C:C};
+  /* sheets whose blanks nobody looked at (checked before this check existed, or with it turned off) */
+  var avgB=items.reduce(function(n,x){return n+(x.cnt['-']||0);},0)/Math.max(1,items.length);
+  var odd=items.filter(function(x){var b=x.cnt['-']||0; return b>=3&&b>=N*0.1&&b>=3*avgB;}).map(function(x){
+    var who=rows.filter(function(r){return !r.resp[x.i]&&!(R[r.sid]||{}).bc;}).map(function(r){return r.sid;}); return {i:x.i,b:x.cnt['-'],who:who};}).filter(function(x){return x.who.length;});
+  return {odd:odd,N:N,g:g,K:K,mean:mean,sd:Math.sqrt(vr),kr:kr,items:items,useMap:useMap,C:C};
 }
 var IA_V={keep:['Keep','ok'],revise:['Revise','am'],reject:['Reject or rewrite','rd'],key:['Check the key','rd']};
 function iaPL(p){return p>0.8?'easy':(p<=0.2?'difficult':'average');}
@@ -4267,6 +4337,8 @@ function iaHtml(id){
   var nv={keep:0,revise:0,reject:0,key:0}; A.items.forEach(function(x){nv[x.v]++;});
   h+='<div class="rtiles" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px"><div><b>'+A.N+'</b><span>sheets</span></div><div><b>'+(Math.round(A.mean*10)/10)+'</b><span>average of '+A.K+'</span></div><div><b>'+(A.kr===null?'\u2013':A.kr.toFixed(2))+'</b><span>reliability (KR-20)</span></div><div><b>'+A.g+'</b><span>in the top and bottom 27%</span></div></div>';
   h+='<p style="margin:10px 0 4px">Reliability is <b>'+iaKR(A.kr)+'</b>. <span class="ok">'+nv.keep+' keep</span> \u00b7 <span class="am">'+nv.revise+' revise</span> \u00b7 <span class="rd">'+(nv.reject+nv.key)+' reject or check the key</span>.</p>';
+  if(A.odd&&A.odd.length)h+='<div class="note" style="border-left:4px solid var(--warn,#c80)"><b>Check these papers.</b> '+(A.odd.length===1?'This item was':'These items were')+' left blank by far more students than the others. A light mark may have been read as blank, so look at the paper (or check the sheet again):'+
+    A.odd.map(function(x){return '<div style="margin-top:6px"><b>'+(A.useMap?'Question':'Item')+' '+(x.i+1)+'</b> – blank on '+x.b+' sheets: '+x.who.map(function(sid){return esc((roster[sid]||{}).name||sid);}).join('; ')+'</div>';}).join('')+'</div>';
   if(A.N<20)h+='<div class="note">Only '+A.N+' sheets: treat these numbers as rough. Item analysis is steadier with 20 or more students, so try All blocks.</div>';
   if(!A.useMap&&o.k>1)h+='<p class="mute" style="margin:4px 0">These sets were not made in this app, so each set is analysed on its own.</p>';
   var LS=OM_L.slice(0,A.C).split('');
@@ -4304,14 +4376,14 @@ function bindIa(){
 /*P37*/
 /* ===================== where class participation comes from ===================== */
 /* s: card scans (active days / class days)   m: the teacher's own score per term (score sheets in Scores)   t: a tally kept in Roll call */
-function cpSrc(){var v=config.cpSrc; return v==='m'||v==='t'?v:'s';}
+function cpSrc(){var v=config.cpSrc; if(v==='m'||v==='t')return v; return scanOn()?'s':'t';}
 var GB_O=['o','Class participation','Participation',5];
 function gbCats(){return cpSrc()==='m'?GB_C.concat([GB_O]):GB_C;}
 function gbCatName(c,i){var x=GB_C.concat([GB_O]).filter(function(y){return y[0]===c;})[0]; return x?x[i]:c;}
 function cpCard(){
   var v=cpSrc(), warn=v==='s'&&scUse()==='a';
-  return '<div class="usew" style="display:block" id="cpw"><b>Class participation is scored from</b><div class="mute" style="margin-bottom:6px">Class participation is 10% of every term grade.</div>'+
-    [['s','Card scans','active days \u00f7 class days'],['m','My own score per term','e.g. recitation out of 20; add it in Scores like a quiz'],['t','A tally I keep in Roll call','tap \u2713 next to a student who took part that day']].map(function(o){
+  return '<div class="usew" style="display:block" id="cpw"><b>Scored from</b><div class="mute" style="margin-bottom:6px">10% of every term grade.</div>'+
+    [['s','Card scans','active days \u00f7 class days'],['m','My own score per term','e.g. recitation out of 20; add it in Scores like a quiz'],['t','A tally I keep in Roll call','tap \u2713 next to a student who took part that day']].filter(function(o){return o[0]!=='s'||scanOn();}).map(function(o){
       return '<label class="opt"><input type="radio" name="cpsrc" value="'+o[0]+'"'+(v===o[0]?' checked':'')+'><span>'+o[1]+'<span class="mute" style="display:block;font-size:13px">'+o[2]+'</span></span></label>';}).join('')+
     (warn?'<div class="note bad" style="margin-top:8px"><b>Scans record attendance only</b>, so card scans give no class participation and every student would score 0 for it. Choose <b>My own score per term</b> or <b>A tally I keep in Roll call</b>, or set scans to <b>Both</b>.</div>':'')+
   '</div>';
@@ -4321,6 +4393,7 @@ function bindCp(){
 }
 /* no data at all for participation yet: show a dash, not 0% */
 function cpNoData(){
+  if(gbList().some(function(it){return it.ci==='o';}))return false;
   if(cpSrc()==='m')return !gbList().some(function(it){return it.c==='o';});
   return !Object.keys(scanDocs).length&&!(imp.part&&Object.keys(imp.part).length);
 }
@@ -4343,18 +4416,18 @@ function stCapOn(){return !!config.stCapOn;}
 function stCap(){var n=Number(config.stCap); return n>0?n:10;}
 function stValCard(){
   var on=stCapOn();
-  return '<div class="usew" style="display:block" id="stval"><b>Value of stamp points</b><div class="mute" style="margin-bottom:6px">Used when stamp points are added to scores: by themselves (below), or when you raise a score (tap a name in Totals \u2192 Grades \u2192 Raise a grade).</div>'+
+  return '<div class="usew" style="display:block" id="stval"><b>Value of stamp points</b><div class="mute" style="margin-bottom:6px">Used when points go onto the major exam (below), or in Consideration when you raise a score (tap a name in Totals, then Consideration).</div>'+
     '<div class="flex" style="align-items:center;gap:8px"><input type="number" id="strate" min="0.1" max="100" step="0.1" style="max-width:90px" value="'+stRate()+'" aria-label="Stamp points per score point"><span id="stratel">stamp point'+(stRate()===1?'':'s')+' = 1 score point</span></div>'+
     '<label class="opt" style="margin-top:10px"><input type="checkbox" id="stcapon"'+(on?' checked':'')+'>Limit how much stamps can add</label>'+
     (on?'<label for="stcap" style="margin-top:6px">Most score points stamps can add, per student per term</label><input type="number" id="stcap" min="1" max="1000" step="1" style="max-width:90px" value="'+stCap()+'">':'')+
-    '<label class="opt" style="margin-top:12px"><input type="checkbox" id="stauto"'+(config.stAuto&&gpUse()==='d'?' checked':'')+(gpUse()!=='d'?' disabled':'')+'><b>Add stamp points to the major exam by themselves</b></label>'+
-    '<div class="mute" style="margin:2px 0 0">Each term\u2019s stamps go onto that term\u2019s major exam, in whole points at the value above'+(on?' and within the limit':'')+', never above the highest score, and only for students who took the exam. The exam score itself stays as checked; Totals, the student record, the lookup page and the class record show exam + stamps.'+(gpUse()!=='d'?' <b>Not available while stamps count in class participation.</b>':'')+'</div>'+
+    '<label class="opt" style="margin-top:12px"><input type="checkbox" id="stauto"'+(config.stAuto&&gpUse()==='d'?' checked':'')+(gpUse()!=='d'?' disabled':'')+'><b>Points I use go onto the major exam</b></label>'+
+    '<div class="mute" style="margin:2px 0 0">When you tap <b>Use points</b> on a student, those points go onto the major exam of the term they are used in, in whole points at the value above'+(on?' and within the limit':'')+', never above the highest score, and only for students who took the exam. The exam score itself stays as checked; Totals, the student record, the lookup page and the class record show exam + stamps.'+(gpUse()!=='d'?' <b>Not available while stamps count in class participation.</b>':'')+'</div>'+
   '</div>';
 }
 function bindStVal(){
   var r=$('#strate'); if(r)r.onchange=function(){var n=Math.round(Number(r.value)*100)/100; if(!(n>0)||n>100){toast('Enter a value above 0');r.value=stRate();return;} saveConfig({stRate:n}); var lb=$('#stratel'); if(lb)lb.textContent='stamp point'+(n===1?'':'s')+' = 1 score point'; logEv('settings','Stamp point value set: '+n+' stamp point'+(n===1?'':'s')+' = 1 score point'); render();};
   var c=$('#stcapon'); if(c)c.onchange=function(){saveConfig({stCapOn:c.checked}); logEv('settings',c.checked?'Limit on score points from stamps turned on ('+stCap()+' per term)':'Limit on score points from stamps turned off'); render();};
-  var sa=$('#stauto'); if(sa)sa.onchange=function(){saveConfig({stAuto:sa.checked}); logEv('settings',sa.checked?'Stamp points now go onto the major exam by themselves':'Stamp points no longer go onto the major exam by themselves'); render();};
+  var sa=$('#stauto'); if(sa)sa.onchange=function(){saveConfig({stAuto:sa.checked}); logEv('settings',sa.checked?'Points used now go onto the major exam':'Stamp points no longer go onto the major exam by themselves'); render();};
   var n=$('#stcap'); if(n)n.onchange=function(){var v=Math.round(Number(n.value)); if(!(v>=1)){toast('Enter 1 or more');n.value=stCap();return;} saveConfig({stCap:v}); logEv('settings','Most score points from stamps per term: '+v);};
 }
 
@@ -4371,7 +4444,6 @@ function rzSim(s,t,id,v){
   return g;
 }
 var RZ={};
-function rzState(s){var st=RZ[s.id]||(RZ[s.id]={}); if(!st.t||TK.indexOf(st.t)<0)st.t=curT||termNow()||'p'; return st;}
 function rzItemsFor(s,t){var l=[]; gbCats().forEach(function(c){gbItemsS(s,t,c[0]).forEach(function(it){l.push(it);});}); return l;}
 function rzPlan(s){
   var st=rzState(s), t=st.t, items=rzItemsFor(s,t);
@@ -4385,7 +4457,7 @@ function rzPlan(s){
   var room=Math.max(0,it.mx-base), add=null, after=null, a;
   for(a=0;a<=Math.ceil(room);a++){var v=Math.min(it.mx,r2(base+a)), g=rzSim(s,t,it.id,v); if(g.r!==null&&g.r<=tg+1e-9){add=r2(v-base); after=g; break;}}
   P.room=room; P.add=add; P.after=after; P.best=room>0?rzSim(s,t,it.id,it.mx):now;
-  var x=totals()[s.id]||{sum:0,used:0}, avail=Math.max(0,r2(overall(s,x.sum,x.used)-stAutoUsed(s))), rate=stRate();
+  var x=totals()[s.id]||{sum:0,used:0}, avail=Math.max(0,r2(overall(s,x.sum,x.used))), rate=stRate();
   P.avail=avail; P.rate=rate;
   P.capLeft=stCapOn()?Math.max(0,r2(stCap()-rzUsedInTerm(s,t)-((stBonus(s,t)||{}).add||0))):null;
   var byPts=Math.floor(avail/rate+1e-9), lim=Math.min(byPts,Math.floor(room+1e-9));
@@ -4399,13 +4471,29 @@ function rzPlan(s){
    Whole score points only, from stamps earned in the same term, within the per-term limit and the exam's maximum,
    and only when the student has an exam score. Off whenever stamps already count in class participation. */
 function stAutoOn(){return !!config.stAuto&&stampsOn()&&gpUse()==='d';}
+/* points used with "Use points" in a term (not the ones a Raise already put on a score) */
+function stUsedPool(s,t){
+  return memo('su'+s.id+'|'+t,function(){
+    var rz={}; Object.keys(GB.x||{}).forEach(function(iid){var v=(GB.x[iid]||{})[s.id]; if(v&&Array.isArray(v.h))v.h.forEach(function(e){if(e.aw)rz[e.aw]=1;});});
+    var x=totM()[s.id], n=0; if(x)x.list.forEach(function(a){if(a.adj&&!rz[a.id]&&termOf(ymdOf(a.ts))===t)n+=Math.abs(a.pts);});
+    ((imp.uses&&imp.uses[s.id])||[]).forEach(function(e){var p=String(e).split(':'); if(termOf(p[0])===t)n+=Number(p[1])||0;});
+    return r2(n);});
+}
+/* how many score points a use of amt points in term t adds to the major exam, and how many fit */
+function stUseFit(s,t,amt){
+  var rate=stRate(), want=Math.floor((stUsedPool(s,t)+amt)/rate+1e-9), had=(stBonus(s,t)||{}).add||0;
+  var its=gbItemsS(s,t,'e'), scored=its.filter(function(it){return gbScore(it.id,s.id)!==null;});
+  var room=scored.reduce(function(p,it){return p+Math.max(0,Math.floor(it.mx-gbScore(it.id,s.id)+1e-9));},0);
+  var cap=stCapOn()?Math.max(0,Math.floor(stCap()-rzUsedInTerm(s,t)+1e-9)):Infinity;
+  return {exams:its.length,scored:scored.length,add:Math.max(0,Math.min(want,cap,scored.length?room:want)-had),fits:Math.min(cap,scored.length?room:Infinity)-had,rate:rate,name:its[0]?its[0].n:''};
+}
 function stBonus(s,t,sj){
   if(!stAutoOn())return null;
   sj=sj||sjCur();
   var main=subjects().filter(function(x){return sjTakes(x.id,s.blk||'');})[0]; if(!main||main.id!==sj)return null;
   return memo('sb'+s.id+'|'+t+'|'+sj,function(){
     var its=gbItemsS(s,t,'e',sj).filter(function(it){return gbScore(it.id,s.id)!==null;}); if(!its.length)return null;
-    var pool=ptsIn(s,t), rate=stRate(), want=Math.floor(pool/rate+1e-9);
+    var pool=stUsedPool(s,t), rate=stRate(), want=Math.floor(pool/rate+1e-9);
     if(stCapOn())want=Math.min(want,Math.max(0,Math.floor(stCap()-rzUsedInTerm(s,t)+1e-9)));
     var per={}, tot=0;
     its.forEach(function(it){var room=Math.max(0,Math.floor(it.mx-gbScore(it.id,s.id)+1e-9)), a=Math.min(room,want-tot); if(a>0){per[it.id]=a; tot+=a;}});
@@ -4535,42 +4623,130 @@ function rzPut(sid,id,v){
   var m=GB.sc[id]||(GB.sc[id]={}); m[sid]=p.v; (GB.x[id]||(GB.x[id]={}))[sid]=rec; GB.pend[id]=1; fresh();
   db.raw.merge('gbs',id,w).then(function(){gbOk(id);}).catch(function(e){gbFail(id,e);});
   var t=rzState(s).t, g=gradeOf(s,t);
-  logEv('score',TN[t]+' '+it.n+' of '+s.name+' set '+(cur===null?'blank':cur)+' \u2192 '+p.v+' in Raise a grade; grade now '+fmtR(g.r),sid);
+  logEv('score',TN[t]+' '+it.n+' of '+s.name+' set '+(cur===null?'blank':cur)+' \u2192 '+p.v+' in Consideration; grade now '+fmtR(g.r),sid);
   toast(it.n+': '+(cur===null?'blank':cur)+' \u2192 '+p.v+' \u00b7 grade '+fmtR(g.r)); render();
 }
 
 function rzCell(c,w){if(!c)return '\u2013'; if(!(c.max>0))return '<span class="mute">'+(c.ex?'left out':'none yet')+'</span>'; return r2(c.got)+'/'+r2(c.max)+'<div class="sub">'+r2(c.w)+' of '+w+(c.sb?' \u00b7 incl. +'+c.sb+' from stamps':'')+'</div>';}
-function rzBody(s){
-  var P=rzPlan(s), st=rzState(s), sid=esc(s.id), h='';
-  h+='<div class="rzterms" role="group" aria-label="Term">'+TK.map(function(k){var g=gradeOf(s,k); return '<button class="'+(k===P.t?'on':'')+'" data-rzt="'+sid+'|'+k+'" aria-pressed="'+(k===P.t)+'">'+TN[k]+'<span>'+(g.r!==null?fmtR(g.r)+(g.full?'':' so far'):'\u2013')+'</span></button>';}).join('')+'</div>';
-  if(P.err&&!P.items)return h+'<p class="mute">'+esc(P.err)+'</p>';
-  h+='<div class="rzf"><div><label for="rzit_'+sid+'">Score to raise</label><select id="rzit_'+sid+'" data-rzit="'+sid+'">'+P.items.map(function(it){var v=gbScore(it.id,s.id); return '<option value="'+esc(it.id)+'"'+(it.id===P.it.id?' selected':'')+'>'+esc(it.n)+' \u00b7 '+(v===null?'blank':v)+'/'+it.mx+'</option>';}).join('')+'</select></div>'+
-    '<div><label for="rztg_'+sid+'">Grade to reach</label><input type="number" id="rztg_'+sid+'" data-rztg="'+sid+'" min="1" max="5" step="0.01" value="'+(st.tgs!==undefined?esc(st.tgs):P.tg.toFixed(2))+'"></div></div>';
-  var ax=gbAdd(P.it.id,s.id);
-  if(ax){var su=ax.h.reduce(function(p,e){return p+(Number(e.u)||0);},0);
-    h+='<div class="note" style="margin:8px 0">'+esc(P.it.n)+(ax.f===null||ax.f===undefined?' was blank, set to <b>'+gbScore(P.it.id,s.id)+'</b>':' was raised: <b>'+r2(ax.f)+' + '+gbAddSum(ax)+'</b>')+(su?' using '+r2(su)+' stamp point'+(su===1?'':'s'):'')+' \u00b7 '+esc(fmt(ax.h[ax.h.length-1].at))+
-      ' <button class="btn ghost" style="padding:4px 10px;margin-left:6px" data-rzundo="'+esc(P.it.id)+'|'+sid+'">'+(armed==='rzu'+P.it.id+s.id?'Tap again to undo':'Undo')+'</button></div>';}
-  var typ='<div class="rzput"><label for="rzv_'+sid+'">Or type a new score for '+esc(P.it.n)+' (out of '+P.it.mx+')</label><div class="flex" style="gap:8px"><input type="number" id="rzv_'+sid+'" min="0" max="'+P.it.mx+'" step="any" inputmode="decimal" style="max-width:100px" value="'+(st.tv!==undefined?esc(st.tv):'')+'"><button class="btn ghost" data-rzputv="'+sid+'|'+esc(P.it.id)+'">Save score</button></div></div>';
-  var ways=(P.now&&P.now.r!==null&&P.now.r>P.tg+1e-9)?rzWaysHtml(s,P.t,P.tg):'';
-  if(P.err)return h+'<p class="mute">'+esc(P.err)+'</p>'+typ+ways;
-  var A=P.after||P.best, show=P.add===null?P.best:P.after;
-  h+='<table class="gb rzt"><thead><tr><th></th><th>Now</th><th>'+(P.add===null?'At full marks':'After')+'</th></tr></thead><tbody>'+GW.map(function(w){var c0=P.now.c[w[0]], c1=show.c[w[0]], ch=c0&&c1&&c0.got!==c1.got;
-      return '<tr'+(ch?' class="rzch"':'')+'><td>'+w[1]+'</td><td>'+rzCell(c0,w[2])+'</td><td>'+rzCell(c1,w[2])+'</td></tr>';}).join('')+
-    '<tr class="gtot"><td>'+(P.now.full?'Grade':'Grade so far')+'</td><td>'+gradeCell(P.now.r,P.now.full)+'<div class="sub">'+(P.now.pct===null?'':P.now.pct+'%')+'</div></td><td>'+gradeCell(show.r,show.full)+'<div class="sub">'+(show.pct===null?'':show.pct+'%')+'</div></td></tr></tbody></table>';
-  if(!P.now.full)h+='<p class="mute" style="margin:6px 0 0">The '+TN[P.t]+' still lacks some parts, so this is worked out on the grade so far.</p>';
-  if(P.now.r<=P.tg+1e-9){return h+'<p style="margin:8px 0 0"><b>Already at '+fmtR(P.now.r)+'</b>, which reaches '+P.tg.toFixed(2)+'.</p>'+typ;}
-  if(P.add===null)return h+'<p style="margin:8px 0 0"><b>'+P.tg.toFixed(2)+' cannot be reached with '+esc(P.it.n)+' alone.</b> Full marks ('+P.it.mx+') gives '+fmtR(P.best.r)+'.</p>'+ways+typ;
-  var cost=r2(P.add*P.rate);
-  h+='<p style="margin:8px 0 4px"><b>Needs +'+P.add+'</b> on '+esc(P.it.n)+' ('+P.base+' \u2192 '+r2(P.base+P.add)+' of '+P.it.mx+') to reach <b>'+fmtR(P.after.r)+'</b>.</p>';
-  var acts=[];
-  if(stampsOn()){
-    h+='<p class="mute" style="margin:0 0 6px">At '+P.rate+' stamp point'+(P.rate===1?'':'s')+' per score point that costs <b>'+cost+'</b>. '+esc(s.name.split(',')[0])+' has <b>'+P.avail+'</b>'+(P.capLeft!==null?'; this term\u2019s limit leaves room for +'+P.capLeft:'')+'.</p>';
-    if(P.add<=P.lim)acts.push('<button class="btn" data-rzuse="'+sid+'|'+P.add+'">Use '+cost+' stamp points</button>');
-    else if(P.lim>0&&P.part)acts.push('<button class="btn" data-rzuse="'+sid+'|'+P.lim+'">Use '+r2(P.lim*P.rate)+' points: +'+P.lim+' \u2192 '+fmtR(P.part.r)+'</button>');
-    else h+='<p class="mute" style="margin:0 0 6px">'+(P.capLeft===0?'This term\u2019s limit on score points from stamps is used up.':'Not enough stamp points for even +1.')+'</p>';
+/* ===== Consideration: the teacher adds points to one or more parts so a student reaches a grade ===== */
+/* the parts that can be changed here: score sheets only; attendance never; participation only when it is typed in as scores */
+function rzCats(s,t){
+  return GW.filter(function(w){return w[0]!=='at'&&(w[0]!=='o'||cpSrc()==='m');}).map(function(w){return {c:w[0],n:w[1],its:gbItemsS(s,t,w[0])};}).filter(function(c){return c.its.length;});
+}
+function rzVal(d,it,sid){return Object.prototype.hasOwnProperty.call(d,it.id)?d[it.id]:gbScore(it.id,sid);}
+function rzRoom(s,cat,d){return cat.its.reduce(function(p,it){var v=rzVal(d,it,s.id); return p+Math.max(0,Math.floor(it.mx-(v||0)+1e-9));},0);}
+/* k more points to a part: each point to the score that is lowest for its size (blank first) */
+function rzCatAdd(s,cat,d,k){
+  for(var n=0;n<k;n++){var best=null,bv=0;
+    cat.its.forEach(function(it){var v=rzVal(d,it,s.id), room=it.mx-(v||0); if(room<1-1e-9)return; var key=v===null?-1:v/it.mx; if(!best||key<bv){best=it;bv=key;}});
+    if(!best)return n; var v0=rzVal(d,best,s.id); d[best.id]=r2((v0||0)+1);}
+  return k;
+}
+/* k fewer points: from the score raised most here */
+function rzCatSub(s,cat,d,k){
+  for(var n=0;n<k;n++){var best=null,bu=0;
+    cat.its.forEach(function(it){if(!Object.prototype.hasOwnProperty.call(d,it.id))return; var b=gbScore(it.id,s.id), up=d[it.id]-(b||0); if(!best||up>bu){best=it;bu=up;}});
+    if(!best)return n; var b=gbScore(best.id,s.id), nv=r2(d[best.id]-1);
+    if(nv<=(b||0)+1e-9||(b===null&&nv<=0))delete d[best.id]; else d[best.id]=nv;}
+  return k;
+}
+function rzGot(s,cat,d){var g=0,m=0; cat.its.forEach(function(it){var v=rzVal(d,it,s.id); g+=v||0; m+=it.mx;}); return {g:r2(g),m:m};}
+function rzSimD(s,t,d){return Object.keys(d).length?rzSimMany(s,t,d):gradeOf(s,t);}
+function rzOk(g,tg){return g&&g.r!==null&&g.r<=tg+1e-9;}
+/* the lowest percent that gives the grade */
+function rzNeedPct(tg){for(var k=0;k<=1000;k++){var r=trans(k/10); if(r!==null&&r<=tg+1e-9)return k/10;} return null;}
+function rzFmtPts(n){return n===1?'1 point':r2(n)+' points';}
+/* fill the After column to reach the grade: exam first (then the parts that add most per point), even, or lowest part first */
+function rzFill(s,t,tg,mode){
+  var cats=rzCats(s,t), d={}, now=gradeOf(s,t); if(rzOk(now,tg))return d;
+  var gain=function(cat){var x={}; if(!rzCatAdd(s,cat,x,1))return -1; return (rzSimD(s,t,x).pct||0)-(now.pct||0);};
+  if(mode==='v'){
+    var rooms=cats.map(function(c){return rzRoom(s,c,{});}), build=function(f){var x={}; cats.forEach(function(c,i){rzCatAdd(s,c,x,Math.ceil(f*rooms[i]-1e-9));}); return x;};
+    if(!rzOk(rzSimD(s,t,build(1)),tg))return build(1);
+    var lo=0,hi=1; for(var i=0;i<30;i++){var mid=(lo+hi)/2; if(rzOk(rzSimD(s,t,build(mid)),tg))hi=mid; else lo=mid;} return build(hi);
   }
-  acts.push('<button class="btn ghost" data-rzset="'+sid+'|'+P.add+'">Raise to '+r2(P.base+P.add)+' without stamps</button>');
-  return h+'<div class="flex" style="gap:8px">'+acts.join('')+'</div>'+ways+typ;
+  if(mode==='l'){
+    var guard=0; while(guard++<2000){var pick=null,pr=0;
+      cats.forEach(function(c){if(rzRoom(s,c,d)<1)return; var g=rzGot(s,c,d), r=g.m?g.g/g.m:1; if(!pick||r<pr){pick=c;pr=r;}});
+      if(!pick)break; rzCatAdd(s,pick,d,1); if(rzOk(rzSimD(s,t,d),tg))break;}
+    return d;
+  }
+  var order=cats.filter(function(c){return c.c==='e';}).concat(cats.filter(function(c){return c.c!=='e';}).map(function(c){return [c,gain(c)];}).sort(function(a,b){return b[1]-a[1];}).map(function(x){return x[0];}));
+  for(var j=0;j<order.length;j++){var c=order[j], room=rzRoom(s,c,d); if(room<1)continue;
+    var full=JSON.parse(JSON.stringify(d)); rzCatAdd(s,c,full,room);
+    if(!rzOk(rzSimD(s,t,full),tg)){d=full; continue;}
+    var lo2=1,hi2=room; while(lo2<hi2){var m2=(lo2+hi2)>>1, x2=JSON.parse(JSON.stringify(d)); rzCatAdd(s,c,x2,m2); if(rzOk(rzSimD(s,t,x2),tg))hi2=m2; else lo2=m2+1;}
+    rzCatAdd(s,c,d,hi2); return d;}
+  return d;
+}
+function rzAdded(s,d){var n=0; Object.keys(d).forEach(function(id){n+=d[id]-(gbScore(id,s.id)||0);}); return r2(n);}
+function rzState(s){var st=RZ[s.id]||(RZ[s.id]={}); if(!st.t||TK.indexOf(st.t)<0)st.t=curT||termNow()||'p'; if(!st.d)st.d={}; if(!st.m)st.m=config.rzMode==='v'||config.rzMode==='l'?config.rzMode:'e'; var tg=Number(st.tg); if(!(tg>=1&&tg<=5))st.tg=3; return st;}
+function rzBody(s){
+  var st=rzState(s), t=st.t, sid=esc(s.id), d=st.d, h='', now=gradeOf(s,t), cats=rzCats(s,t), tg=st.tg;
+  h+='<div class="rzterms" role="group" aria-label="Term">'+TK.map(function(k){var g=gradeOf(s,k); return '<button class="'+(k===t?'on':'')+'" data-rzt="'+sid+'|'+k+'" aria-pressed="'+(k===t)+'">'+TN[k]+'<span>'+(g.r!==null?fmtR(g.r)+(g.full?'':' so far'):'\u2013')+'</span></button>';}).join('')+'</div>';
+  if(!cats.length)return h+'<p class="mute">No quizzes, activities, projects or exams in the '+TN[t]+' yet.</p>';
+  if(now.r===null)return h+'<p class="mute">No grade yet for the '+TN[t]+'.</p>';
+  var after=rzSimD(s,t,d), add=rzAdded(s,d), need=rzNeedPct(tg);
+  /* the target and how to get there */
+  h+='<div class="rzf2"><div><label for="rztg_'+sid+'">Grade to reach</label><div class="flex" style="gap:6px;align-items:center"><input type="number" id="rztg_'+sid+'" data-rztg="'+sid+'" min="1" max="5" step="0.01" style="max-width:90px" value="'+(st.tgs!==undefined?esc(st.tgs):tg.toFixed(2))+'">'+
+    ['3.00','2.50','2.00'].map(function(v){return '<button class="btn ghost rzq'+(Math.abs(tg-Number(v))<1e-9?' on':'')+'" data-rzq="'+sid+'|'+v+'">'+v+'</button>';}).join('')+'</div></div>'+
+    '<div><label for="rzm_'+sid+'">Add points</label><select id="rzm_'+sid+'" data-rzm="'+sid+'"><option value="e"'+(st.m==='e'?' selected':'')+'>Exam first</option><option value="v"'+(st.m==='v'?' selected':'')+'>Evenly</option><option value="l"'+(st.m==='l'?' selected':'')+'>Lowest part first</option></select></div></div>';
+  var per=cats.map(function(c){var x={}; if(!rzCatAdd(s,c,x,1))return null; var g=rzSimD(s,t,x); return [c.n,r2((g.pct||0)-(now.pct||0))];}).filter(function(x){return x&&x[1]>0;});
+  h+='<p class="rzmath">'+(need===null?'':'<b>'+tg.toFixed(2)+'</b> needs <b>'+need+'%</b>. ')+'Now <b>'+(now.pct===null?'\u2013':now.pct+'%')+'</b>'+
+    (need!==null&&now.pct!==null?(now.pct>=need?', already there.':': short by <b>'+r2(need-now.pct)+'</b>.'):'.')+
+    (per.length?' One point adds: '+per.map(function(p){return p[0].toLowerCase()+' '+p[1];}).join(', ')+'.':'')+'</p>';
+  if(!rzOk(now,tg))h+='<div class="flex" style="gap:8px;margin:0 0 8px"><button class="btn" data-rzfill="'+sid+'">Fill it in</button>'+(add?'<button class="btn ghost" data-rzclr="'+sid+'">Clear</button>':'')+'</div>';
+  else if(add)h+='<div class="flex" style="gap:8px;margin:0 0 8px"><button class="btn ghost" data-rzclr="'+sid+'">Clear</button></div>';
+  /* every part: now, - +, after */
+  h+='<table class="gb rzt rzt2"><thead><tr><th></th><th>Now</th><th aria-label="Change"></th><th>After</th></tr></thead><tbody>'+GW.map(function(w){
+    var c0=now.c[w[0]], c1=after.c[w[0]], cat=cats.filter(function(c){return c.c===w[0];})[0], ch=c0&&c1&&r2(c0.got)!==r2(c1.got);
+    var ctl='<td class="rzctl">'+(cat?'<button class="rzpm" data-rzpm="'+sid+'|'+w[0]+'|-1" aria-label="One point less on '+esc(w[1])+'"'+(cat.its.some(function(it){return Object.prototype.hasOwnProperty.call(d,it.id);})?'':' disabled')+'>\u2212</button><button class="rzpm" data-rzpm="'+sid+'|'+w[0]+'|1" aria-label="One point more on '+esc(w[1])+'"'+(rzRoom(s,cat,d)>=1?'':' disabled')+'>+</button>'
+      :'<span class="rzlock" title="'+(w[0]==='at'?'Attendance comes from Roll call':'Class participation comes from '+(cpSrc()==='t'?'the Roll call tally':'card scans'))+'">\ud83d\udd12</span>')+'</td>';
+    var det=cat?cat.its.filter(function(it){return Object.prototype.hasOwnProperty.call(d,it.id);}).map(function(it){var b=gbScore(it.id,s.id); return esc(it.n)+': '+(b===null?'blank':b)+' \u2192 '+d[it.id];}).join('<br>'):'';
+    return '<tr'+(ch?' class="rzch"':'')+'><td>'+w[1]+'</td><td>'+rzCell(c0,w[2])+'</td>'+ctl+'<td>'+rzCell(c1,w[2])+'</td></tr>'+(det?'<tr class="rzch rzdet"><td colspan="4">'+det+'</td></tr>':'');}).join('')+
+    '<tr class="gtot"><td>'+(now.full?'Grade':'Grade so far')+'</td><td>'+gradeCell(now.r,now.full)+'<div class="sub">'+(now.pct===null?'':now.pct+'%')+'</div></td><td></td><td>'+gradeCell(after.r,after.full)+'<div class="sub">'+(after.pct===null?'':after.pct+'%')+'</div></td></tr></tbody></table>';
+  if(!now.full)h+='<p class="mute" style="margin:6px 0 0">The '+TN[t]+' still lacks some parts, so this is worked out on the grade so far.</p>';
+  /* apply */
+  if(add>0){
+    var reach=rzOk(after,tg);
+    h+='<p style="margin:10px 0 4px"><b>+'+rzFmtPts(add)+'</b> in all \u2192 <b>'+fmtR(after.r)+'</b>'+(reach?'':' <span class="mute">(not yet '+tg.toFixed(2)+(Object.keys(d).length&&cats.every(function(c){return rzRoom(s,c,d)<1;})?'; every score is at full marks':'')+')</span>')+'.</p>';
+    var acts=[], rate=stRate(), cost=r2(add*rate);
+    if(stampsOn()){var x=totals()[s.id]||{sum:0,used:0}, avail=Math.max(0,r2(overall(s,x.sum,x.used))), capLeft=stCapOn()?Math.max(0,r2(stCap()-rzUsedInTerm(s,t)-((stBonus(s,t)||{}).add||0))):null;
+      if(cost<=avail+1e-9&&(capLeft===null||add<=capLeft+1e-9))acts.push('<button class="btn" data-rzgo="'+sid+'|1">Apply, using '+cost+' stamp point'+(cost===1?'':'s')+'</button>');
+      else h+='<p class="mute" style="margin:0 0 6px">'+esc(s.name.split(',')[0])+' has '+avail+' stamp point'+(avail===1?'':'s')+(capLeft!==null?' and room for +'+capLeft+' this term':'')+'; this needs '+cost+'.</p>';}
+    acts.push('<button class="btn'+(acts.length?' ghost':'')+'" data-rzgo="'+sid+'|0">Apply'+(stampsOn()?' without stamps':'')+'</button>');
+    h+='<div class="flex" style="gap:8px">'+acts.join('')+'</div>';
+  } else if(rzOk(now,tg))h+='<p style="margin:8px 0 0"><b>Already at '+fmtR(now.r)+'</b>, which reaches '+tg.toFixed(2)+'.</p>';
+  /* what was given before in this term */
+  var prev=rzItemsFor(s,t).filter(function(it){return gbAdd(it.id,s.id);});
+  if(prev.length)h+='<div class="note" style="margin:10px 0 0"><b>Given before in the '+TN[t]+'</b>'+prev.map(function(it){var ax=gbAdd(it.id,s.id), su=ax.h.reduce(function(p,e){return p+(Number(e.u)||0);},0);
+      return '<div class="flex" style="justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><span>'+esc(it.n)+': '+(ax.f===null||ax.f===undefined?'blank':r2(ax.f))+' \u2192 '+gbScore(it.id,s.id)+(su?' <span class="mute">('+r2(su)+' stamp points)</span>':'')+'</span><button class="btn ghost" style="padding:4px 10px" data-rzundo="'+esc(it.id)+'|'+sid+'">'+(armed==='rzu'+it.id+s.id?'Tap again':'Undo')+'</button></div>';}).join('')+'</div>';
+  /* typing one score directly */
+  var items=rzItemsFor(s,t), ti=items.filter(function(x){return x.id===st.it;})[0]||items[items.length-1];
+  h+='<details class="rzput"'+(st.tv!==undefined?' open':'')+'><summary>Type a score instead</summary><div class="flex" style="gap:8px;flex-wrap:wrap"><select data-rzit="'+sid+'" aria-label="Score">'+items.map(function(it){var v=gbScore(it.id,s.id); return '<option value="'+esc(it.id)+'"'+(it.id===ti.id?' selected':'')+'>'+esc(it.n)+' \u00b7 '+(v===null?'blank':v)+'/'+it.mx+'</option>';}).join('')+'</select>'+
+    '<input type="number" id="rzv_'+sid+'" min="0" max="'+ti.mx+'" step="any" inputmode="decimal" style="max-width:100px" value="'+(st.tv!==undefined?esc(st.tv):'')+'" aria-label="New score"><button class="btn ghost" data-rzputv="'+sid+'|'+esc(ti.id)+'">Save score</button></div></details>';
+  return h;
+}
+/* save the After column: every changed score at once, kept with the score before it (Undo per score) */
+function rzGo(sid,useSt){
+  if(!db){toast('Saving is not available in this view');return;}
+  var s=students().filter(function(x){return x.id===sid;})[0]; if(!s)return;
+  var st=rzState(s), t=st.t, d=st.d, ids=Object.keys(d), rate=stRate(); if(!ids.length){toast('Nothing to add');return;}
+  var add=rzAdded(s,d);
+  if(useSt){var x=totals()[s.id]||{sum:0,used:0}, avail=overall(s,x.sum,x.used); if(r2(add*rate)>avail+1e-9){toast('Not enough stamp points');return;}}
+  var ts=Date.now(), p=Promise.resolve(), parts=[];
+  ids.forEach(function(id,i){var it=GB.items[id]||{}, base=gbScore(id,sid), nv=d[id], a=r2(nv-(base||0)); if(!(a>0))return;
+    var u=useSt?r2(a*rate):0, awId=useSt?awNewId(ts+i):'';
+    p=p.then(function(){return useSt?awSave({id:awId,sid:sid,pts:-u,ts:ts+i,adj:true}):null;}).then(function(){
+      var prev=gbAdd(id,sid), step={a:a,u:u,r:useSt?rate:0,at:ts,aw:awId,set:base===null?1:0}, rec=prev?{f:prev.f,h:prev.h.concat([step])}:{f:base,h:[step]};
+      var w={s:{},x:{}}; w.s[sid]=nv; w.x[sid]=rec;
+      var m=GB.sc[id]||(GB.sc[id]={}); m[sid]=nv; (GB.x[id]||(GB.x[id]={}))[sid]=rec; GB.pend[id]=1;
+      parts.push((it.n||'score')+' '+(base===null?'blank':base)+' \u2192 '+nv);
+      return db.raw.merge('gbs',id,w).then(function(){gbOk(id);}).catch(function(e){gbFail(id,e);});});});
+  p.then(function(){fresh(); var g=gradeOf(s,t); st.d={};
+    logEv('score','Consideration for '+s.name+' ('+TN[t]+'): '+parts.join(', ')+(useSt?' using '+r2(add*rate)+' stamp points':'')+'; grade now '+fmtR(g.r),sid);
+    toast('+'+rzFmtPts(add)+' \u00b7 '+TN[t]+' grade '+fmtR(g.r)); render();})
+   .catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
 }
 function rzHtml(s){return '<div class="rzbox" id="rz_'+esc(s.id)+'">'+rzBody(s)+'</div>';}
 function rzRedraw(sid){var el=document.getElementById('rz_'+sid), s=students().filter(function(x){return x.id===sid;})[0]; if(el&&s){el.innerHTML=rzBody(s); bindRz(el);}}
@@ -4605,8 +4781,16 @@ function rzUndo(id,sid){
    .catch(function(e){gbFail(id,e);});
 }
 function bindRz(root){
-  Array.prototype.forEach.call(root.querySelectorAll('[data-rzt]'),function(b){b.onclick=function(e){e.stopPropagation(); var p=b.getAttribute('data-rzt').split('|'); var st=RZ[p[0]]||(RZ[p[0]]={}); st.t=p[1]; st.it=null; rzRedraw(p[0]);};});
-  Array.prototype.forEach.call(root.querySelectorAll('[data-rzit]'),function(el){el.onchange=function(){var sid=el.getAttribute('data-rzit'); (RZ[sid]||(RZ[sid]={})).it=el.value; rzRedraw(sid);};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzt]'),function(b){b.onclick=function(e){e.stopPropagation(); var p=b.getAttribute('data-rzt').split('|'); var st=RZ[p[0]]||(RZ[p[0]]={}); st.t=p[1]; st.it=null; st.d={}; rzRedraw(p[0]);};});
+  var stOf=function(sid){return rzState(students().filter(function(x){return x.id===sid;})[0]||{id:sid});};
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzq]'),function(b){b.onclick=function(){var p=b.getAttribute('data-rzq').split('|'), st=stOf(p[0]); st.tg=Number(p[1]); st.tgs=undefined; rzRedraw(p[0]);};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzm]'),function(el){el.onchange=function(){var sid=el.getAttribute('data-rzm'); stOf(sid).m=el.value; saveConfig({rzMode:el.value}); rzRedraw(sid);};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzfill]'),function(b){b.onclick=function(){var sid=b.getAttribute('data-rzfill'), s=students().filter(function(x){return x.id===sid;})[0]; if(!s)return; var st=rzState(s); st.d=rzFill(s,st.t,st.tg,st.m); rzRedraw(sid);};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzclr]'),function(b){b.onclick=function(){var sid=b.getAttribute('data-rzclr'); stOf(sid).d={}; rzRedraw(sid);};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzpm]'),function(b){b.onclick=function(){var p=b.getAttribute('data-rzpm').split('|'), s=students().filter(function(x){return x.id===p[0];})[0]; if(!s)return; var st=rzState(s), cat=rzCats(s,st.t).filter(function(c){return c.c===p[1];})[0]; if(!cat)return;
+    if(p[2]==='1')rzCatAdd(s,cat,st.d,1); else rzCatSub(s,cat,st.d,1); rzRedraw(p[0]);};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzgo]'),function(b){b.onclick=function(){var p=b.getAttribute('data-rzgo').split('|'); rzGo(p[0],p[1]==='1');};});
+  Array.prototype.forEach.call(root.querySelectorAll('[data-rzit]'),function(el){el.onchange=function(){var sid=el.getAttribute('data-rzit'); var st=RZ[sid]||(RZ[sid]={}); st.it=el.value; st.tv=''; rzRedraw(sid);};});
   Array.prototype.forEach.call(root.querySelectorAll('[data-rztg]'),function(el){
     var go=function(){var sid=el.getAttribute('data-rztg'), st=RZ[sid]||(RZ[sid]={}), v=Number(el.value); st.tgs=el.value; if(v>=1&&v<=5){st.tg=v; var pos=el.selectionStart; rzRedraw(sid); var n=document.getElementById('rztg_'+sid); if(n){n.focus(); try{n.setSelectionRange(pos,pos);}catch(x){}}}};
     el.oninput=go;});
@@ -4763,7 +4947,7 @@ function recImport(file,pre){
     });
     var patch={}; if(nC)patch.ci=Object.assign({},config.ci||{},ci);
     if(ri){var cur=recRI(), o={}; ['ins','dep','head','reg','sem','ay'].forEach(function(k){o[k]=cur[k]||ri[k]||'';}); patch.ri=riWithHead(o);}
-    if(Object.keys(patch).length)cfgSet(patch).catch(function(){});
+    if(Object.keys(patch).length)cfgSet(patch).catch(wErr('Class details'));
     logEv('roster','Brought in class record details: '+nS+' students updated, '+nC+' class header'+(nC===1?'':'s'));
     var msg=(pre?pre+' ':'')+(nF?'From its classes: '+(nS?nS+' student'+(nS===1?'':'s')+' updated (male/female, middle initial, course & year)':'students already up to date')+', details filled for '+nC+' class'+(nC===1?'':'es')+'.':'It has no students yet, so nothing else was filled in.');
     if(lost.length)msg+=' Not linked to a block here, because none of their students are in your class list: '+lost.join('; ')+'.';
@@ -5000,15 +5184,17 @@ function omCorners(g,W,H,L){
   for(y=0;y<sh;y++)for(x=0;x<sw;x++){var t=0; for(j=0;j<f;j++)for(i=0;i<f;i++)t+=g[(y*f+j)*W+x*f+i]; s[y*sw+x]=t/(f*f);}
   var I=new Float64Array((sw+1)*(sh+1));
   for(y=0;y<sh;y++){var rs=0; for(x=0;x<sw;x++){rs+=s[y*sw+x]; I[(y+1)*(sw+1)+x+1]=I[y*(sw+1)+x+1]+rs;}}
-  var r=Math.max(6,Math.round(sw/28)), m=new Uint8Array(sw*sh);
+  var r=Math.max(6,Math.round(sw/28)), m=new Uint8Array(sw*sh), m2=new Uint8Array(sw*sh);
   for(y=0;y<sh;y++){var y0=Math.max(0,y-r), y1=Math.min(sh,y+r+1); for(x=0;x<sw;x++){var x0=Math.max(0,x-r), x1=Math.min(sw,x+r+1), a=(y1-y0)*(x1-x0);
-    var mean=(I[y1*(sw+1)+x1]-I[y0*(sw+1)+x1]-I[y1*(sw+1)+x0]+I[y0*(sw+1)+x0])/a; m[y*sw+x]=(s[y*sw+x]<mean-18&&s[y*sw+x]<150)?1:0;}}
+    var mean=(I[y1*(sw+1)+x1]-I[y0*(sw+1)+x1]-I[y1*(sw+1)+x0]+I[y0*(sw+1)+x0])/a; m[y*sw+x]=(s[y*sw+x]<mean-18&&s[y*sw+x]<150)?1:0; m2[y*sw+x]=(m[y*sw+x]&&s[y*sw+x]<mean*0.75)?1:0;}}
   var lab=new Int32Array(sw*sh), st=new Int32Array(sw*sh), px2=new Int32Array(sw*sh), comps=[], id=0, minS=sw*0.01, maxS=sw*0.11;
-  for(i=0;i<sw*sh;i++){if(!m[i]||lab[i])continue; id++; var top=0, area=0, mnx=1e9,mny=1e9,mxx=-1,mxy=-1,sx=0,sy=0; st[top++]=i; lab[i]=id;
+  /* second pass, only blacker spots: a corner square that touched paper looking dark beside a brighter table */
+  [m,m2].forEach(function(M,pass){ if(pass)lab.fill(0); var nb0=comps.length;
+  for(i=0;i<sw*sh;i++){if(!M[i]||lab[i])continue; id++; var top=0, area=0, mnx=1e9,mny=1e9,mxx=-1,mxy=-1,sx=0,sy=0; st[top++]=i; lab[i]=id;
     var np=0;
     while(top){var p=st[--top], px=p%sw, py=(p-px)/sw; px2[np++]=p; area++; sx+=px; sy+=py; if(px<mnx)mnx=px; if(px>mxx)mxx=px; if(py<mny)mny=py; if(py>mxy)mxy=py;
-      if(px>0&&m[p-1]&&!lab[p-1]){lab[p-1]=id;st[top++]=p-1;} if(px<sw-1&&m[p+1]&&!lab[p+1]){lab[p+1]=id;st[top++]=p+1;}
-      if(py>0&&m[p-sw]&&!lab[p-sw]){lab[p-sw]=id;st[top++]=p-sw;} if(py<sh-1&&m[p+sw]&&!lab[p+sw]){lab[p+sw]=id;st[top++]=p+sw;}}
+      if(px>0&&M[p-1]&&!lab[p-1]){lab[p-1]=id;st[top++]=p-1;} if(px<sw-1&&M[p+1]&&!lab[p+1]){lab[p+1]=id;st[top++]=p+1;}
+      if(py>0&&M[p-sw]&&!lab[p-sw]){lab[p-sw]=id;st[top++]=p-sw;} if(py<sh-1&&M[p+sw]&&!lab[p+sw]){lab[p+sw]=id;st[top++]=p+sw;}}
     var bw=mxx-mnx+1, bh=mxy-mny+1;
     if(bw<minS||bh<minS||bw>maxS||bh>maxS)continue; if(bw/bh<0.4||bw/bh>2.5)continue; if(area/(bw*bh)<0.45)continue;
     if(mnx<=0||mny<=0||mxx>=sw-1||mxy>=sh-1)continue;
@@ -5016,9 +5202,10 @@ function omCorners(g,W,H,L){
        whatever the angle, so shaded circles are never taken for corner squares */
     var cxx=sx/area, cyy=sy/area, rm=0; for(var q2=0;q2<np;q2++){var pp=px2[q2], ex=pp%sw-cxx, ey=(pp-pp%sw)/sw-cyy, dd=ex*ex+ey*ey; if(dd>rm)rm=dd;}
     var rr=(Math.sqrt(rm)+0.5)/Math.sqrt(area); if(rr<0.63||rr>1.0)continue;
-    comps.push({x:sx/area*f+f/2,y:sy/area*f+f/2,a:area,bw:bw,bh:bh});}
+    var cc={x:sx/area*f+f/2,y:sy/area*f+f/2,a:area,bw:bw,bh:bh}; if(pass&&comps.slice(0,nb0).some(function(o){return Math.hypot(o.x-cc.x,o.y-cc.y)<Math.sqrt(o.a)*f*1.5;}))continue; comps.push(cc);}
+  });
   comps.sort(function(a,b){return b.a-a.a;}); comps=comps.slice(0,12);
-  if(comps.length<4)return null;
+  if(comps.length<3)return null;
   var want=L.W/L.H, best=null, n=comps.length, a,b,c,d;
   for(a=0;a<n;a++)for(b=a+1;b<n;b++)for(c=b+1;c<n;c++)for(d=c+1;d<n;d++){
     var q=[comps[a],comps[b],comps[c],comps[d]], ar=q.map(function(p){return p.a;});
@@ -5035,9 +5222,52 @@ function omCorners(g,W,H,L){
     /* the squares are about 3.6% of the sheet's width: prefer the set whose size fits the shape best */
     var fit=Math.abs(Math.sqrt(mean)*f/(side*(OM.fid/Math.sqrt(L.W*L.H)))-1);
     if(fit>0.5)continue;   /* squares far too small or too big for the shape: QR code parts or print, not the corners */
-    var sc=area*(1-Math.min(0.9,fit));
+    /* each square against the size the shape itself predicts at that corner (a tilted sheet makes near corners bigger):
+       a small print mark standing in for a corner does not fit, however the average looks */
+    var fitC=1e9; [[[0,0],[L.W,0],[L.W,L.H],[0,L.H]],[[0,0],[L.H,0],[L.H,L.W],[0,L.W]]].forEach(function(src){var Hq=omH(src,q.map(function(p){return [p.x,p.y];})); if(!Hq)return;
+      var e=0; src.forEach(function(c,k){var p0=omMap(Hq,c[0],c[1]), p1=omMap(Hq,c[0]+1,c[1]), p2=omMap(Hq,c[0],c[1]+1), det=Math.abs((p1[0]-p0[0])*(p2[1]-p0[1])-(p1[1]-p0[1])*(p2[0]-p0[0]));
+        e+=Math.abs(Math.sqrt(q[k].a)*f/(OM.fid*Math.sqrt(det))-1);}); if(e/4<fitC)fitC=e/4;});
+    if(fitC>0.6)continue; fit=Math.max(fit,Math.min(fitC,0.45));
+    /* the corners are the outermost squares: a corner-sized square left outside means a print mark is standing in for a corner */
+    var inside=function(pt){var sgn=0; for(var e2=0;e2<4;e2++){var a1=q[e2],b1=q[(e2+1)%4], z2=(b1.x-a1.x)*(pt.y-a1.y)-(b1.y-a1.y)*(pt.x-a1.x); if(Math.abs(z2)<1e-9)continue; if(!sgn)sgn=z2>0?1:-1; else if((z2>0?1:-1)!==sgn)return false;} return true;};
+    var amin=Math.min.apply(null,ar), out=comps.some(function(o){return q.indexOf(o)<0&&o.a>=amin*0.8&&!inside(o);});
+    var sc=area*(1-Math.min(0.9,fit))*(out?0.3:1);
     if(!best||sc>best.sc)best={q:q.map(function(p){return [p.x,p.y];}),sc:sc};
+    (omCorners.all||(omCorners.all=[])).push({q:q.map(function(p){return [p.x,p.y];}),sc:sc});
   }
+  /* one corner square hidden (a hand's shadow, a fold, a pen stroke): three squares that meet at a right angle,
+     with the sheet's shape, give the fourth corner; the darkest spot near it is taken as that square */
+  if(!best&&comps.length>=3){
+    var ds3=function(p,o){return Math.hypot(p.x-o.x,p.y-o.y);};
+    for(a=0;a<n;a++)for(b=0;b<n;b++)for(c=a+1;c<n;c++){if(b===a||b===c)continue;
+      var A=comps[a],B=comps[b],C=comps[c], ar3=[A.a,B.a,C.a]; if(Math.min.apply(null,ar3)/Math.max.apply(null,ar3)<0.25)continue;
+      var u=[A.x-B.x,A.y-B.y], v=[C.x-B.x,C.y-B.y], lu=Math.hypot(u[0],u[1]), lv=Math.hypot(v[0],v[1]); if(!lu||!lv)continue;
+      var cos=(u[0]*v[0]+u[1]*v[1])/(lu*lv); if(Math.abs(cos)>0.17)continue;
+      var asp3=lu/lv; if(!(Math.abs(asp3/want-1)<0.3||Math.abs(asp3*want-1)<0.3))continue;
+      var D={x:A.x+C.x-B.x,y:A.y+C.y-B.y}; if(D.x<0||D.y<0||D.x>=W||D.y>=H)continue;
+      var mean3=(A.a+B.a+C.a)/3, side3=Math.sqrt(lu*lv), fit3=Math.abs(Math.sqrt(mean3)*f/(side3*(OM.fid/Math.sqrt(L.W*L.H)))-1); if(fit3>0.5)continue;
+      /* the darkest square-sized spot near where the fourth corner should be */
+      var hs=Math.sqrt(mean3)/2, R=Math.round(hs*3), bx0=Math.round(D.x/f), by0=Math.round(D.y/f), bv=1e9, bxp=bx0, byp=by0, step=Math.max(1,Math.round(hs/3));
+      for(var yy=by0-R;yy<=by0+R;yy+=step)for(var xx=bx0-R;xx<=bx0+R;xx+=step){if(xx-hs<0||yy-hs<0||xx+hs>=sw||yy+hs>=sh)continue;
+        var x0=Math.round(xx-hs),x1=Math.round(xx+hs),y0=Math.round(yy-hs),y1=Math.round(yy+hs), sum=I[y1*(sw+1)+x1]-I[y0*(sw+1)+x1]-I[y1*(sw+1)+x0]+I[y0*(sw+1)+x0], mv=sum/((x1-x0)*(y1-y0)); if(mv<bv){bv=mv;bxp=xx;byp=yy;}}
+      var Dp={x:bxp*f+f/2,y:byp*f+f/2}; if(ds3(Dp,D)>side3*0.06)Dp=D;
+      var q3=[A,B,C,Dp], cx3=(A.x+B.x+C.x+Dp.x)/4, cy3=(A.y+B.y+C.y+Dp.y)/4;
+      q3.sort(function(p,o){return Math.atan2(p.y-cy3,p.x-cx3)-Math.atan2(o.y-cy3,o.x-cx3);});
+      var sc3=lu*lv*(1-Math.min(0.9,fit3))*0.8;
+      if(!best||sc3>best.sc)best={q:q3.map(function(p){return [p.x,p.y];}),sc:sc3};
+      (omCorners.all||(omCorners.all=[])).push({q:q3.map(function(p){return [p.x,p.y];}),sc:sc3});}
+  }
+  /* each chosen corner, re-centred on its blackest part: a shadow touching a square makes its blob bigger and pulls the centre */
+  var refine=function(pt){var cx=Math.round(pt[0]/f), cy=Math.round(pt[1]/f), rr=Math.max(4,Math.round(sw*0.03)), x,y,mn=1e9,vals=[];
+    for(y=Math.max(0,cy-rr);y<=Math.min(sh-1,cy+rr);y++)for(x=Math.max(0,cx-rr);x<=Math.min(sw-1,cx+rr);x++){var v=s[y*sw+x]; vals.push(v); if(v<mn)mn=v;}
+    vals.sort(function(a,b){return a-b;}); var hi=vals[Math.floor(vals.length*0.7)], th=mn+(hi-mn)*0.45, sx=0,sy=0,n=0;
+    if(hi-mn<40)return pt;
+    for(y=Math.max(0,cy-rr);y<=Math.min(sh-1,cy+rr);y++)for(x=Math.max(0,cx-rr);x<=Math.min(sw-1,cx+rr);x++)if(s[y*sw+x]<th){sx+=x;sy+=y;n++;}
+    if(n<4)return pt; var nx=sx/n*f+f/2, ny=sy/n*f+f/2; return Math.hypot(nx-pt[0],ny-pt[1])<rr*f*0.8?[nx,ny]:pt;};
+  /* only a corner whose blob is much bigger than the others: something (a shadow, the table) has run into it */
+  var areaAt=function(pt){var b0=null,d0=1e18; comps.forEach(function(c){var d=Math.hypot(c.x-pt[0],c.y-pt[1]); if(d<d0){d0=d;b0=c;}}); return b0?b0.a:0;};
+  var refQ=function(qq){var ar4=qq.map(areaAt), sr=ar4.slice().sort(function(a,b){return a-b;}), md=(sr[1]+sr[2])/2; return qq.map(function(p,k){return ar4[k]>md*1.6?refine(p):p;});};
+  if(best){best.q=refQ(best.q); (omCorners.all||[]).forEach(function(c){c.q=refQ(c.q);});}
   return best?best.q:null;
 }
 function omSample(g,W,H,x,y,r){
@@ -5058,7 +5288,13 @@ function omBoxS(g,W,H,Hm,cx,cy,bw,bh){
   }
   v.sort(function(p,q){return q-p;});
   var k=Math.max(1,Math.ceil(v.length*0.12)), t=0; for(n=0;n<k;n++)t+=v[n];
-  return {v:t/k,s:sm,md:v[v.length>>1]};
+  var at=function(dx,dy){var p=omMap(Hm,cx+dx,cy+dy), x=Math.round(p[0]), y=Math.round(p[1]); return (x>=0&&y>=0&&x<W&&y<H)?255-g[y*W+x]:0;};
+  /* the paper between this box and its neighbours: a shadow edge darkens it together with the box */
+  var bg=[[-0.69,0],[0.69,0],[0,-0.64],[0,0.64],[-0.69,-0.64],[0.69,-0.64],[-0.69,0.64],[0.69,0.64]].map(function(q){return at(q[0]*bw,q[1]*bh);}).sort(function(p,q){return p-q;});
+  /* a ring drawn around the box: just outside its printed edge */
+  var rg=[], ang; for(ang=0;ang<16;ang++){var th=ang/16*Math.PI*2; rg.push(Math.max(at(Math.cos(th)*bw*0.53,Math.sin(th)*bh*0.53),at(Math.cos(th)*bw*0.6,Math.sin(th)*bh*0.6),at(Math.cos(th)*bw*0.7,Math.sin(th)*bh*0.7)));}
+  rg.sort(function(p,q){return q-p;});
+  return {v:t/k,s:sm,md:v[v.length>>1],bg:(bg[3]+bg[4])/2,ring:(rg[2]+rg[3]+rg[4]+rg[5]+rg[6]+rg[7]+rg[8]+rg[9])/8};
 }
 function omBox(g,W,H,Hm,cx,cy,bw,bh){return omBoxS(g,W,H,Hm,cx,cy,bw,bh).v;}
 /* what the ink in a box looks like: only ink much darker than the printed letters counts.
@@ -5069,35 +5305,75 @@ function omShape(bx,ref,span){
   for(a=0;a<11;a++)for(b=0;b<7;b++)if(bx.s[a*7+b]>=th){n++; rows[b]=1; cols[a]=1;}
   var nr=Object.keys(rows).length, nc=Object.keys(cols).length;
   if(!n)return '';                       /* nothing dark enough to judge: keep the reading as it is (a faint mark is asked about) */
-  if(n>=23)return 'fill';
-  if(nr>=5||nc>=8)return 'line';
+  /* a stroke is one piece of ink: specks scattered over the box spread as wide as a line but are not joined */
+  var seen={}, big={n:0,nr:0,nc:0};
+  for(a=0;a<11;a++)for(b=0;b<7;b++){var k0=a*7+b; if(seen[k0]||bx.s[k0]<th)continue;
+    var st=[k0], cn=0, rr={}, cc={}; seen[k0]=1;
+    while(st.length){var k=st.pop(), x=Math.floor(k/7), y=k%7; cn++; rr[y]=1; cc[x]=1;
+      for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){var x2=x+dx, y2=y+dy, k2=x2*7+y2; if(x2<0||y2<0||x2>10||y2>6||seen[k2]||bx.s[k2]<th)continue; seen[k2]=1; st.push(k2);}}
+    if(cn>big.n)big={n:cn,nr:Object.keys(rr).length,nc:Object.keys(cc).length};}
+  if(n>=23&&big.n>=n*0.6)return 'fill';
+  if(big.nr>=5||big.nc>=8)return 'line';
+  if(n>=23)return 'part';
   if(n<=3&&nr<=2&&nc<=2)return 'dot';
   return 'part';
 }
+/* a page printed two sheets to a page and not cut, or another sheet beside it, shows more than four squares:
+   the four that give the biggest shape may belong to two sheets, so the next ones are tried before giving up */
 function omRead(img,o){
-  var W=img.width, H=img.height, g=omGray(img), L=omLayout(omVer(o)), q=omCorners(g,W,H,L);
+  var W=img.width, H=img.height, g=omGray(img), L=omLayout(omVer(o));
+  omCorners.all=[]; var q=omCorners(g,W,H,L), alts=(omCorners.all||[]).sort(function(a,b){return b.sc-a.sc;}).slice(0,6); omCorners.all=null;
   if(!q)return {ok:false,why:'corners'};
+  var r=omRead1(img,o,g,L,q), k;
+  for(k=1;k<alts.length&&!r.ok&&(r.why==='orientation'||r.why==='old'||r.why==='corners');k++){var r2=omRead1(img,o,g,L,alts[k].q);
+    /* only a reading that looks like a real sheet: the set found, the ID clear, few doubtful rows */
+    if(r2.ok&&(o.k===1||(r2.set&&!r2.setFl))&&(r2.idFl||[]).length<=1&&(r2.idd||'').indexOf('?')<0&&r2.fl.length<=Math.max(3,o.n*0.2))return r2;}
+  return r;
+}
+function omRead1(img,o,g,L,q){
+  var W=img.width, H=img.height;
   var src=[[0,0],[L.W,0],[L.W,L.H],[0,L.H]], best=null;
   for(var rot=0;rot<4;rot++){
     var dst=[q[rot%4],q[(rot+1)%4],q[(rot+2)%4],q[(rot+3)%4]], Hm=omH(src,dst); if(!Hm)continue;
     var top=Math.hypot(dst[1][0]-dst[0][0],dst[1][1]-dst[0][1]), sid=Math.hypot(dst[3][0]-dst[0][0],dst[3][1]-dst[0][1]);
     if(Math.abs((top/sid)/(L.W/L.H)-1)>0.45)continue;
     var sc=Math.hypot.apply(null,[omMap(Hm,1,0)[0]-omMap(Hm,0,0)[0],omMap(Hm,1,0)[1]-omMap(Hm,0,0)[1]]);
-    var bar=0, paper=0; for(var t=-12;t<=12;t+=4){var p=omMap(Hm,L.W/2+t,0); bar+=omSample(g,W,H,p[0],p[1],sc*0.8);}
+    var bar=0, paper=0, near=0; for(var t=-12;t<=12;t+=4){var p=omMap(Hm,L.W/2+t,0); bar+=omSample(g,W,H,p[0],p[1],sc*0.8);
+      /* the bar is a thin black line with paper right above and below it; a shadow is dark all around */
+      var pa=omMap(Hm,L.W/2+t,-5.5), pb=omMap(Hm,L.W/2+t,4.5); near+=Math.max(omSample(g,W,H,pa[0],pa[1],sc*0.8),omSample(g,W,H,pb[0],pb[1],sc*0.8));}
     [[L.W*0.32,0],[L.W*0.68,0],[L.W/2,L.H]].forEach(function(z){var p=omMap(Hm,z[0],z[1]); paper+=omSample(g,W,H,p[0],p[1],sc*0.8);});
-    var v=bar/7-paper/3; if(!best||v>best.v)best={v:v,dst:dst,Hm:Hm,sc:sc};
+    var v=Math.min(bar/7-paper/3,(bar-near)/7); if(!best||v>best.v)best={v:v,dst:dst,Hm:Hm,sc:sc};
   }
   if(!best||best.v<18)return {ok:false,why:'orientation',q:q};
   /* the version marks on the bottom edge: points on that edge are placed right whatever the paper length */
   var pap=omSample(g,W,H,omMap(best.Hm,L.W/2,L.H)[0],omMap(best.Hm,L.W/2,L.H)[1],best.sc*1.2);
-  var bits=L.bits.map(function(p){var m=omMap(best.Hm,p.x,p.y); return omSample(g,W,H,m[0],m[1],best.sc*1.2)-pap>45;});
-  if(!bits[3])return {ok:false,why:'old',q:q};
-  var ver={s:bits[0]?100:50,c:bits[1]?5:4,p:bits[2]?'l':'s'};
-  if(ver.s<o.n)return {ok:false,why:'small',ver:ver,q:q};
-  if(ver.c<o.c)return {ok:false,why:'fewch',ver:ver,q:q};
-  L=omLayout(ver); var Hm=omH([[0,0],[L.W,0],[L.W,L.H],[0,L.H]],best.dst); if(!Hm)return {ok:false,why:'orientation',q:q};
+  /* each mark is compared with the paper right beside it, so a shadow across the bottom edge is not taken for a mark */
+  var weak=false;
+  var bits=L.bits.map(function(p,i){var m=omMap(best.Hm,p.x,p.y), v=omSample(g,W,H,m[0],m[1],best.sc*1.2), nb=-1e9;
+    [-0.06,0.06].forEach(function(dx){var q2=omMap(best.Hm,p.x+L.W*dx,p.y); nb=Math.max(nb,omSample(g,W,H,q2[0],q2[1],best.sc*1.2));});
+    /* in a shadow the mark cannot be told from the paper: the exam's own settings say what this sheet was printed with */
+    if(nb-pap>45&&v-nb<25)return [o.n>50,o.c===5,o.p==='l',true][i];
+    if(Math.abs(v-pap-45)<25||nb-pap>30)weak=true;
+    return v-pap>45;});
+  var ver={s:bits[0]?100:50,c:bits[1]?5:4,p:bits[2]?'l':'s'}, verO={s:o.n>50?100:50,c:o.c===5?5:4,p:o.p==='l'?'l':'s'};
+  var bad=!bits[3]?{ok:false,why:'old',q:q}:ver.s<o.n?{ok:false,why:'small',ver:ver,q:q}:ver.c<o.c?{ok:false,why:'fewch',ver:ver,q:q}:null;
+  /* marks hard to see (shadow, glare) and not matching this exam: read it as this exam's sheet, and keep that only if it reads cleanly */
+  if(bad||(weak&&(ver.s!==verO.s||ver.c!==verO.c||ver.p!==verO.p))){
+    if(!weak)return bad;
+    var r2=omReadAt(img,o,g,best,verO,q);
+    if(r2.ok&&!r2.idFl.length&&r2.fl.length<=Math.max(3,o.n*0.2)&&(o.k===1||(r2.set&&!r2.setFl))){r2.verGuess=true; return r2;}
+    if(bad)return bad;}
+  return omReadAt(img,o,g,best,ver,q);
+}
+var OM_SHE=40, OM_GAP=0.25;
+function omReadAt(img,o,g,best,ver,q){
+  var W=img.width, H=img.height, L=omLayout(ver); var Hm=omH([[0,0],[L.W,0],[L.W,L.H],[0,L.H]],best.dst); if(!Hm)return {ok:false,why:'orientation',q:q};
   var sc=best.sc;
-  var DS=L.b.map(function(r){return r.xs.map(function(x){return omBoxS(g,W,H,Hm,x,r.y,L.bw,L.bh);});}), D=DS.map(function(r){return r.map(function(x){return x.v;});});
+  var DS=L.b.map(function(r){return r.xs.map(function(x){return omBoxS(g,W,H,Hm,x,r.y,L.bw,L.bh);});});
+  var RG=DS.map(function(row){var b=row.map(function(x){return x.bg;}); return Math.max.apply(null,b)-Math.min.apply(null,b);});
+  DS.forEach(function(row){var bgs=row.map(function(x){return x.bg;}).sort(function(a,b){return a-b;}), rb=bgs[bgs.length>>1];
+    row.forEach(function(x){var o=x.bg-rb; if(Math.abs(o)>4){x.v-=o; x.md-=o; x.ring-=o; x.s=x.s.map(function(z){return z-o;});}});});
+  var D=DS.map(function(r){return r.map(function(x){return x.v;});});
   var IDV=L.id.x.map(function(x){return L.id.y.map(function(y){return omBox(g,W,H,Hm,x,y,L.id.bw,L.id.bh);});});
   /* Each row is judged against its own middle box, which is paper: light falling unevenly across a row,
      or a shadow over part of the sheet, does not make an empty box look shaded. */
@@ -5118,12 +5394,49 @@ function omRead(img,o){
     return {a:lab[ix[0]],fl:0,f:f};
   }
   var ans=[], fl=[], extra=[];
+  /* a pen stroke running along the row (a stray line, a line under the row) also inks the paper between the boxes,
+     on both sides of the box it crosses; a real mark stays in its box */
+  var pxmm=Math.hypot(omMap(Hm,1,0)[0]-omMap(Hm,0,0)[0],omMap(Hm,1,0)[1]-omMap(Hm,0,0)[1]);
+  function omGapInk(i,j){var row=L.b[i], xs=row.xs, n=xs.length, rr=Math.max(0.6,pxmm*0.12);
+    var gx=function(k){return k<0?xs[0]-L.hp*0.5:k>=n-1?xs[n-1]+L.hp*0.5:(xs[k]+xs[k+1])/2;};
+    /* darkest point up a thin line at x, against the lighter half of that line (the paper there) */
+    var peak=function(x){var v=[]; for(var t=-0.75;t<=0.76;t+=0.06){var q=omMap(Hm,x,row.y+L.bh*t); v.push(omSample(g,W,H,q[0],q[1],rr));}
+      var a=v.slice().sort(function(u,w){return u-w;}); return a[a.length-1]-a[a.length>>2];};
+    var pb=peak(xs[j]), thr=Math.max(18,OM_GAP*pb), gp=[]; for(var k=-1;k<n;k++)gp.push(peak(gx(k)));
+    var pl=gp[j], pr=gp[j+1], far=gp.filter(function(v,k){return k!==j&&k!==j+1;});
+    if(window.__GPON)(window.__GP=window.__GP||[]).push([i+1,j,Math.round(pb)].concat(gp.map(Math.round)));
+    /* both sides of the chosen box and at least one gap farther along the row */
+    return pb>=12&&Math.min(pl,pr)>=thr&&Math.max.apply(null,far)>=thr;}
   /* the shape of each chosen mark: a dot is not an answer; a short tick or a stroke passing by is asked about */
+  /* glare: paper much brighter than the rest of the sheet washes marks out, so a blank row there is asked about */
+  var allbg=[]; DS.forEach(function(row){row.forEach(function(x){allbg.push(x.bg);});}); allbg.sort(function(a,b){return a-b;}); var sbg=allbg[allbg.length>>1];
   var PK=D.map(function(r,i){var p=pick(r,OM_L), k1='';
+    if(p.a==='-'&&DS[i].some(function(x){return x.bg<sbg-22;})){var rgx=DS[i].map(function(x){return x.ring;}), mxv=Math.max.apply(null,r), mdv2=base(r);
+      if((mxv-mdv2)/span>=0.04||(Math.max.apply(null,rgx)-base(rgx))/span>=0.1)return {a:'-',fl:1,f:[],k:'glare',alt:OM_L[r.indexOf(mxv)]};}
+    /* nothing inside the boxes: a ring drawn around one of them (a circled letter), or a very light mark, is asked about */
+    if(p.a==='-'){var rgs=DS[i].map(function(x){return x.ring;}), rmd=base(rgs), rix=rgs.map(function(v,j){return j;}).sort(function(a,b){return rgs[b]-rgs[a];});
+      var r1=(rgs[rix[0]]-rmd)/span, r2=rix.length>1?(rgs[rix[1]]-rmd)/span:0;
+      if(r1>=0.32&&r2<r1*0.5)return {a:OM_L[rix[0]],fl:1,f:[],k:'ring'};
+      if(r1>=0.17&&r2<r1*0.35)return {a:'-',fl:1,f:[],k:'ring',alt:OM_L[rix[0]]};
+      var mdv=base(r), mx2=Math.max.apply(null,r), j2=r.indexOf(mx2), sec=r.slice().sort(function(a,b){return b-a;})[1];
+      if((mx2-mdv)/span>=0.09&&(sec-mdv)<(mx2-mdv)*0.4)return {a:'-',fl:1,f:[],k:'faint',alt:OM_L[j2]};}
     if(p.a!=='-'){var ref=base(DS[i].map(function(x){return x.md;})), sh=function(L1){return omShape(DS[i][OM_L.indexOf(L1)],ref,span);};
       if(p.a==='*'){var keep=String(p.alt||'').split('').filter(function(L1){return sh(L1)!=='dot';});
-        if(keep.length===1){k1=sh(keep[0]); p={a:keep[0],fl:k1==='part'?1:p.fl,f:p.f};} else if(!keep.length)p={a:'-',fl:0};}
-      else{k1=sh(p.a); if(k1==='dot'||k1==='part')p={a:p.a,fl:1,f:p.f,alt:p.alt};}}
+        if(keep.length===1){k1=sh(keep[0]); p={a:keep[0],fl:k1==='part'?1:p.fl,f:p.f};} else if(!keep.length)p={a:'-',fl:0};
+        else{/* two or more marks: still asked about, but the app's guess is the one with by far the most ink (a check beside small dots) */
+          var th=ref+Math.max(20,0.3*span), ink=keep.map(function(L1){var bx=DS[i][OM_L.indexOf(L1)], c=0; for(var z=0;z<bx.s.length;z++)if(bx.s[z]>=th)c++; return {L:L1,c:c};}).sort(function(u,v){return v.c-u.c;});
+          if(ink[0].c>=6&&ink[1].c<=ink[0].c*0.4)p={a:ink[0].L,fl:1,f:p.f,alt:p.alt};}}
+      else{k1=sh(p.a);
+        /* barely darker than the empty boxes and no ink point clearly dark: a shadow, a smudge or the printed letter, not a mark */
+        var bx0=DS[i][OM_L.indexOf(p.a)]; if((!k1||k1==='dot')&&bx0&&bx0.v-ref<22){p={a:'-',fl:0}; k1='';}
+        else if(k1==='dot'||k1==='part')p={a:p.a,fl:1,f:p.f,alt:p.alt};}}
+    /* a shadow edge running through the row: the paper beside some boxes is much darker than beside others,
+       so a chosen letter there is asked about instead of trusted */
+    /* a different letter is circled: the mark found may be a stray stroke passing through the row */
+    if(p.a!=='-'&&p.a!=='*'&&!p.fl){var rg2=DS[i].map(function(x){return x.ring;}), rm2=base(rg2), rj=rg2.indexOf(Math.max.apply(null,rg2));
+      if(OM_L[rj]!==p.a&&(rg2[rj]-rm2)/span>=0.17&&(rg2[rj]-rg2[OM_L.indexOf(p.a)])/span>=0.12){p={a:p.a,fl:1,f:p.f,alt:(p.alt||p.a)+OM_L[rj]}; k1=k1||'ring2';}}
+    if(p.a!=='-'&&p.a!=='*'&&!p.fl&&omGapInk(i,OM_L.indexOf(p.a))){p={a:p.a,fl:1,f:p.f,alt:p.alt}; k1=k1||'stroke';}
+    if(p.a!=='-'&&p.a!=='*'&&!p.fl&&RG[i]>=OM_SHE){p={a:p.a,fl:1,f:p.f,alt:p.alt}; k1=k1||'shadow';}
     p.k=k1; return p;});
   /* single pen lines count by themselves only when this student answers with lines; on a sheet shaded fully,
      a lone line is more likely a stray stroke and is asked about */
@@ -5140,9 +5453,11 @@ function omRead(img,o){
   var idd='', idFl=[];
   IDV.forEach(function(col,j){var p=pick(col,'0123456789');
     if(p.a==='-'||p.a==='*'||p.fl){idFl.push(j); idd+='?';} else idd+=p.a;});
-  var r={ok:true,q:q,ver:ver,set:set,setFl:setFl,ans:ans,fl:fl,extra:extra,idd:idd,idFl:idFl,light:span<60,span:Math.round(span)};
+  var flI={}; fl.forEach(function(f){flI[f.i]=1;});
+  var bl=[]; ans.forEach(function(a,i){if(a==='-'&&!flI[i])bl.push(i);});
+  var r={ok:true,q:q,ver:ver,set:set,setFl:setFl,ans:ans,fl:fl,bl:bl,extra:extra,idd:idd,idFl:idFl,light:span<60,span:Math.round(span),rg:RG.slice(0,o.n)};
   try{r.nameImg=omCrop(g,W,H,Hm,L.name);}catch(e){}
-  try{r.rowImg={}; fl.slice(0,15).forEach(function(f){var b0=L.b[f.i]; r.rowImg[f.i]=omCrop(g,W,H,Hm,{x0:b0.x0-0.5,x1:b0.x0+6.2+L.c*L.hp+0.5,y0:b0.y-L.pitch*0.62,y1:b0.y+L.pitch*0.62});});
+  try{r.rowImg={}; fl.slice(0,15).map(function(f){return f.i;}).concat(bl.slice(0,40)).forEach(function(fi){var f={i:fi}, b0=L.b[f.i]; r.rowImg[f.i]=omCrop(g,W,H,Hm,{x0:b0.x0-0.5,x1:b0.x0+6.2+L.c*L.hp+0.5,y0:b0.y-L.pitch*0.62,y1:b0.y+L.pitch*0.62});});
     if(idFl.length)r.idImg=omCrop(g,W,H,Hm,{x0:0.5,x1:44,y0:L.id.top-1,y1:L.id.y[9]+L.id.ph*0.6});}catch(e){}
   /* not one of our sheets, or only part of one: almost nothing reads clearly */
   if(idFl.length>=6&&fl.length>Math.max(4,o.n*0.3))return {ok:false,why:'corners',q:q};
@@ -5180,8 +5495,8 @@ function omScore(it,a,set){
 }
 function omSave(it,sid,set,ans){
   if(!db)return false;
-  var a=ans.join(''), o={r:{}}; o.r[sid]={a:a,s:set,at:Date.now()};
-  var R=GB.res[it.id]||(GB.res[it.id]={}); R[sid]=o.r[sid];
+  var a=ans.join(''), o={r:{}}; o.r[sid]={a:a,s:set,at:Date.now()}; o.r[sid].bc=config.omblank!==0?1:db.del();
+  var R=GB.res[it.id]||(GB.res[it.id]={}); R[sid]={a:a,s:set,at:o.r[sid].at}; if(o.r[sid].bc===1)R[sid].bc=1;
   db.raw.merge('gbr',it.id,o).catch(function(e){toast('Answers not saved ('+((e&&e.code)||'error')+')');});
   var sc=omScore(it,a,set);
   if(sc!==null){var old=gbScore(it.id,sid); if(old!==sc){var w={s:{}}; w.s[sid]=sc; var m=GB.sc[it.id]||(GB.sc[it.id]={}); m[sid]=sc; GB.pend[it.id]=1; db.raw.merge('gbs',it.id,w).then(function(){gbOk(it.id);}).catch(function(e){gbFail(it.id,e);}); gbLogAdd(it.id,sid,old,sc);}}
@@ -5189,7 +5504,9 @@ function omSave(it,sid,set,ans){
 }
 function omRescore(it){
   var R=GB.res[it.id]||{}, w={s:{}}, n=0, miss=0;
-  Object.keys(R).forEach(function(sid){var r=R[sid], sc=omScore(it,String(r.a||''),r.s||'A'); if(sc===null){miss++;return;} if(gbScore(it.id,sid)!==sc){w.s[sid]=sc; n++;}});
+  Object.keys(R).forEach(function(sid){var r=R[sid];
+    if(r&&r.x&&GB.items[r.x]){var sx=omSitScore(it,String(r.a||''),r.s||'A',r.x); if(sx===null){miss++;return;} if(gbScore(r.x,sid)!==sx){var wx={s:{}}; wx.s[sid]=sx; (GB.sc[r.x]||(GB.sc[r.x]={}))[sid]=sx; db.raw.merge('gbs',r.x,wx).catch(wErr('Re-scoring')); n++;} return;}
+    var sc=omScore(it,String(r.a||''),r.s||'A'); if(sc===null){miss++;return;} if(gbScore(it.id,sid)!==sc){w.s[sid]=sc; n++;}});
   if(n){var m=GB.sc[it.id]||(GB.sc[it.id]={}); Object.keys(w.s).forEach(function(k){m[k]=w.s[k];}); db.raw.merge('gbs',it.id,w).then(function(){gbOk(it.id);}).catch(function(e){gbFail(it.id,e,'New scores');}); fresh();}
   return {n:n,miss:miss};
 }
@@ -5289,17 +5606,34 @@ function omWhyText(r){
 }
 function omHint(t){var e=document.getElementById('scres'); if(e&&!OMS.rev){e.className='res'; e.innerHTML=''; var b=document.createElement('div'); b.textContent=t; e.appendChild(b);}}
 /* one reading: check it, then save at once when everything is clear, or ask */
+/* the key this sheet was checked with, and any key that fits the answers far better:
+   another set of this exam, or a set of another exam with answer sheets (the same exam made again for another block) */
+function omFit(it,ans,set){
+  var o=omOf(it); if(!o)return null; var a=ans.join?ans.join(''):String(ans), cnt=function(k){if(!k||k.length<o.n)return -1; var s=0; for(var i=0;i<o.n;i++)if(k[i]==='*'||k[i]===a[i])s++; return s;};
+  var mine=cnt(omKeyFor(it,set)), best=null;
+  OM_L.slice(0,o.k).split('').forEach(function(x){if(x===set)return; var v=cnt(omKeyFor(it,x)); if(v>=0&&(!best||v>best.v))best={v:v,set:x,id:it.id};});
+  Object.keys(GB.items).forEach(function(id){if(id===it.id)return; var j=GB.items[id], oj=j&&j.om; if(!oj||!oj.keys||oj.n!==o.n)return;
+    Object.keys(oj.keys).forEach(function(x){var k=String(oj.keys[x]||''), v=cnt(k); if(v>=0&&(!best||v>best.v))best={v:v,set:x,id:id};});});
+  var far=best&&mine>=0&&best.v>=Math.max(mine+Math.ceil(o.n*0.25),Math.ceil(o.n*0.8));
+  return {mine:mine,key:omKeyFor(it,set),best:far?best:null};
+}
+function omFitHtml(it,F){
+  if(!F||!F.best)return '';
+  var b=F.best, j=GB.items[b.id], where=b.id===(it.id)?'the key of <b>Set '+esc(b.set)+'</b>':'the Set '+esc(b.set)+' key of <b>'+esc((j&&j.n)||'another exam')+'</b>'+(j&&j.b&&j.b.length?' ('+esc(j.b.join(', '))+')':'')+(j&&j.t&&j.t!==it.t?' in '+esc(TN[j.t]||''):'');
+  return '<div class="omw" style="border-left:4px solid var(--bad);padding-left:8px"><b>These answers fit '+where+' far better ('+b.v+' right) than the key they are checked with ('+F.mine+').</b> '+(b.id===it.id?'Check the shaded set.':'You may be checking the wrong exam, or the sets were made again after the key was copied.')+'</div>';
+}
 function omGot(r,src){
   var it=OMS.it, o=omOf(it), w=omWho(it,r.idd), sid=w.sid;
-  var prev=sid?(GB.res[it.id]||{})[sid]:null, same=prev&&prev.a===r.ans.join('')&&prev.s===(r.set||'A');
+  var prev=sid?(GB.res[it.id]||{})[sid]:null, same=prev&&prev.a===r.ans.join('')&&prev.s===(r.set||'A')&&gbScore(it.id,sid)!==null;
   if(same&&src==='cam'){omSay('dup',roster[sid].name,'Already saved \u00b7 next sheet'); return;}
   /* this session already saved another sheet with the same ID */
   var dupe=sid&&(OMS.log||[]).some(function(e){return e.sid===sid&&!e.undone;})&&!same;
-  var needs=!sid||r.fl.length||r.setFl||(o.k>1&&!r.set)||!!prev||r.extra.length||dupe;
+  var fit=(sid&&(r.set||o.k===1))?omFit(it,r.ans,r.set||'A'):null;
+  var needs=!sid||r.fl.length||(config.omblank!==0&&(r.bl||[]).length)||r.setFl||(o.k>1&&!r.set)||!!prev||r.extra.length||dupe||!!(fit&&fit.best);
   if(!needs&&OMS.auto){var sc=omSaveLogged(it,sid,r.set||'A',r.ans,r.nameImg); omBeep(true);
     omSay('ok',roster[sid].name+'  '+(sc===null?'saved':sc+' / '+o.n),'ID '+omIdFmt(r.idd)+(o.k>1?' \u00b7 Set '+r.set:'')+' \u00b7 '+(sc===null?'no answer key for set '+r.set+' yet':'saved')+' \u00b7 next sheet');
     if(src==='cam')SC.hold=performance.now()+1200; return;}
-  OMS.rev={r:r,sid:sid,who:w,set:r.set,ans:r.ans.slice(),fl:r.fl,prev:prev,dupe:dupe,src:src,q:'',img:r.nameImg||'',rowImg:r.rowImg||{},idImg:r.idImg||''}; omBeep(!r.fl.length&&!!sid);
+  OMS.rev={r:r,sid:sid,who:w,set:r.set,ans:r.ans.slice(),fl:r.fl,bl:config.omblank!==0?(r.bl||[]):[],prev:prev,dupe:dupe,src:src,q:'',img:r.nameImg||'',rowImg:r.rowImg||{},idImg:r.idImg||''}; omBeep(!r.fl.length&&!!sid);
   omRevShow();
 }
 function omBeep(ok){try{scBeep(ok);}catch(e){}}
@@ -5330,6 +5664,8 @@ function omUndoSession(){
     if(seen[e.sid])return; seen[e.sid]=1; n++;
     var R=GB.res[it.id]||(GB.res[it.id]={}), S=GB.sc[it.id]||(GB.sc[it.id]={});
     if(e.before){R[e.sid]=e.before; res.r[e.sid]=e.before;} else {delete R[e.sid]; res.r[e.sid]=db.del();}
+    if(e.tid){var St=GB.sc[e.tid]||(GB.sc[e.tid]={}), wt={s:{}}; if(e.old===null||e.old===undefined||e.old===''){delete St[e.sid]; wt.s[e.sid]=db.del();} else {St[e.sid]=e.old; wt.s[e.sid]=e.old;}
+      db.raw.merge('gbs',e.tid,wt).catch(wErr('Undo')); return;}
     if(e.old===null||e.old===undefined||e.old===''){delete S[e.sid]; scs.s[e.sid]=db.del();} else {S[e.sid]=e.old; scs.s[e.sid]=e.old;}
   });
   /* sheets saved twice in the session: the earliest "before" is the one restored (handled by going oldest first) */
@@ -5345,18 +5681,35 @@ function omRevHtml(){
   var idTxt='ID shaded: <b>'+esc(omIdFmt(R.r.idd))+'</b>'+(R.idImg?'<img class="omrowimg" alt="The ID box as photographed" src="'+R.idImg+'">':'');
   if(!R.sid){
     var why=w.why==='unclear'?'some ID digits are faint, missing or doubled':w.why==='none'?'no student in your class list has this ID':w.why==='other'?'this ID is '+esc((roster[w.other]||{}).name||'')+' of '+esc((roster[w.other]||{}).blk||'another block')+', who does not take this exam':w.why==='twice'?'two students in this exam share this ID':'';
-    var mem=omMembers(it), q=R.q.toLowerCase();
+    var mem=omMembers(it), q=R.q.toLowerCase(); w=w||{};
     h+='<div class="omq">Whose sheet is this?</div><div class="omw">'+idTxt+(why?' \u2014 '+why+'.':'')+'</div><input type="text" id="omwho" placeholder="Type a name or ID" value="'+esc(R.q)+'" autocomplete="off">'+
       '<div class="omwl">'+mem.filter(function(s){return !q||s.name.toLowerCase().indexOf(q)>=0||omIdDigits(s.sch).indexOf(q.replace(/\D/g,''))>=0&&q.replace(/\D/g,'');}).slice(0,6).map(function(s){return '<button data-omwho="'+esc(s.id)+'">'+esc(s.name)+(s.sch?' \u00b7 '+esc(s.sch):'')+(GB.res[it.id]&&GB.res[it.id][s.id]?' (checked)':'')+'</button>';}).join('')+'</div>';}
-  else h+='<div class="omq">'+esc(roster[R.sid].name)+'</div><div class="omw">'+idTxt+'</div>';
+  if(!R.sid&&w.why==='other'&&roster[w.other]){var os=Object.assign({id:w.other},roster[w.other]), own=gbItemsS(os,it.t,it.c,it.sj).filter(function(x){return x.id!==it.id;});
+    h+='<div class="omw"><b>Sat in from '+esc(os.blk||'another block')+'?</b> Their answers are checked with this '+esc(GB_ONE[it.c]||'sheet')+'\'s key.</div><div class="omwl">'+
+      own.map(function(x){var v=gbScore(x.id,os.id); return '<button data-omsit="'+esc(x.id)+'">Count it for '+esc(String(os.name).split(',')[0])+'\'s '+esc(x.n)+' ('+esc(os.blk||'')+')'+(v!==null?' \u00b7 has '+v:'')+'</button>';}).join('')+
+      (own.length&&it.c==='e'?'':'<button data-omsit="+">Add '+esc(String(os.name).split(',')[0])+' to this '+esc(GB_ONE[it.c]||'sheet')+(own.length?' as an extra':'')+'</button>')+'</div>';}
+  if(R.sid){h+='<div class="omq">'+esc(roster[R.sid].name)+'</div><div class="omw">'+idTxt+'</div>';
+    if(R.sit){var tg=R.sit==='+'?null:gbList().filter(function(x){return x.id===R.sit;})[0];
+      h+='<div class="omw"><b>Sat in from '+esc(roster[R.sid].blk||'another block')+':</b> '+(tg?'the score goes to their '+esc(tg.n)+(tg.mx!==o.n?' (out of '+tg.mx+', so it is changed to that scale)':'')+(gbScore(tg.id,R.sid)!==null?'. It replaces their '+gbScore(tg.id,R.sid)+'.':'.'):'they are added to this '+esc(GB_ONE[it.c]||'sheet')+' and it counts in their grade.')+'</div>';}}
   if(R.dupe)h+='<div class="omw"><b>Another sheet with this ID was saved in this session.</b> Check the names; saving replaces it.</div>';
   else if(R.prev)h+='<div class="omw">Already checked before ('+(omScore(it,R.prev.a,R.prev.s)===null?'no score':omScore(it,R.prev.a,R.prev.s)+'/'+o.n)+'). Saving replaces it.</div>';
   if(R.r.extra&&R.r.extra.length)h+='<div class="omw"><b>Answers are shaded after No. '+o.n+'</b> (No. '+R.r.extra.slice(0,4).join(', ')+(R.r.extra.length>4?'\u2026':'')+'). Is this sheet for "'+esc(it.n)+'"?</div>';
   if(o.k>1)h+='<div class="omrow"><span>Set</span>'+OM_L.slice(0,o.k).split('').map(function(x){return '<button data-omset="'+x+'"'+(R.set===x?' class="on"':'')+'>'+x+'</button>';}).join('')+(R.set?'':'<em>not shaded</em>')+'</div>';
   if(R.fl.length)h+='<div class="omw">Check '+(R.fl.length===1?'this item':'these items')+' against the picture: a faint mark, a stray line or dot, two marks, or a mark outside the choices. The app\'s guess is lit; tap blank if nothing was meant.</div>';
   h+=R.fl.map(function(f){return (R.rowImg&&R.rowImg[f.i]?'<img class="omrowimg" alt="No. '+(f.i+1)+' as photographed" src="'+R.rowImg[f.i]+'">':'')+'<div class="omrow"><span>No. '+(f.i+1)+'</span>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return '<button data-omans="'+f.i+'|'+x+'"'+(R.ans[f.i]===x?' class="on"':'')+'>'+(x==='-'?'blank':x)+'</button>';}).join('')+'</div>';}).join('');
+  if(R.bl&&R.bl.length){
+    /* blanks running to the last item: the student stopped there, or the exam has fewer questions than its item count */
+    var runs=[], cur=[]; R.bl.slice().sort(function(x,y){return x-y;}).forEach(function(i){if(cur.length&&i!==cur[cur.length-1]+1){runs.push(cur); cur=[];} cur.push(i);}); if(cur.length)runs.push(cur);
+    var parts=[]; runs.forEach(function(rn){if(rn.length>=5)parts.push(rn); else rn.forEach(function(i){parts.push(i);});});
+    h+='<div class="omw"><b>Left blank: '+R.bl.length+' item'+(R.bl.length===1?'':'s')+'.</b> Look at each picture. If you see a mark, even a light one, tap its letter. If they are really blank, just save.</div>';
+    var rowH=function(i){return (R.rowImg&&R.rowImg[i]?'<img class="omrowimg" alt="No. '+(i+1)+' as photographed" src="'+R.rowImg[i]+'">':'')+'<div class="omrow"><span>No. '+(i+1)+'</span>'+OM_L.slice(0,o.c).split('').concat(['-']).map(function(x){return '<button data-omans="'+i+'|'+x+'"'+(R.ans[i]===x?' class="on"':'')+'>'+(x==='-'?'blank':x)+'</button>';}).join('')+'</div>';};
+    h+=parts.map(function(x){if(typeof x==='number')return rowH(x); var k=x[0];
+      return '<details class="fold omtl" data-omtl="'+k+'"'+((R.tlOpen||{})[k]?' open':'')+'><summary><b>No. '+(k+1)+' to '+(x[x.length-1]+1)+' are all blank</b> ('+x.length+' items). Tap to see them.</summary>'+x.map(rowH).join('')+'</details>'+
+        (x[x.length-1]===o.n-1?'<div class="mute" style="font-size:.85em;margin:2px 0 6px">If this exam has only '+k+' questions, change its number of items so these rows are not counted.</div>':'');}).join('');}
   var sc=R.sid&&(R.set||o.k===1)?omScore(it,R.ans.join(''),R.set||'A'):null;
-  h+='<div class="omsc">'+(sc===null?(R.set||o.k===1?'No answer key for set '+(R.set||'A')+' yet':''):'Score '+sc+' / '+o.n)+'</div>';
+  h+='<div class="omsc">'+(sc===null?(R.sid&&(R.set||o.k===1)?'No answer key for set '+(R.set||'A')+' yet':''):'Score '+sc+' / '+o.n)+'</div>';
+  if(sc!==null){var F=omFit(it,R.ans,R.set||'A');
+    h+='<div class="mute omkey">Checked with the '+(o.k>1?'Set '+esc(R.set||'A')+' ':'')+'key of <b>'+esc(it.n||'this exam')+'</b>: <code>'+esc(String(F.key).replace(/(.{5})/g,'$1 ').trim())+'</code></div>'+omFitHtml(it,F);}
   return h+'<div class="kpa"><button data-omrev="no">Skip</button><button data-omrev="ok" class="kok"'+(R.sid&&(R.set||o.k===1)&&!R.fl.some(function(f){return OM_L.indexOf(R.ans[f.i])>=o.c||R.ans[f.i]==='*';})?'':' disabled')+'>Save</button></div></div>';
 }
 function omRevShow(){
@@ -5365,15 +5718,33 @@ function omRevShow(){
   box.innerHTML=omRevHtml(); box.style.display=OMS.rev?'block':'none'; omRevBind(box);
 }
 function omRevBind(box){
+  Array.prototype.forEach.call(box.querySelectorAll('details.omtl'),function(d){d.ontoggle=function(){if(OMS.rev){OMS.rev.tlOpen=OMS.rev.tlOpen||{}; OMS.rev.tlOpen[d.getAttribute('data-omtl')]=d.open;}};});
   Array.prototype.forEach.call(box.querySelectorAll('[data-omset]'),function(b){b.onclick=function(){OMS.rev.set=b.getAttribute('data-omset'); omRevShow();};});
   Array.prototype.forEach.call(box.querySelectorAll('[data-omans]'),function(b){b.onclick=function(){var p=b.getAttribute('data-omans').split('|'); OMS.rev.ans[Number(p[0])]=p[1]; omRevShow();};});
-  Array.prototype.forEach.call(box.querySelectorAll('[data-omwho]'),function(b){b.onclick=function(){OMS.rev.sid=b.getAttribute('data-omwho'); OMS.rev.prev=(GB.res[OMS.it.id]||{})[OMS.rev.sid]||null; omRevShow();};});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-omsit]'),function(b){b.onclick=function(){var R=OMS.rev; R.sid=R.who.other; R.sit=b.getAttribute('data-omsit'); R.prev=(GB.res[OMS.it.id]||{})[R.sid]||null; omRevShow();};});
+  Array.prototype.forEach.call(box.querySelectorAll('[data-omwho]'),function(b){b.onclick=function(){OMS.rev.sit=null; OMS.rev.sid=b.getAttribute('data-omwho'); OMS.rev.prev=(GB.res[OMS.it.id]||{})[OMS.rev.sid]||null; omRevShow();};});
   var w=box.querySelector('#omwho'); if(w){w.oninput=function(){OMS.rev.q=w.value; var p=w.selectionStart; omRevShow(); var w2=document.getElementById('omwho'); if(w2){w2.focus(); try{w2.setSelectionRange(p,p);}catch(e){}}};}
   Array.prototype.forEach.call(box.querySelectorAll('[data-omrev]'),function(b){b.onclick=function(){omRevDone(b.getAttribute('data-omrev')==='ok');};});
 }
+/* a sheet from a student who sat in with another block: the answers stay with this exam (marked with where the score went),
+   the score goes to the student's own quiz or exam, on its scale */
+function omSitScore(it,a,set,tid){var sc=omScore(it,a,set), o=omOf(it), tg=GB.items[tid]; if(sc===null||!tg)return null; var mx=Number(tg.mx)||o.n; return mx===o.n?sc:r2(sc/o.n*mx);}
+function omSaveSit(it,sid,set,ans,img,tid){
+  var R=GB.res[it.id]||(GB.res[it.id]={}), before=R[sid]?JSON.parse(JSON.stringify(R[sid])):null, old=gbScore(tid,sid), a=ans.join(''), w={r:{}};
+  w.r[sid]={a:a,s:set,at:Date.now(),x:tid}; R[sid]=w.r[sid]; db.raw.merge('gbr',it.id,w).catch(function(e){toast('Answers not saved ('+((e&&e.code)||'error')+')');});
+  var sc=omSitScore(it,a,set,tid);
+  if(sc!==null&&sc!==old){var ws={s:{}}; ws.s[sid]=sc; (GB.sc[tid]||(GB.sc[tid]={}))[sid]=sc; GB.pend[tid]=1; db.raw.merge('gbs',tid,ws).then(function(){gbOk(tid);}).catch(function(e){gbFail(tid,e);}); gbLogAdd(tid,sid,old,sc);}
+  logEv('grading',roster[sid].name+' sat in for "'+it.n+'": '+(sc===null?'saved':sc)+' counted for "'+((GB.items[tid]||{}).n||'')+'"');
+  OMS.log=OMS.log||[]; OMS.log.unshift({sid:sid,name:(roster[sid]||{}).name||sid,set:set,sc:sc,img:img||'',before:before,old:(old===undefined?null:old),it:it.id,tid:tid});
+  fresh(); omList(); return sc;
+}
 function omRevDone(ok){
   var R=OMS.rev, it=OMS.it, o=omOf(it); if(!R)return;
-  if(ok){var sc=omSaveLogged(it,R.sid,R.set||'A',R.ans,R.img); omBeep(true); if(R.src==='photo')OMP.ok++;
+  if(ok&&R.sit==='+'){var xs={}; xs[R.sid]=1; var gi=GB.items[it.id]; gi.xs=Object.assign({},gi.xs||{},xs); fresh(); db.raw.merge('gbi',it.id,{xs:xs}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
+    logEv('grading','Added '+roster[R.sid].name+' ('+(roster[R.sid].blk||'')+') to "'+it.n+'": sat in with another block');}
+  if(ok&&R.sit&&R.sit!=='+'){var sc0=omSaveSit(it,R.sid,R.set||'A',R.ans,R.img,R.sit); omBeep(true); if(R.src==='photo')OMP.ok++;
+    if(R.src==='cam')omSay('ok',roster[R.sid].name+'  '+(sc0===null?'saved':sc0),'counted for their own block \u00b7 next sheet');}
+  else if(ok){var sc=omSaveLogged(it,R.sid,R.set||'A',R.ans,R.img); omBeep(true); if(R.src==='photo')OMP.ok++;
     if(R.src==='cam')omSay('ok',roster[R.sid].name+'  '+(sc===null?'saved':sc+' / '+o.n),'saved \u00b7 next sheet');}
   OMS.rev=null; OMS.last=null; OMS.same=0;
   if(R.src==='cam'){var box=document.getElementById('scomr'); if(box){box.style.display='none'; box.innerHTML='';} SC.hold=performance.now()+1200;}
@@ -5795,6 +6166,7 @@ function omCard(it,b){
   var h='<div class="card"><h2>Answer sheets</h2><p class="mute" style="margin-top:0">'+o.n+' items, A\u2013'+OM_L[o.c-1]+(o.k>1?', sets '+sets.join(', '):'')+', half-page sheets on '+(o.p==='l'?'long':'short')+' bond. '+nres+' checked.</p>'+
     '<div class="flex"><button class="btn" id="omcheck">Check answer sheets</button></div>'+
     '<div class="flex" style="margin-top:8px"><input type="number" id="omcopies" min="1" max="400" value="'+(omKeyDraft.copies||Math.max(2,mem.length+(mem.length%2)))+'" style="width:80px" aria-label="Copies"><button class="btn ghost" id="omprint">Print answer sheets</button><label class="opt" style="margin:0 0 0 auto"><input type="checkbox" id="omauto"'+(config.omauto!==0?' checked':'')+'>Save clear sheets by themselves</label></div>'+
+    '<div class="flex" style="justify-content:flex-end;margin-top:4px"><label class="opt" style="margin:0"><input type="checkbox" id="omblank"'+(config.omblank!==0?' checked':'')+'>Show me every blank answer before saving</label></div>'+
     '<p class="mute" style="margin:6px 0 0">One sheet for everyone: the '+omVer(o).s+'-item sheet, A\u2013'+OM_L[omVer(o).c-1]+', '+(o.p==='l'?'long':'short')+' bond, 2 per page. Students shade their school ID; photocopies are fine, and the same sheet works for any exam up to '+omVer(o).s+' items.</p>'+
     omNoId(it)+
     '<label for="omf" style="margin-top:12px">Or check photos or scanned images of the sheets</label><input type="file" id="omf" accept="image/*" multiple>'+
@@ -5851,11 +6223,12 @@ function bindOmr(app){
   var cp=$('#omcopies'); if(cp)cp.oninput=function(){omKeyDraft.copies=cp.value;};
   var p=$('#omprint'); if(p)p.onclick=function(){omPrint(it,Number(omKeyDraft.copies||(cp&&cp.value)||2));};
   var au=$('#omauto'); if(au)au.onchange=function(){saveConfig({omauto:au.checked?1:0});};
+  var ab=$('#omblank'); if(ab)ab.onchange=function(){saveConfig({omblank:ab.checked?1:0});};
   var f=$('#omf'); if(f)f.onchange=function(){if(f.files&&f.files.length)omPhotos(f.files);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-omk]'),function(el){el.oninput=function(){omKeyDraft[el.getAttribute('data-omk')]=el.value;};});
   var qo=$('#qzok'); if(qo)qo.oninput=function(){omKeyDraft.ok=qo.value; var l=qo.previousElementSibling&&qo.previousElementSibling.querySelector('.mute'); if(l)l.textContent='('+qo.value.toUpperCase().replace(/[^A-H*]/g,'').length+' of '+omOf(it).n+')';};
   var qd=$('#qzdrop'); if(qd)qd.onclick=function(){var o=omOf(it), nom=Object.assign({},o); delete nom.qz; GB.items[it.id]=Object.assign({},GB.items[it.id],{om:nom});
-    db.raw.merge('gbi',it.id,{om:{qz:db.del()}}).catch(function(){}); omKeyDraft={blank:omKeyDraft.blank}; fresh(); render(); toast('Each set\'s key can now be typed on its own');};
+    db.raw.merge('gbi',it.id,{om:{qz:db.del()}}).catch(wErr('Answer key change')); omKeyDraft={blank:omKeyDraft.blank}; fresh(); render(); toast('Each set\'s key can now be typed on its own');};
   bindQz(it);
   var ks=$('#omkeys'); if(ks)ks.onclick=function(){
     var o=omOf(it), keys=Object.assign({},o.keys||{}), bad=[];
@@ -5897,7 +6270,7 @@ function viewScores(){
   if(gbForm)return h+gbFormHtml(b,t);
   if(db&&!GB.il)return h+'<div class="card"><div class="empty">Loading…</div></div>';
   var mem=gbMembers(b);
-  gbCats().forEach(function(c){
+  gbCats().filter(function(c){return c[0]!=='o';}).forEach(function(c){
     var its=gbItems(b,t,c[0]), full=its.length>=c[3];
     h+='<div class="card"><h2>'+c[1]+'<span class="cnt">'+its.length+' of '+c[3]+'</span></h2>';
     if(!its.length)h+='<p class="mute" style="margin:0">None for '+TN[t]+' yet.</p>';
@@ -5906,8 +6279,39 @@ function viewScores(){
         '<div class="tot">'+st.n+'/'+mi.length+'<div class="sub">'+(st.n?Math.round(st.avg/it.mx*100)+'% average':'not scored')+'</div></div></div>';}).join('');
     h+='<div class="flex" style="margin-top:8px"><button class="btn ghost" data-gba="'+c[0]+'"'+(full||!db?' disabled':'')+'>Add '+(c[0]==='e'?'the':(c[0]==='a'?'an':'a'))+' '+GB_ONE[c[0]]+'</button>'+(full?'<span class="mute">'+(c[3]===1?'The class record has one exam column per term.':'All '+c[3]+' columns of the class record are used.')+'</span>':'')+'</div></div>';
   });
-  h+='<div class="card"><h2>Filled in for you</h2><p class="mute" style="margin:0">'+(cpSrc()==='m'?'Attendance comes from your roll call, counted in the term its date falls in. Class participation is the participation scores above.':'Class participation comes from your '+(cpSrc()==='t'?'tally in Roll call':'scans'+(stampsOn()?' and stamps':''))+', and attendance from your roll call. Each is counted in the term its date falls in, so there is nothing to type for them.')+' To change where class participation comes from, open Setup → Cards &amp; lookup.</p></div>';
+  h+=cpSection(b,t)+attLine(b,t);
+  if(0)h+='<div class="card"><h2>Filled in for you</h2><p class="mute" style="margin:0">'+(cpSrc()==='m'?'Attendance comes from your roll call, counted in the term its date falls in. Class participation is the participation scores above.':'Class participation comes from your '+(cpSrc()==='t'?'tally in Roll call':'scans'+(stampsOn()?' and stamps':''))+', and attendance from your roll call. Each is counted in the term its date falls in, so there is nothing to type for them.')+' To change where class participation comes from, open Setup → Cards &amp; lookup.</p></div>';
   return h+'<div class="card"><h2>Class record and grade sheet</h2><p class="mute" style="margin:0 0 10px">The full TMC E-Class Record and the printable grade sheet are made in Totals \u2192 Records.</p><button class="btn ghost" id="gorecs">Open Records</button></div>'+seedCard();
+}
+/* class participation for one block and term, however it is recorded; it shows what the grade already uses, and stores nothing itself */
+function cpSection(b,t){
+  var src=cpSrc(), mem=gbMembers(b).filter(function(s){return !s.dr;}), sj=sjCur();
+  var cio=gbList().filter(function(it){return it.ci==='o'&&it.t===t&&it.sj===sj&&itFor(it,b);}), rp=cio.some(function(it){return it.rp;});
+  var own={s:'days with a card scan, out of the class days',t:'days ticked \u2713 in Roll call, out of the class days',m:'the participation sheets below'}[src];
+  var counted=cio.length?(rp?'the class record total'+(src==='m'?'; the participation sheets here are not added':'; '+(src==='t'?'Roll call \u2713 days':'scanned days')+' in the '+TN[t]+' are not added'):own+', plus the class record total'):own;
+  var h='<div class="card" id="cpsec"><h2>Class participation<span class="cnt">10% of the grade</span></h2><p style="margin:0 0 8px">Counted for the '+TN[t]+': '+counted+'.</p>';
+  if(src==='m'){var its=gbItems(b,t,'o'), full=its.length>=GB_O[3];
+    if(!its.length)h+='<p class="mute" style="margin:0">No participation sheets for '+TN[t]+' yet.</p>';
+    h+=its.map(function(it){var mi=gbMembers(b,it,true), st=gbStats(it,mi);
+      return '<div class="row clk" data-gbo="'+esc(it.id)+'"><div class="nm">'+esc(it.n)+'<div class="sub">'+(it.day?esc(dayStr(it.day)):'No date')+' \u00b7 out of '+it.mx+'</div></div><div class="tot">'+st.n+'/'+mi.length+'<div class="sub">'+(st.n?Math.round(st.avg/it.mx*100)+'% average':'not scored')+'</div></div></div>';}).join('');
+    h+='<div class="flex" style="margin:8px 0"><button class="btn ghost" data-gba="o"'+(full||!db?' disabled':'')+'>Add a participation sheet</button></div>';}
+  cio.forEach(function(it){var mi=gbMembers(b,it,true), st=gbStats(it,mi);
+    h+='<div class="row clk" data-gbo="'+esc(it.id)+'"><div class="nm">From the class record<div class="sub">'+(rp?'used in place':'added')+' \u00b7 out of '+it.mx+' \u00b7 tap to change a total</div></div><div class="tot">'+st.n+'/'+mi.length+'<div class="sub">'+(st.n?r2(st.avg)+' average':'none')+'</div></div></div>';});
+  if(src!=='m'&&!(cio.length&&rp))h+='<p class="mute" style="margin:6px 0">'+(src==='t'?'Record more in Roll call: tap \u2713 next to a student who took part.':'Scan cards in the Scan tab. To add or take away a day, tap the student in Totals and open Class participation.')+'</p>';
+  if(mem.length){var rows=mem.map(function(s){var c=gradeOf(s,t).c.o||{}, bits=[];
+      if(c.ci)bits.push('class record '+c.ci.g+'/'+c.ci.m);
+      if(c.days!==null&&c.days!==undefined&&c.cd>0)bits.push(c.days+' of '+c.cd+' days');
+      if(c.pts!==null&&c.pts!==undefined&&c.pm>0)bits.push(c.pts+' of '+c.pm+' points');
+      return '<div class="cprow"><span>'+esc(s.name)+'</span><span><b>'+(c.max>0?r2(c.got)+'/'+r2(c.max):'\u2013')+'</b>'+(bits.length>1?'<span class="mute"> '+esc(bits.join(' + '))+'</span>':'')+'</span></div>';}).join('');
+    h+='<details class="cpall"><summary>Each student ('+mem.length+')</summary>'+rows+'</details>';}
+  h+='<p class="mute" style="margin:8px 0 0;font-size:13px">How participation is recorded is set in Setup \u2192 Grading.</p></div>';
+  return h;
+}
+/* attendance: always from Roll call (plus any class record total), changed only there */
+function attLine(b,t){
+  var mem=gbMembers(b).filter(function(s){return !s.dr;}); if(!mem.length)return '';
+  var g=0,m=0,ci=0,rp=false; mem.forEach(function(s){var c=gradeOf(s,t).c.at||{}; g+=c.got||0; m+=c.max||0; if(c.ci){ci++; if(c.ci.rp)rp=true;}});
+  return '<div class="card"><h2>Attendance<span class="cnt">10% of the grade</span></h2><p style="margin:0">'+(m>0?'Class average '+Math.round(g/m*100)+'% for the '+TN[t]+'.':'No attendance for the '+TN[t]+' yet.')+' '+(ci?(rp?'The class record total is used for this term.':'Roll call days plus the class record total.'):'From Roll call.')+'</p><p class="mute" style="margin:4px 0 0;font-size:13px">Changed only in Roll call, so the roll call and the grade always agree.</p></div>';
 }
 function gbFormHtml(b,t){
   var f=gbForm, ed=f.id?GB.items[f.id]:null, multi=blocks().length>1, eb=ed&&ed.b&&ed.b.length>1?ed.b:null;
@@ -5947,12 +6351,12 @@ function gbFormSave(){
   var id=f.id||('i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   var om0=ed&&ed.om&&ed.om.n?ed.om:null, om=null;
   if(f.om&&f.om.on){om={n:Math.round(Number(f.om.n)),c:Number(f.om.c)===5?5:4,k:Math.max(1,Math.min(8,Number(f.om.k)||1)),p:f.om.p==='l'?'l':'s',keys:om0&&om0.keys?om0.keys:{}};
+    if(om0&&om0.qz&&om0.n===om.n&&om0.k===om.k&&om0.c===om.c)om.qz=om0.qz;
     var nres=Object.keys(GB.res[f.id]||{}).length;
     if(om0&&nres&&(om0.n!==om.n||om0.c!==om.c||om0.k!==om.k)){toast(nres+' sheets are already checked with '+om0.n+' items. Make a new one instead of changing it.');return;}
     if(om0&&om0.n!==om.n){var kk={}; Object.keys(om.keys).forEach(function(x){if(String(om.keys[x]).length===om.n)kk[x]=om.keys[x];}); om.keys=kk;}}
-  var o={t:t,c:f.c,sj:ed?(ed.sj||'main'):sjCur(),n:n,mx:mx,day:day,b:tb,ts:ed?(Number(ed.ts)||Date.now()):Date.now()};
-  if(om)o.om=om;
-  if(ed&&ed.hw)o.hw=ed.hw;
+  var o=Object.assign({},ed||{},{t:t,c:f.c,sj:ed?(ed.sj||'main'):sjCur(),n:n,mx:mx,day:day,b:tb,ts:ed?(Number(ed.ts)||Date.now()):Date.now()});
+  if(om)o.om=om; else delete o.om;
   db.raw.set('gbi',id,o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});
   GB.items[id]=o; fresh();
   logEv('grading',(ed?'Changed ':'Added ')+TN[t]+' '+GB_ONE[f.c]+' "'+n+'", out of '+mx+(tb.length?', '+tb.join(', '):', every block')+(day?', '+dayStr(day):''));
@@ -5963,7 +6367,7 @@ function gbDelete(id){
   var keep=JSON.parse(JSON.stringify(o)), ks=JSON.parse(JSON.stringify(GB.sc[id]||{})), n=Object.keys(ks).length;
   gbLogFlush();
   var kr=JSON.parse(JSON.stringify(GB.res[id]||{}));
-  db.doc('gbi/'+id).delete().catch(function(){}); db.doc('gbs/'+id).delete().catch(function(){}); db.doc('gbr/'+id).delete().catch(function(){});
+  var de=wErr('Delete'); db.doc('gbi/'+id).delete().catch(de); db.doc('gbs/'+id).delete().catch(de); db.doc('gbr/'+id).delete().catch(de);
   delete GB.items[id]; delete GB.sc[id]; delete GB.res[id]; fresh(); gbOpen=null;
   logEv('grading','Deleted '+TN[o.t]+' '+GB_ONE[o.c]+' "'+o.n+'" and its '+n+' score'+(n===1?'':'s'));
   toast('Deleted "'+o.n+'"',{delete:function(){
@@ -5983,6 +6387,8 @@ function gbSheet(id,b,t){
     .sort(function(x,y){return (x.blk||'').localeCompare(y.blk||'')||x.name.localeCompare(y.name);});}
   else{if(!applies)return h+'<div class="card"><div class="empty">This '+GB_ONE[it.c]+' is not given to '+esc(b||'students with no block')+'. Pick another block above, or find a name below.</div><div class="sheettools"><input type="text" id="gbq" placeholder="Find a name or school ID, any block" value="'+esc(gbQ)+'" autocomplete="off"></div></div>'; rows=mem;}
   var blanks=enr.filter(function(s){return gbScore(id,s.id)===null;});
+  var odd=students().filter(function(s){var v=gbScore(id,s.id); return v!==null&&(v<0||v>it.mx);});
+  if(odd.length)h+='<div class="note" style="border-left:4px solid var(--bad)"><b>'+odd.length+' score'+(odd.length===1?' is':'s are')+' outside 0 to '+it.mx+':</b> '+odd.slice(0,8).map(function(s){return esc(s.name)+' ('+esc(String(gbScore(id,s.id)))+')';}).join('; ')+(odd.length>8?'\u2026':'')+'. Each counts as '+it.mx+' (or 0) in the grade until you correct it.</div>';
   if(gbOnlyBlank)rows=rows.filter(function(s){return gbScore(id,s.id)===null;});
   if(gbHow(it)==='o')h+=omCard(it,b);
   h+='<div class="card"><div class="sheettools"><input type="text" id="gbq" placeholder="Find a name or school ID, any block" value="'+esc(gbQ)+'" autocomplete="off"><label class="opt" style="margin:0"><input type="checkbox" id="gbblank"'+(gbOnlyBlank?' checked':'')+'>Only those still blank</label></div>'+
@@ -6028,7 +6434,12 @@ function gbPut(id,sid,raw){
   delete gbBad[sid];
   var old=gbScore(id,sid); if(p.v===old)return true;
   var o={s:{}}; o.s[sid]=p.v===null?db.del():p.v;
-  var m=GB.sc[id]||(GB.sc[id]={}); if(p.v===null)delete m[sid]; else m[sid]=p.v; GB.pend[id]=1; fresh();
+  var m=GB.sc[id]||(GB.sc[id]={}); if(p.v===null)delete m[sid]; else m[sid]=p.v; GB.pend[id]=1;
+  if(p.v===null)Object.keys(GB.res).forEach(function(eid){var r0=GB.res[eid]&&GB.res[eid][sid]; if(eid!==id&&r0&&r0.x===id){var rx={r:{}}; rx.r[sid]=db.del(); delete GB.res[eid][sid]; db.raw.merge('gbr',eid,rx).catch(wErr('Freeing the sheet')); toast('Score removed; the sheet it came from can be scanned again');}});
+  if(p.v===null&&GB.res[id]&&GB.res[id][sid]){var rr={r:{}}; rr.r[sid]=db.del(); delete GB.res[id][sid];
+    db.raw.merge('gbr',id,rr).catch(function(e){toast('Checked sheet not removed ('+((e&&e.code)||'error')+')');});
+    toast('Score and checked answer sheet removed; the sheet can be scanned again');}
+  fresh();
   db.raw.merge('gbs',id,o).then(function(){gbOk(id);}).catch(function(e){gbFail(id,e);});
   gbLogAdd(id,sid,old,p.v);
   return true;
@@ -6067,20 +6478,29 @@ function viewTerms(){
     '<div class="tgrid">'+TK.map(function(k){return '<div><label for="ts_'+k+'">'+TN[k]+' starts'+(k==='p'?' (optional)':'')+'</label><input type="date" id="ts_'+k+'" data-ts="'+k+'" value="'+(d[k]?ymdInput(d[k]):'')+'"></div>';}).join('')+'</div>'+
     '<div class="flex" style="margin-top:12px"><button class="btn" id="tssave"'+(db?'':' disabled')+'>Save the dates</button>'+(termsReady()?'<span class="mute">Today falls in the <b>'+TN[termNow()]+'</b>.</span>':'<span class="mute">Until these are set, everything counts as Prelim.</span>')+'</div></div>';
   h+=sjCard();
-  h+='<div class="card"><h2>Students who join late, change block or drop</h2><p class="mute" style="margin-top:0">Record these in Setup \u2192 Class list with the day it happened. For the days and the quizzes, activities, projects and exams they were not enrolled for:</p>'+
-    [['s','Leave them out of the grade (unless you enter a make-up score)'],['z','Count them as missed, the way the Excel class record does']].map(function(o){return '<label class="opt"><input type="radio" name="late" value="'+o[0]+'"'+((config.late==='z'?'z':'s')===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
-    '<p class="mute" style="margin-bottom:0">Days in another block always count with that block. When you write a term into the class record, you are told which students to check by hand.</p></div>';
-  h+='<div class="card"><h2>How a term grade is worked out</h2><p class="mute" style="margin-top:0">The same parts, weights and grade table as the TMC E-Class Record, so a grade here matches the workbook.</p>'+
-    '<table class="wt"><tbody>'+GW.map(function(w){return '<tr><td>'+w[1]+'</td><td>'+w[2]+'%</td></tr>';}).join('')+'</tbody></table>'+
-    '<p class="mute">Each part is the student\'s total divided by the highest possible total, times its weight. The sum is rounded to one decimal and turned into a grade with the TMC table: 75.0 is 3.00, 100 is 1.00, and anything below 75 is 5.00. The final rating is the average of the four term grades; an average above 3.00 becomes 5.00.</p>'+
-    '<p class="mute" style="margin-bottom:0">A term with no quiz, activity, project, exam, roll call or class day yet has no full grade. Until then it shows a grade <span class="sf">so far</span>, worked out from the parts it does have.</p></div>';
-  h+='<div class="card"><h2>Class participation part</h2><p style="margin-top:0">The 10% Oral / class participation part of each term is the days a student was active (scanned), out of the class days of their block in that term.</p><p class="mute">Stamp points are kept separate from the grade. Students use them on their own terms, for example toward a failed major exam, which you add yourself.</p>'+
+  return h+viewTerm();
+}
+/* every rule that decides a grade, in one place */
+function viewGrading(){
+  var u=gpUse(), pm=gpmDraft||config.gpm||{}, h='';
+  h+='<div class="card"><h2>Class participation</h2>'+useCardPart()+'</div>';
+  h+=attWCard();
+  h+='<div class="card"><h2>Stamp points</h2>'+useCardStamps()+'</div>';
+  if(scanOn()&&cpSrc()==='s'&&stampsOn())h+='<div class="card"><h2>Stamp points in class participation</h2><p class="mute" style="margin-top:0">Stamp points are kept apart from the grade unless you choose otherwise here.</p>'+
     '<details class="fold"'+(u!=='d'?' open':'')+'><summary><b>Count stamp points in the grade too</b><span class="mute">'+(u==='d'?'Off':'On')+' \u00b7 for teachers who grade with stamps</span></summary><p class="mute" style="margin-top:0">The class participation part is made from:</p>'+
     [['d','Active days only (recommended)'],['b','Active days and stamp points'],['p','Stamp points only']].map(function(o){return '<label class="opt"><input type="radio" name="gpu" value="'+o[0]+'"'+(u===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
     '<p class="mute">Active days are out of the class days of the block in that term. Stamp points are those earned in the term, minus points used in it. The bonus has no date, so it stays outside the terms.</p>'+
     (u!=='d'?'<div class="mute" style="margin-top:4px">Points that count as full marks, per term. Leave 0 to use the highest points in the block that term.</div><div class="tgrid">'+TK.map(function(k){return '<div><label for="gpm_'+k+'">'+TN[k]+'</label><input type="number" min="0" step="1" id="gpm_'+k+'" data-gpm="'+k+'" value="'+(Number(pm[k])||0)+'"></div>';}).join('')+'</div><div class="flex" style="margin-top:10px"><button class="btn ghost" id="gpmsave">Save full marks</button></div>':'')+
     '<p class="mute" style="margin-bottom:0">When written into the class record, points go in Participation 1 and days in Participation 2 (or Participation 1 when only one is used).</p></details></div>';
-  return h+attWCard()+absWCard()+viewTerm();
+  h+='<div class="card"><h2>Students who join late, change block or drop</h2><p class="mute" style="margin-top:0">Record these in Setup \u2192 Class list with the day it happened. For the days and the quizzes, activities, projects and exams they were not enrolled for:</p>'+
+    [['s','Leave them out of the grade (unless you enter a make-up score)'],['z','Count them as missed, the way the Excel class record does']].map(function(o){return '<label class="opt"><input type="radio" name="late" value="'+o[0]+'"'+((config.late==='z'?'z':'s')===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
+    '<p class="mute" style="margin-bottom:0">Days in another block always count with that block. When you write a term into the class record, you are told which students to check by hand.</p></div>';
+  h+=absWCard();
+  h+='<div class="card"><h2>How a term grade is worked out</h2><p class="mute" style="margin-top:0">The same parts, weights and grade table as the TMC E-Class Record, so a grade here matches the workbook.</p>'+
+    '<table class="wt"><tbody>'+GW.map(function(w){return '<tr><td>'+w[1]+'</td><td>'+w[2]+'%</td></tr>';}).join('')+'</tbody></table>'+
+    '<details class="cpall"><summary>How it is worked out</summary><p class="mute">Each part is the student\'s total divided by the highest possible total, times its weight. The sum is rounded to one decimal and turned into a grade with the TMC table: 75.0 is 3.00, 100 is 1.00, and anything below 75 is 5.00. The final rating is the average of the four term grades; an average above 3.00 becomes 5.00.</p>'+
+    '<p class="mute" style="margin-bottom:0">A term with no quiz, activity, project, exam, roll call or class day yet has no full grade. Until then it shows a grade <span class="sf">so far</span>, worked out from the parts it does have.</p></details></div>';
+  return h;
 }
 function termsSave(){
   var d={}; TK.forEach(function(k){var el=$('#ts_'+k); var v=el?String(el.value||''):''; d[k]=v?Number(v.replace(/-/g,'')):0;});
@@ -6100,9 +6520,16 @@ function ecClr(doc,ref){
 
 
 
+function ciMode(){var r=document.querySelector('input[name=cimode]:checked'); if(r)return r.value; var l=gbCarryItems(); if(l.length)return l.some(function(it){return it.rp;})?'rep':'add'; return config.ciMode==='add'?'add':'rep';}
 function seedCard(){
-  return '<div class="card"><h2>Bring in scores from a class record workbook</h2><p class="mute" style="margin-top:0">Pick a TMC class record workbook to copy its quizzes, activities, projects and exam scores into the score sheets here, matched to your class list by name. A score already here for the same column is replaced by the workbook\'s. Class participation and attendance are not copied, because this app keeps those itself.</p>'+
-    '<input type="file" id="scf" accept=".xlsx,.xls"><div id="scmsg" class="note" style="display:none"></div>'+
+  return '<div class="card"><h2>Bring in scores from a class record workbook</h2><p class="mute" style="margin-top:0">Pick a TMC class record workbook to copy its quizzes, activities, projects and exam scores into the score sheets here, matched to your class list by name. A score already here for the same column is replaced by the workbook\'s. Class participation and attendance come in as one total per term.</p>'+
+    '<div class="opt-list" style="margin:6px 0 10px"><div class="mute" style="margin-bottom:4px">If the app already has attendance or participation for a term:</div>'+
+    '<label class="opt"><input type="radio" name="cimode" value="rep"'+(ciMode()==='rep'?' checked':'')+'><span>Use the workbook\'s totals for that term <span class="mute" style="display:block">You kept your full record in Excel. Nothing is counted twice, and the grades match the workbook.</span></span></label>'+
+    '<label class="opt"><input type="radio" name="cimode" value="add"'+(ciMode()==='add'?' checked':'')+'><span>Add them to what the app recorded <span class="mute" style="display:block">The workbook covers the days before you started using the app.</span></span></label></div>'+
+    '<input type="file" id="scf" accept=".xlsx,.xls"><div id="scmsg" class="note" style="'+(scLast?'white-space:pre-line;border-left-color:'+(scLast.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(scLast?esc(scLast.t):'')+'</div>'+
+    (gbCarryItems().length?'<p class="mute">Brought in from a class record: '+gbCarryItems().map(function(it){return '<a href="#" class="lnk" data-gbo="'+esc(it.id)+'">'+esc(TN[it.t]+' '+(it.ci==='o'?'participation':'attendance')+(it.b.length?' ('+it.b.join(', ')+')':''))+'</a>';}).join(' · ')+
+      '. '+(gbCarryItems().some(function(it){return it.rp;})?'They are used in place of what the app recorded for those terms.':'They are added to what the app recorded.')+
+      ' <button class="btn ghost" style="padding:4px 10px" id="cisw">'+(gbCarryItems().some(function(it){return it.rp;})?'Add them instead':'Use them in place instead')+'</button> <button class="btn '+(armed==='cidel'?'danger':'ghost')+'" style="padding:4px 10px" id="cidel">'+(armed==='cidel'?'Sure? Tap again':'Remove these')+'</button></p>':'')+
     (sc.at?'<p class="mute">An older class record import from '+esc(fmt(sc.at))+' is also stored. Students see it only until you have score sheets here. <button class="btn '+(armed==='scclr'?'danger':'ghost')+'" style="padding:4px 10px" id="scclr">'+(armed==='scclr'?'Sure?':'Remove it')+'</button></p>':'')+'</div>';
 }
 /* Copies scores from a workbook into score sheets. Column n of a kind fills the block's n-th sheet of that kind, or makes it. */
@@ -6144,10 +6571,43 @@ function seedRecord(recs){
       });
     });
   });
+  /* class participation and attendance: their totals, as one "from class record" sheet per term (and group of blocks) */
+  var sj=sjCur(), carried={o:0,at:0}, rpm=ciMode()==='rep'?1:0;
+  recs.forEach(function(rec){
+    var m=matchRecord([rec],roster), ids=Object.keys(m.by).filter(function(id){return stu[id];}); if(!ids.length)return;
+    TK.forEach(function(t){
+      ['o','at'].forEach(function(k){
+        var per={}, mxs={};
+        ids.forEach(function(sid){m.by[sid].forEach(function(sub){var P=sub.p&&sub.p[t]; if(!P)return; var g=null, mxv=null;
+          if(k==='o'&&P.o){var om=((rec.mx||{})[t]||{}).o||{}, sum=0, msum=0; (P.o.i||[]).forEach(function(q){sum+=Number(q[1])||0;}); Object.keys(om).forEach(function(n){msum+=Number(om[n])||0;});
+            g=P.o.t!=null?Number(P.o.t):sum; mxv=P.o.tm!=null&&P.o.tm>0?Number(P.o.tm):msum;}
+          if(k==='at'&&P.at&&P.at.s!==null&&P.at.s!==undefined){g=Number(P.at.s); mxv=Number(P.at.m)||Number(((rec.mx||{})[t]||{}).at)||0;}
+          if(g===null||!isFinite(g)||!(mxv>0))return; per[sid]={g:g,m:mxv}; mxs[mxv]=(mxs[mxv]||0)+1;});});
+        var sids=Object.keys(per); if(!sids.length)return;
+        var groups={}; sids.forEach(function(sid){var b=stu[sid].blk||''; (groups[b]=groups[b]||[]).push(sid);});
+        Object.keys(groups).forEach(function(b){
+          var gl=groups[b], cnt={}; gl.forEach(function(sid){cnt[per[sid].m]=(cnt[per[sid].m]||0)+1;});
+          var mx=Number(Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x];})[0]);
+          var ex=gbList().filter(function(it){return it.ci===k&&it.t===t&&it.sj===sj&&(blocks().length<2?true:it.b.length===1&&it.b[0]===b);})[0], id;
+          if(ex){id=ex.id; if(ex.mx!==mx||(GB.items[id].rp?1:0)!==rpm){items[id]=Object.assign({},GB.items[id],{mx:mx,rp:rpm}); upd++;}}
+          else{id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+made; made++;
+            items[id]={t:t,c:'o',ci:k,rp:rpm,sj:sj,n:(k==='o'?'Class participation':'Attendance')+' from class record',mx:mx,day:0,b:blocks().length<2?[]:[b],ts:Date.now()+made};}
+          var sm={}; gl.forEach(function(sid){var v=per[sid].m===mx?per[sid].g:per[sid].g/per[sid].m*mx; sm[sid]=r2(v);});
+          scores[id]=Object.assign(scores[id]||{},sm); nsc+=gl.length; carried[k]+=gl.length;
+        });
+      });
+    });
+  });
   var p=Promise.resolve();
   Object.keys(items).forEach(function(id){p=p.then(function(){GB.items[id]=items[id]; return db.raw.set('gbi',id,items[id]);});});
-  Object.keys(scores).forEach(function(id){p=p.then(function(){return db.raw.merge('gbs',id,{s:scores[id]});});});
-  return p.then(function(){fresh(); return {made:made,upd:upd,nsc:nsc,skipped:skipped,students:Object.keys(matched).length};});
+  Object.keys(scores).forEach(function(id){p=p.then(function(){var m=GB.sc[id]||(GB.sc[id]={}); Object.keys(scores[id]).forEach(function(k){m[k]=scores[id][k];}); return db.raw.merge('gbs',id,{s:scores[id]});});});
+  return p.then(function(){fresh();
+    /* the grades here against the grades the workbook shows */
+    var chk=0, same=0, diff=[];
+    recs.forEach(function(rec){var m=matchRecord([rec],roster); Object.keys(m.by).forEach(function(sid){var s=stu[sid]; if(!s)return;
+      m.by[sid].forEach(function(sub){TK.forEach(function(t){var P=sub.p&&sub.p[t]; if(!P||P.r==null)return; var g=gradeOf(s,t); if(g.r===null)return; chk++;
+        if(Math.abs(g.r-P.r)<0.001)same++; else diff.push(s.name+' '+TN[t]+': '+fmtR(P.r)+' in the workbook, '+fmtR(g.r)+' here');});});});});
+    return {made:made,upd:upd,nsc:nsc,skipped:skipped,students:Object.keys(matched).length,carried:carried,chk:chk,same:same,diff:diff};});
 }
 
 /* ---- what students see: the same grades as the Table, built from the score sheets ---- */
@@ -6167,7 +6627,7 @@ function gbPub(s){
         p[c]={i:its.map(function(it,i){var v=gbScore(it.id,s.id); return [i+1,(v===null?'\u2013':v)+'/'+it.mx];}),m:null,t:x.got,tm:x.max};});
       var o=g.c.o;
       if(o.max>0&&o.man){var oi=gbItemsS(s,t,'o',sj.id); p.o={i:oi.map(function(it,i){var v=gbScore(it.id,s.id); return [i+1,(v===null?'\u2013':v)+'/'+it.mx];}),m:null,t:o.got,tm:o.max};}
-      else if(o.max>0){var bb=[]; if(o.days!==null)bb.push(o.days+' of '+o.cd+' class days'); if(o.pts!==null)bb.push(o.pts+' of '+o.pm+' points'); p.o={i:[],t:bb.join(' + '),tm:null};}
+      else if(o.max>0){var bb=[]; if(o.ci)bb.push(o.ci.g+' of '+o.ci.m+' (class record)'); if(o.days!==null&&o.cd>0)bb.push(o.days+' of '+o.cd+' class days'); if(o.pts!==null&&o.pm>0)bb.push(o.pts+' of '+o.pm+' points'); p.o={i:[],t:bb.join(' + '),tm:null};}
       if(g.c.at.max>0)p.at={s:g.c.at.got,m:g.c.at.max};
       var ex=gbItemsS(s,t,'e',sj.id)[0]; if(ex){var ev=gbScore(ex.id,s.id), eb=ev===null?0:stBonusItem(ex,s); p.e={s:ev===null?'\u2013':r2(ev+eb),m:ex.mx}; if(eb)p.e.b=eb;}
       if(g.pct!==null){if(g.full){p.g=g.pct+'%'; p.r=fmtR(g.r);} else p.g=g.pct+'% so far';}
@@ -6390,7 +6850,7 @@ function backupAll(){
   bkReadAll().then(function(c){
     if(!Object.keys(c.roster).length&&!Object.keys(c.awards).length&&!Object.keys(c.imports).length){toast('Nothing to back up yet');return;}
     var d=new Date(), ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-    logEv('backup','Downloaded a backup'); cfgSet({bk:Date.now()}).catch(function(){});
+    logEv('backup','Downloaded a backup'); cfgSet({bk:Date.now()}).catch(function(){toast('Backup downloaded. (The date of this backup could not be saved, so the reminder may still show.)');});
     save(fileStem()+' backup '+ds+'.json',new Blob([JSON.stringify({app:'stamp-points',v:1,at:Date.now(),c:c})],{type:'application/json'}));
   }).catch(function(){toast('Could not read everything. Check your connection and try again.');}).then(function(){bkRun=false;render();});
 }
@@ -6435,7 +6895,7 @@ function viewCards(){
     return '<div class="qc"><div class="n">'+esc(s.name)+'</div>'+(u?qrSvg(u):'<p style="font-size:12px;color:#888">No link yet</p>')+'<div class="i">'+esc(s.sch||s.id)+'</div></div>';
   }).join('');
   var ok=sts.length&&sts.every(function(s){return urlFor(s);});
-  return useCard()+lkCard()+blockBar()+'<div class="card"><h2>QR card setup</h2>'+
+  return lkCard()+blockBar()+'<div class="card"><h2>QR card setup</h2>'+
     '<label for="mode">When a card is scanned…</label><select id="mode"><option value="app"'+(config.mode==='app'?' selected':'')+'>Open this app on the student</option><option value="form"'+(config.mode==='form'?' selected':'')+'>Open my Google Form with the name filled in</option><option value="text"'+(config.mode==='text'?' selected':'')+'>Plain text, for an offline form app (ODK Collect / KoboCollect)</option></select>'+
     (config.mode==='text'
       ? '<p class="mute">Each card holds plain text such as "25-012345 - Maria Santos" (school ID and name). Scan it with the barcode question in ODK Collect or KoboCollect. No internet is needed.</p>'
@@ -6491,6 +6951,8 @@ function uiHills(cls,w,h){
   s+='<path d="M'+(.86*w).toFixed(1)+' '+h+' C'+(.92*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(.99*w).toFixed(1)+' '+(h*.15).toFixed(1)+' '+(1.05*w).toFixed(1)+' '+h+'Z" fill="var(--hill2)"/>';
   return s+'</svg>';
 }
+/* closing the page while changes are still uploading and this browser keeps no offline copy would lose them: ask first */
+window.addEventListener('beforeunload',function(e){var up=Object.keys(PEND).some(function(k){return PEND[k];}); if(up&&PST.ok===false){e.preventDefault(); e.returnValue='Some changes are still uploading.'; return e.returnValue;}});
 function uiConn(){
   var off=navigator.onLine===false, up=Object.keys(PEND).some(function(k){return PEND[k];});
   return {st:off?'off':(up?'up':'ok'), word:off?'Offline':(up?'Saving':'Online'),
@@ -6573,12 +7035,19 @@ function noCopyCard(){
     '<p>'+why+'</p><p>Your records are safe in your account. Connect to the internet and keep this page open for a moment: it downloads your class and from then on opens without signal.</p>'+
     '<p class="mute" style="margin-bottom:0">Do not add your class list again here; it is already saved.</p></div>';
 }
+function cpAskCard(){
+  if(config.cpAsked||config.cpSrc||config.scOff!==undefined)return '';
+  return '<div class="hc" id="cpask"><div class="hhead"><h2>How do you record class participation?</h2></div><p class="mute" style="margin:0 0 8px">Pick one. The app shows only what you use. You can change it any time in Setup \u2192 Grading.</p>'+
+    [['s','I scan students\' ID cards','Each scan counts the day; attendance can be scanned too'],['t','I tick \u2713 in Roll call','No cards; attendance and participation are both in Roll call'],['m','I give recitation scores','Typed in Scores, like a quiz; attendance in Roll call']].map(function(o){
+      return '<button class="btn ghost cpopt" data-cpask="'+o[0]+'"><b>'+o[1]+'</b><span class="mute">'+o[2]+'</span></button>';}).join('')+
+    '<button class="btn ghost" style="margin-top:4px" data-cpask="later">Decide later</button></div>';
+}
 function viewHome(){
   var st=students();
   if(!loaded.config||!loaded.roster)return '<div class="hc"><p class="mute" style="margin:0">Loading today\u2026</p></div>';
   if(!st.length)return '<div class="hgrid"><div class="hc wide"><div class="hhead"><h2>Start here</h2></div><p style="margin:0 0 12px">Add your class list first: upload your grade sheet files, or type the names. Everything else (roll call, stamps, scores) works from it.</p><button class="btn" data-tab="roster">Add class list</button></div></div>';
   if(!loaded.config||!loaded.roster)return '<div class="hc"><p class="mute" style="margin:0">Loading today\u2026</p></div>';
-  return '<div class="hcols"><div class="hcl">'+hmToday()+hmAttention()+'</div><div class="hcr">'+hmBoard()+'</div></div>';
+  return '<div class="hcols"><div class="hcl">'+cpAskCard()+hmToday()+hmAttention()+'</div><div class="hcr">'+hmBoard()+'</div></div>';
 }
 
 function render(){
@@ -6612,17 +7081,18 @@ function render0(app){
   if(AW.legacyOnly&&(tab==='award'||tab==='scan'||tab==='@care'))html+='<div class="note" style="border-left-color:var(--bad)">Stamps are saved the old way because the Firebase rules refuse the new day records ("awd"). They still count, but they make the app slower to open over time. In the Firebase console \u2192 Firestore \u2192 Rules, allow "awd" the same way as "scansd".</div>';
   if(sid){ app.innerHTML=html+viewScan(); bind(); return; }
   if(!stampsOn()&&tab==='award')tab='home';
-  var tabs=[['home','Home']].concat(stampsOn()?[['award','Award']]:[]).concat([['roll','Roll call'],['scan','Scan'],['scores','Scores'],['@totalsg','Totals'],['@setup','Setup'],['@care','Tools']]);
+  var tabs=[['home','Home']].concat(stampsOn()?[['award','Award']]:[]).concat([['roll','Roll call']]).concat(scanOn()||stampsOn()?[['scan','Scan']]:[]).concat([['scores','Scores'],['@totalsg','Totals'],['@setup','Setup'],['@care','Tools']]);
+  if(tab==='scan'&&!scanOn()&&!stampsOn())tab='roll';
   var g=grpOf(tab); if(g)grpLast[g]=tab;
   var NAV=uiNav(tabs,g), pre=html; html=uiMast(tabs,g)+pre+
-    (g?'<div class="subtabs">'+GROUPS[g].map(function(x){return '<button class="stab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+(x[0]==='help'&&helpBadge()?' <span class="hbadge">'+helpBadge()+'</span>':'')+'</button>';}).join('')+'</div>':'');
+    (g?'<div class="subtabs">'+GROUPS[g].filter(function(x){return x[0]!=='import'||scanOn()||stampsOn()||imp.at;}).map(function(x){return '<button class="stab'+(tab===x[0]?' on':'')+'" data-tab="'+x[0]+'">'+x[1]+(x[0]==='help'&&helpBadge()?' <span class="hbadge">'+helpBadge()+'</span>':'')+'</button>';}).join('')+'</div>':'');
   if(!(tab==='roll'&&rc)){if(tab!=='home')html+=bkBanner(); html+=lpBanner(); if(tab!=='totals'&&tab!=='home')html+=pubBanner();}
   if(tab==='home')html+=helpBanner();
   if(tab==='home'&&config.closing&&config.closing.from&&!termBusy)html+='<div class="note" style="margin-top:10px;border-left-color:var(--bad)"><b>Closing \u201c'+esc(config.closing.from)+'\u201d is not finished.</b> <button class="btn ghost" style="padding:3px 10px" data-tab="terms">Finish it in Setup \u2192 Terms</button></div>';
   if(db&&loaded.config)lpCheck();
   html=html.replace('<div class="subtabs">',updBanner()+'<div class="subtabs">'); if(!g)html+=updBanner();
   if(db&&!loaded.roster&&tab!=='@care'&&tab!=='backup'&&tab!=='log'&&tab!=='fix'&&tab!=='help'){app.innerHTML=NAV+'<div class="pg">'+html+noCopyCard()+'</div>'; bind(); return;}
-  html+= tab==='home'?viewHome(): tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='classes'?viewClasses(): tab==='terms'?viewTerms(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): tab==='help'?viewHelp(): viewCards();
+  html+= tab==='home'?viewHome(): tab==='award'?viewAward(): tab==='scan'?viewScanTab(): tab==='totals'?viewTotals(): tab==='import'?viewImport(): tab==='roster'?viewRoster(): tab==='board'?viewBoard(): tab==='roll'?viewRoll(): tab==='scores'?viewScores(): tab==='recs'?viewRecs(): tab==='classes'?viewClasses(): tab==='terms'?viewTerms(): tab==='grading'?viewGrading(): tab==='fix'?viewFix(): tab==='backup'?viewBackup(): tab==='log'?viewLog(): tab==='help'?viewHelp(): viewCards();
   app.innerHTML=NAV+'<div class="pg">'+html+'</div>'; bind(); autoPubTick();
   var ug=$('#updgo'); if(ug)ug.onclick=function(){try{caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}).then(function(){location.reload();});}catch(e){location.reload();}};
 }
@@ -6781,6 +7251,13 @@ function bind(){
   var pc=$('#pvclr'); if(pc)pc.onclick=function(){pv=null;render();};
   var fi=$('#impf'); if(fi)fi.onchange=function(){importFiles(fi.files);};
   var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=cimode]'),function(r){r.onchange=function(){if(r.checked)saveConfig({ciMode:r.value});};});
+  var csw=$('#cisw'); if(csw)csw.onclick=function(){if(!db)return; var l=gbCarryItems(), to=l.some(function(it){return it.rp;})?0:1;
+    l.forEach(function(it){GB.items[it.id].rp=to; db.raw.merge('gbi',it.id,{rp:to}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});});
+    saveConfig({ciMode:to?'rep':'add'}); fresh(); logEv('grading','Class record attendance and participation totals now '+(to?'used in place of':'added to')+' what the app recorded'); render();};
+  var cid=$('#cidel'); if(cid)cid.onclick=function(){confirmThen('cidel',function(){if(!db)return; var l=gbCarryItems(); snapTake('Before removing class record totals','manual').catch(function(){return null;}).then(function(){
+    var p=Promise.resolve(); l.forEach(function(it){p=p.then(function(){delete GB.items[it.id]; delete GB.sc[it.id]; return Promise.all([db.doc('gbi/'+it.id).delete(),db.doc('gbs/'+it.id).delete()]);});});
+    return p;}).then(function(){fresh(); logEv('grading','Removed '+l.length+' class participation and attendance totals brought in from a class record'); scLast=null; toast('Removed'); render();}).catch(function(e){toast('Not removed ('+((e&&e.code)||'error')+')');});});};
   var scc=$('#scclr'); if(scc)scc.onclick=function(){confirmThen('scclr',function(){ if(!db)return; var p4=snapBefore('sc').then(function(){return db.doc('scores/main').delete();}); (sc.docs||[]).forEach(function(id){p4=p4.then(function(){return db.doc('scores/'+id).delete();});}); p4.then(function(){logEv('remove','Cleared the class record'); toast('Class record cleared');}).catch(function(){toast('Could not clear');}); });};
   Array.prototype.forEach.call(app.querySelectorAll('[data-sv]'),function(el){el.onchange=function(){var sv=Object.assign({},config.sv||{}); sv[el.getAttribute('data-sv')]=el.checked?1:0; saveConfig({sv:sv});};});
   var skg=$('#skgo'); if(skg)skg.onclick=function(){var d=Number($('#skd').value), sc=$('#skb').value; if(d)setHide('d',sc,d,true);};
@@ -6801,7 +7278,7 @@ function bind(){
   var rcl=$('#rclose'); if(rcl)rcl.onclick=function(){rosOpen=null; rosAct=null; render();};
   Array.prototype.forEach.call(app.querySelectorAll('[data-tlx]'),function(b){b.onclick=function(){var p=b.getAttribute('data-tlx').split('|'); rosUndo(p[0],p[1]);};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-rdel]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rdel'); confirmThen('del'+id,function(){
-    var r0=roster[id]; if(!db||!r0)return; db.doc('roster/'+id).delete().catch(function(){}); if(ENR[id]){var o={}; o[id]=db.del(); db.raw.merge('enrol','all',{s:o}).catch(function(){}); delete ENR[id];}
+    var r0=roster[id]; if(!db||!r0)return; db.doc('roster/'+id).delete().catch(wErr('Removing the student')); if(ENR[id]){var o={}; o[id]=db.del(); db.raw.merge('enrol','all',{s:o}).catch(function(){}); delete ENR[id];}
     logEv('roster','Deleted student '+(r0.name||id)+' ('+id+') for good'+(r0.blk?', block '+r0.blk:'')); rosOpen=null; toast('Deleted '+(r0.name||id));});};});
   var sdr=$('#showdr'); if(sdr)sdr.onchange=function(){showDr=sdr.checked; render();};
   var an=$('#addn'); if(an)an.onclick=addNames;
@@ -6822,7 +7299,7 @@ function bindScores(app){
   var sjSel=$('#sjsel'); if(sjSel)sjSel.onchange=function(){gbLogFlush(); curSj=sjSel.value; gbOpen=null; gbForm=null; gbBad={}; render();};
   var gq=$('#gbq'); if(gq)gq.oninput=function(){gbQ=gq.value; render();};
   var gbl=$('#gbblank'); if(gbl)gbl.onchange=function(){gbOnlyBlank=gbl.checked; render();};
-  var gz=$('#gbzero'); if(gz)gz.onclick=function(){confirmThen('gbzero',gbZero);};
+
   var gor=$('#gorecs'); if(gor)gor.onclick=function(){tab='recs'; grpLast.totalsg='recs'; render(); window.scrollTo(0,0);};
   var gsc=$('#gbscan'); if(gsc)gsc.onclick=function(){gbLogFlush(); gbScanOpen();};
   Array.prototype.forEach.call(app.querySelectorAll('[data-gbj]'),function(b){b.onclick=function(e){e.stopPropagation(); var p=b.getAttribute('data-gbj').split('|'), st=roster[p[1]];
@@ -6840,6 +7317,9 @@ function bindScores(app){
   var gbb=$('#gbb'); if(gbb)gbb.onchange=function(){gbLogFlush(); gbBlk=gbb.value; gbBad={}; gbPaste=''; render();};
   Array.prototype.forEach.call(app.querySelectorAll('[data-gbt]'),function(b){b.onclick=function(){gbLogFlush(); gbT=b.getAttribute('data-gbt'); gbOpen=null; gbForm=null; gbBad={}; render();};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-gbo]'),function(b){b.onclick=function(){gbOpen=b.getAttribute('data-gbo'); gbBad={}; gbPaste=''; armed=null; render(); window.scrollTo(0,0);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-cpask]'),function(b){b.onclick=function(){var v=b.getAttribute('data-cpask');
+    if(v==='later'){saveConfig({cpAsked:true}); render(); return;}
+    saveConfig({cpAsked:true,cpSrc:v,scOff:v!=='s'}); logEv('settings','Class participation recorded by '+({s:'card scans',t:'a tally in Roll call',m:'recitation scores'})[v]); fresh(); render(); toast('Saved. Change it in Setup \u2192 Grading');};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-gba]'),function(b){b.onclick=function(){gbNewForm(b.getAttribute('data-gba')); render(); window.scrollTo(0,0);};});
   var gfn=$('#gfn'); if(gfn)gfn.oninput=function(){if(gbForm)gbForm.n=gfn.value;};
   var gfm=$('#gfm'); if(gfm)gfm.oninput=function(){if(gbForm)gbForm.mx=gfm.value;};
