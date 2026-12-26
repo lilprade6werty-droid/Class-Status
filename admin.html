@@ -1288,7 +1288,7 @@ var grpLast={totalsg:'totals',setup:'roster',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
-var APP_VER='2026-12-26 v75', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
+var APP_VER='2026-12-26 v76', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
 var draft={rjoin:'',roster:'',rblk:null,link:null,form:null,csv:'',period:'',subj:undefined};
 var busy=false, usedraft='', useBusy=false, lastAw={};
 
@@ -2113,7 +2113,7 @@ function detailPanel(s,x,T){
   h+=absDetail(s)?'<div class="rwarn">'+absDetail(s)+'</div>':'';
   var mw0=missOf(s,T); if(mw0.length)h+='<div class="rwarn mwn"><b>Missing work ('+mw0.length+'):</b> '+esc(missText(mw0))+'</div>';
   // attendance
-  var ab='';
+  var ab=ciNote(s,T,'at');
   if(ac){
     ab+='<div class="pline">'+ac.p+' present \u00b7 '+ac.l+' late \u00b7 '+ac.x+' excused \u00b7 '+ac.a+' absent</div>';
     var ks={}; attListS(s.id,s.blk,T).forEach(function(q){var S=attSum[slugOf(q[1])], v=S&&S.d&&(S.d[q[0]]||{})[s.id]; ks[q[0]]=v||'-';});
@@ -2123,7 +2123,7 @@ function detailPanel(s,x,T){
   } else ab+='<div class="mute">No roll call for this student'+(T?' in the '+TN[T]:'')+' yet.</div>';
   h+=recSecHtml('at','Attendance',ac?((ac.p+ac.l)+' of '+ad+' days'+(ac.a?' \u00b7 '+ac.a+' absent':'')):'none yet',ab);
   // class participation
-  var pb='';
+  var pb=ciNote(s,T,'o');
   if(!all.length)pb+='<div class="mute">'+(T?'No class days in the '+TN[T]+' yet.':(imp.at?'No class participation scans for this student in the last import.':'No class participation recorded yet.'))+'</div>';
   else pb+=recDays(all,function(n){var isGot=got.indexOf(n)>=0, isHid=(((imp.hdoc||{}).m||{})[s.id]||[]).indexOf(n)>=0;
     return isGot?'<span class="chip act">'+esc(dayStr(n))+' \u00b7 active</span>':'<span class="chip miss">'+esc(dayStr(n))+(isHid?' \u00b7 inactive (removed)':' \u00b7 inactive')+'</span>';},
@@ -3125,7 +3125,8 @@ function rcSave(markRest){
   db.raw.merge('att2',slug,o).catch(function(err){toast('Roll call not saved ('+((err&&err.code)||'error')+')');});
   var n=Object.keys(e).length;
   logEv('roll','Roll call for '+(blk||'no block')+' on '+dayStr(day)+': '+n+' student'+(n===1?'':'s')+' recorded');
-  toast('Roll call saved for '+dayStr(day));
+  var ctt=termOf(day), cna=ctt&&ciRp(ctt,blk||'','at')===1;
+  toast('Roll call saved for '+dayStr(day)+(cna?'. It does not change the '+TN[ctt]+' grade: the class record total is used.':''));
   rc=null; rcBusy=false; render();
 }
 function rcLegacyDay(blk,day){var s=attSum[slugOf(blk)], D=String(day); return !!(s&&s.leg&&s.days&&s.days[D]&&!(s.d&&s.d[D]));}
@@ -3142,7 +3143,13 @@ function rcEdit(blk,day,mode,preset){
   var s=attSum[slugOf(blk)], D=String(day), ex=(s&&s.d&&s.d[D])?{e:s.d[D],n:(s.n||{})[D]||{}}:null;
   rcStart(blk,day,ex,mode||(ex?'list':'call'),preset);
 }
-function rcCardHtml(){
+function rcCardHtml(){return rcCiNote()+rcCardHtml0();}
+function rcCiNote(){
+  if(!rc)return ''; var t=termOf(rc.day); if(!t)return '';
+  var a=ciRp(t,rc.blk||'','at')===1, o=cpSrc()==='t'&&ciRp(t,rc.blk||'','o')===1; if(!a&&!o)return '';
+  return '<div class="note rcci" style="margin-bottom:10px">The '+TN[t]+' uses the class record total for '+(a&&o?'attendance and participation':a?'attendance':'participation')+' in '+esc(rc.blk||'this block')+', so this roll call is saved and shown but does not change the '+TN[t]+' grade.<div class="flex" style="margin-top:6px">'+ciBtn(t,1)+'</div></div>';
+}
+function rcCardHtml0(){
   if(rc.mode==='list')return rcListView();
   var id=rc.order[rc.i], total=rc.order.length, done=rcDone();
   if(!id){
@@ -3501,7 +3508,8 @@ function viewRoll(){
   else if(!days.length)h+='<div class="empty">No roll call yet for this block.</div>';
   else h+=days.map(function(d){
     var k='rcd'+slug+d;
-    return '<div class="row"><div class="nm">'+esc(dayStr(d))+'</div><button class="btn ghost" style="padding:4px 10px" data-rce="'+esc(b)+'|'+d+'">Open</button><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-rcx="'+esc(b)+'|'+d+'">'+(armed===k?'Sure?':'Delete')+'</button></div>';
+    var dt=termOf(d), dn=dt&&ciRp(dt,b||'','at')===1;
+    return '<div class="row"><div class="nm">'+esc(dayStr(d))+(dn?'<div class="sub">not in the '+TN[dt]+' grade: the class record total is used</div>':'')+'</div><button class="btn ghost" style="padding:4px 10px" data-rce="'+esc(b)+'|'+d+'">Open</button><button class="btn '+(armed===k?'danger':'ghost')+'" style="padding:4px 10px" data-rcx="'+esc(b)+'|'+d+'">'+(armed===k?'Sure?':'Delete')+'</button></div>';
   }).join('');
   h+='</div>';
   return h;
@@ -3683,6 +3691,23 @@ function gbCarry(s,t,k,sj){
   return n?{g:r2(g),m:r2(m),rp:rp}:null;
 }
 function gbCarryItems(sj){sj=sj||sjCur(); return gbList().filter(function(it){return it.ci&&it.sj===sj;});}
+/* null: no class record total for that term (and block, and kind); 1: used in place of the app's days; 0: added to them */
+function ciRp(t,b,k){var sj=sjCur(), l=gbList().filter(function(it){return it.ci&&it.t===t&&it.sj===sj&&(!k||it.ci===k)&&(b===undefined||b===null||itFor(it,b));}); if(!l.length)return null; return l.some(function(it){return it.rp;})?1:0;}
+function ciSetTerm(t,to){var sj=sjCur(), l=gbList().filter(function(it){return it.ci&&it.t===t&&it.sj===sj;}); if(!l.length||!db)return;
+  l.forEach(function(it){if(GB.items[it.id])GB.items[it.id].rp=to; db.raw.merge('gbi',it.id,{rp:to}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});});
+  fresh(); logEv('grading','Class record attendance and participation totals for the '+TN[t]+' now '+(to?'used in place of':'added to')+' what the app recorded');
+  toast(TN[t]+': '+(to?'only the class record totals count now':'the app\u2019s own days are now added to the class record totals')); render();}
+function ciBtn(t,rp){return '<button class="btn ghost" style="padding:4px 10px" data-cirp="'+t+'|'+(rp?0:1)+'">'+(rp?'Count the app\u2019s days too':'Use the class record total only')+'</button>';}
+/* open a score sheet in its own term and block, so its list is never empty */
+function gbOpenIt(id){var it=gbList().filter(function(x){return x.id===id;})[0]; gbLogFlush(); gbOpen=id; gbBad={}; gbPaste=''; armed=null; gbForm=null;
+  if(it){gbT=it.t; if(it.b.length&&it.b.indexOf(gbBlock())<0)gbBlk=it.b[0];} render(); window.scrollTo(0,0);}
+/* what the student's record says about a class record total, per term */
+function ciNote(s,T,k){var sj=sjCur(), src=cpSrc();
+  var what=k==='at'?'roll call days':(src==='t'?'Roll call \u2713 days':src==='m'?'participation sheets':'scanned days');
+  return (T?[T]:TK).map(function(t){var ca=gbCarry(s,t,k,sj); if(!ca)return '';
+    var it=gbList().filter(function(x){return x.ci===k&&x.t===t&&x.sj===sj&&itFor(x,s.blk||'');})[0];
+    return '<div class="note cinote" data-cin="'+k+t+'" style="margin:0 0 8px"><b>'+TN[t]+':</b> '+(ca.rp?'the class record total ('+ca.g+' of '+ca.m+') is used. The '+what+(T?' below':' of the '+TN[t])+' are not counted.':ca.g+' of '+ca.m+' from the class record, added to the '+what+'.')+
+      '<div class="flex" style="margin-top:6px">'+(it?'<button class="btn ghost" style="padding:4px 10px" data-cied="'+esc(it.id)+'">Change the total</button>':'')+ciBtn(t,ca.rp)+'</div></div>';}).join('');}
 function gbScore(id,sid){var m=GB.sc[id]; var v=m?m[sid]:undefined; if(v===undefined||v===null||v==='')return null; v=Number(v); return isFinite(v)?v:null;}
 /* what a score counts for: never below 0 or above the highest possible, even if one got stored that way
    (the highest possible lowered on another device, an imported file) */
@@ -6382,6 +6407,7 @@ function cpSection(b,t){
     h+='<div class="flex" style="margin:8px 0"><button class="btn ghost" data-gba="o"'+(full||!db?' disabled':'')+'>Add a participation sheet</button></div>';}
   cio.forEach(function(it){var mi=gbMembers(b,it,true), st=gbStats(it,mi);
     h+='<div class="row clk" data-gbo="'+esc(it.id)+'"><div class="nm">From the class record<div class="sub">'+(rp?'used in place':'added')+' \u00b7 out of '+it.mx+' \u00b7 tap to change a total</div></div><div class="tot">'+st.n+'/'+mi.length+'<div class="sub">'+(st.n?r2(st.avg)+' average':'none')+'</div></div></div>';});
+  if(cio.length)h+='<div class="flex" style="margin:6px 0">'+ciBtn(t,rp)+'</div>';
   if(src!=='m'&&!(cio.length&&rp))h+='<p class="mute" style="margin:6px 0">'+(src==='t'?'Record more in Roll call: tap \u2713 next to a student who took part.':'Scan cards in the Scan tab. To add or take away a day, tap the student in Totals and open Class participation.')+'</p>';
   if(mem.length){var rows=mem.map(function(s){var c=gradeOf(s,t).c.o||{}, bits=[];
       if(c.ci)bits.push('class record '+c.ci.g+'/'+c.ci.m);
@@ -6396,7 +6422,13 @@ function cpSection(b,t){
 function attLine(b,t){
   var mem=gbMembers(b).filter(function(s){return !s.dr;}); if(!mem.length)return '';
   var g=0,m=0,ci=0,rp=false; mem.forEach(function(s){var c=gradeOf(s,t).c.at||{}; g+=c.got||0; m+=c.max||0; if(c.ci){ci++; if(c.ci.rp)rp=true;}});
-  return '<div class="card"><h2>Attendance<span class="cnt">10% of the grade</span></h2><p style="margin:0">'+(m>0?'Class average '+Math.round(g/m*100)+'% for the '+TN[t]+'.':'No attendance for the '+TN[t]+' yet.')+' '+(ci?(rp?'The class record total is used for this term.':'Roll call days plus the class record total.'):'From Roll call.')+'</p><p class="mute" style="margin:4px 0 0;font-size:13px">Changed only in Roll call, so the roll call and the grade always agree.</p></div>';
+  var sj=sjCur(), cia=gbList().filter(function(it){return it.ci==='at'&&it.t===t&&it.sj===sj&&itFor(it,b);}), crp=cia.some(function(it){return it.rp;});
+  var h='<div class="card" id="atsec"><h2>Attendance<span class="cnt">10% of the grade</span></h2><p style="margin:0 0 8px">'+(m>0?'Class average '+Math.round(g/m*100)+'% for the '+TN[t]+'. ':'No attendance for the '+TN[t]+' yet. ')+
+    'Counted for the '+TN[t]+': '+(cia.length?(crp?'the class record total; roll call days in the '+TN[t]+' are not added.':'roll call days, plus the class record total.'):'roll call days.')+'</p>';
+  cia.forEach(function(it){var mi=gbMembers(b,it,true), st=gbStats(it,mi);
+    h+='<div class="row clk" data-gbo="'+esc(it.id)+'"><div class="nm">From the class record<div class="sub">'+(crp?'used in place':'added')+' \u00b7 out of '+it.mx+' \u00b7 tap to change a total</div></div><div class="tot">'+st.n+'/'+mi.length+'<div class="sub">'+(st.n?r2(st.avg)+' average':'none')+'</div></div></div>';});
+  if(cia.length)h+='<div class="flex" style="margin:6px 0">'+ciBtn(t,crp)+'</div>';
+  return h+'<p class="mute" style="margin:4px 0 0;font-size:13px">Roll call days are changed in Roll call'+(cia.length?'; the class record total here':'')+'.</p></div>';
 }
 function gbFormHtml(b,t){
   var f=gbForm, ed=f.id?GB.items[f.id]:null, multi=blocks().length>1, eb=ed&&ed.b&&ed.b.length>1?ed.b:null;
@@ -6464,8 +6496,9 @@ function gbSheet(id,b,t){
   var it=gbList().filter(function(x){return x.id===id;})[0]; if(!it){gbOpen=null;return '';}
   var mem=gbMembers(b,it), enr=gbMembers(b,it,true), applies=(!it.b.length||it.b.indexOf(b)>=0)&&sjTakes(it.sj,b), st=gbStats(it,enr);
   var h='<div class="card"><div class="flex" style="justify-content:space-between"><button class="btn ghost" id="gbback">\u2190 All scores</button><span class="'+(GB.bad[id]?'syncbad':'mute')+'" id="gbsync">'+gbSyncText(id)+'</span></div>'+
-    '<h2 style="margin-top:12px">'+esc(it.n)+'</h2><p class="mute" style="margin-top:-4px">'+esc(gbCatName(it.c,1))+(multiSj()?' \u00b7 '+esc(sjName(it.sj)):'')+' \u00b7 '+TN[it.t]+' \u00b7 '+(it.day?esc(dayStr(it.day)):'no date')+' \u00b7 out of <b>'+it.mx+'</b> \u00b7 '+(it.b.length?esc(it.b.join(', ')):'every block')+'</p>'+
-    '<div class="flex"><button class="btn ghost" id="gbedit">Edit</button>'+gbIaBtn(it)+'<button class="btn '+(armed==='gbdel'?'danger':'ghost')+'" id="gbdel">'+(armed==='gbdel'?'Sure? Delete it and its scores':'Delete')+'</button></div>'+gbHowHtml(it)+'</div>';
+    '<h2 style="margin-top:12px">'+esc(it.n)+'</h2><p class="mute" style="margin-top:-4px">'+esc(it.ci==='at'?'Attendance':gbCatName(it.c,1))+(multiSj()?' \u00b7 '+esc(sjName(it.sj)):'')+' \u00b7 '+TN[it.t]+' \u00b7 '+(it.day?esc(dayStr(it.day)):'no date')+' \u00b7 out of <b>'+it.mx+'</b> \u00b7 '+(it.b.length?esc(it.b.join(', ')):'every block')+'</p>'+
+    '<div class="flex"><button class="btn ghost" id="gbedit">Edit</button>'+(it.ci?'':gbIaBtn(it))+'<button class="btn '+(armed==='gbdel'?'danger':'ghost')+'" id="gbdel">'+(armed==='gbdel'?'Sure? Delete it and its scores':'Delete')+'</button></div>'+
+    (it.ci?'<div class="note" style="margin:10px 0 0">'+(it.ci==='at'?'Attendance':'Class participation')+' total for each student, brought in from the class record. Type a new total to change it. For the '+TN[it.t]+' it is '+(it.rp?'used in place of':'added to')+' what the app recorded'+(it.ci==='at'?' in Roll call':'')+'.<div class="flex" style="margin-top:6px">'+ciBtn(it.t,it.rp)+'</div></div>':gbHowHtml(it))+'</div>';
   if(it.t!==t)return h+'<div class="card"><div class="empty">This belongs to the '+TN[it.t]+'.</div></div>';
   var q=gbQ.trim().toLowerCase(), rows;
   if(q){rows=students().filter(function(s){var bb=s.blk||''; return (!it.b.length||it.b.indexOf(bb)>=0)&&sjTakes(it.sj,bb)&&(s.name.toLowerCase().indexOf(q)>=0||String(s.sch||'').toLowerCase().indexOf(q)>=0);}); rows=clsSort(rows);}
@@ -6611,9 +6644,10 @@ function seedCard(){
     '<label class="opt"><input type="radio" name="cimode" value="rep"'+(ciMode()==='rep'?' checked':'')+'><span>Use the workbook\'s totals for that term <span class="mute" style="display:block">You kept your full record in Excel. Nothing is counted twice, and the grades match the workbook.</span></span></label>'+
     '<label class="opt"><input type="radio" name="cimode" value="add"'+(ciMode()==='add'?' checked':'')+'><span>Add them to what the app recorded <span class="mute" style="display:block">The workbook covers the days before you started using the app.</span></span></label></div>'+
     '<input type="file" id="scf" accept=".xlsx,.xls"><div id="scmsg" class="note" style="'+(scLast?'white-space:pre-line;border-left-color:'+(scLast.bad?'var(--bad)':'var(--acc)'):'display:none')+'">'+(scLast?esc(scLast.t):'')+'</div>'+
-    (gbCarryItems().length?'<p class="mute">Brought in from a class record: '+gbCarryItems().map(function(it){return '<a href="#" class="lnk" data-gbo="'+esc(it.id)+'">'+esc(TN[it.t]+' '+(it.ci==='o'?'participation':'attendance')+(it.b.length?' ('+it.b.join(', ')+')':''))+'</a>';}).join(' · ')+
-      '. '+(gbCarryItems().some(function(it){return it.rp;})?'They are used in place of what the app recorded for those terms.':'They are added to what the app recorded.')+
-      ' <button class="btn ghost" style="padding:4px 10px" id="cisw">'+(gbCarryItems().some(function(it){return it.rp;})?'Add them instead':'Use them in place instead')+'</button> <button class="btn '+(armed==='cidel'?'danger':'ghost')+'" style="padding:4px 10px" id="cidel">'+(armed==='cidel'?'Sure? Tap again':'Remove these')+'</button></p>':'')+
+    (gbCarryItems().length?'<p class="mute" style="margin:10px 0 4px">Brought in from a class record, for each term:</p>'+TK.filter(function(t){return gbCarryItems().some(function(it){return it.t===t;});}).map(function(t){
+        var l=gbCarryItems().filter(function(it){return it.t===t;}), rp=l.some(function(it){return it.rp;});
+        return '<div class="cirow" data-citerm="'+t+'" style="padding:10px 0;border-top:1px solid var(--line)"><b>'+TN[t]+'</b> <span class="mute">\u00b7 '+(rp?'used in place of what the app recorded':'added to what the app recorded')+'</span><div style="margin:4px 0 6px;font-size:14px">'+l.map(function(it){return '<a href="#" class="lnk" data-gbo="'+esc(it.id)+'">'+esc((it.ci==='o'?'participation':'attendance')+(it.b.length?' ('+it.b.join(', ')+')':''))+'</a>';}).join(' \u00b7 ')+'</div>'+ciBtn(t,rp)+'</div>';}).join('')+
+      '<p class="mute" style="margin:8px 0 0"><button class="btn ghost" style="padding:4px 10px" id="cisw">'+(gbCarryItems().some(function(it){return it.rp;})?'Add them for every term':'Use them in place for every term')+'</button> <button class="btn '+(armed==='cidel'?'danger':'ghost')+'" style="padding:4px 10px" id="cidel">'+(armed==='cidel'?'Sure? Tap again':'Remove these')+'</button></p>':'')+
     (sc.at?'<p class="mute">An older class record import from '+esc(fmt(sc.at))+' is also stored. Students see it only until you have score sheets here. <button class="btn '+(armed==='scclr'?'danger':'ghost')+'" style="padding:4px 10px" id="scclr">'+(armed==='scclr'?'Sure?':'Remove it')+'</button></p>':'')+'</div>';
 }
 /* Copies scores from a workbook into score sheets. Column n of a kind fills the block's n-th sheet of that kind, or makes it. */
@@ -7339,6 +7373,8 @@ function bind(){
   var fi=$('#impf'); if(fi)fi.onchange=function(){importFiles(fi.files);};
   var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
   Array.prototype.forEach.call(document.querySelectorAll('input[name=cimode]'),function(r){r.onchange=function(){if(r.checked)saveConfig({ciMode:r.value});};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-cirp]'),function(x){x.onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation(); var p=x.getAttribute('data-cirp').split('|'); ciSetTerm(p[0],p[1]==='1'?1:0);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-cied]'),function(x){x.onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation(); tab='scores'; gbOpenIt(x.getAttribute('data-cied'));};});
   var csw=$('#cisw'); if(csw)csw.onclick=function(){if(!db)return; var l=gbCarryItems(), to=l.some(function(it){return it.rp;})?0:1;
     l.forEach(function(it){GB.items[it.id].rp=to; db.raw.merge('gbi',it.id,{rp:to}).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');});});
     saveConfig({ciMode:to?'rep':'add'}); fresh(); logEv('grading','Class record attendance and participation totals now '+(to?'used in place of':'added to')+' what the app recorded'); render();};
@@ -7403,7 +7439,7 @@ function bindScores(app){
   var sju=$('#sjundo'); if(sju)sju.onclick=function(){sjDraft=null; render();};
   var gbb=$('#gbb'); if(gbb)gbb.onchange=function(){gbLogFlush(); gbBlk=gbb.value; gbBad={}; gbPaste=''; render();};
   Array.prototype.forEach.call(app.querySelectorAll('[data-gbt]'),function(b){b.onclick=function(){gbLogFlush(); gbT=b.getAttribute('data-gbt'); gbOpen=null; gbForm=null; gbBad={}; render();};});
-  Array.prototype.forEach.call(app.querySelectorAll('[data-gbo]'),function(b){b.onclick=function(){gbOpen=b.getAttribute('data-gbo'); gbBad={}; gbPaste=''; armed=null; render(); window.scrollTo(0,0);};});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-gbo]'),function(b){b.onclick=function(e){if(e&&e.preventDefault)e.preventDefault(); gbOpenIt(b.getAttribute('data-gbo'));};});
   Array.prototype.forEach.call(app.querySelectorAll('[data-cpask]'),function(b){b.onclick=function(){var v=b.getAttribute('data-cpask');
     if(v==='later'){saveConfig({cpAsked:true}); render(); return;}
     saveConfig({cpAsked:true,cpSrc:v,scOff:v!=='s'}); logEv('settings','Class participation recorded by '+({s:'card scans',t:'a tally in Roll call',m:'recitation scores'})[v]); fresh(); render(); toast('Saved. Change it in Setup \u2192 Grading');};});
