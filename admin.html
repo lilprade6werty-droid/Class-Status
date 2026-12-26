@@ -710,6 +710,8 @@ button:disabled{opacity:.45;cursor:default}
 .stat:first-child{border-left:0;padding-left:0}
 .stat b{display:block;font:600 36px/1 var(--serif)}
 .stat .mute{display:block;margin-top:6px;font-size:13px}
+.stat .sm{margin-top:2px;font-size:12px;line-height:1.3}
+.cirow{background:var(--soft,#eef5f2);border-radius:8px;padding:6px 8px;margin:4px 0}
 [hidden]{display:none!important}
 .sub{font:600 15px/1.3 var(--serif);margin-top:20px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 details.per{border:1px solid var(--line);border-radius:3px;margin-top:9px;padding:11px 13px;background:var(--bg)}
@@ -776,7 +778,7 @@ details.per{border-radius:12px}
 <div class="card" id="res" hidden>
 <div class="who">Record of</div><div class="name" id="nm"></div>
 <div id="aw"></div><div id="mw"></div>
-<div class="grid"><div class="stat" id="tt"><b id="t"></b><span class="mute">Total points</span></div><div class="stat" id="pt" hidden><b id="pc"></b><span class="mute" id="pl">Class participation</span></div><div class="stat" id="atl" hidden><b id="ac"></b><span class="mute">Attendance</span></div></div>
+<div class="grid"><div class="stat" id="tt"><b id="t"></b><span class="mute">Stamp points</span><span class="mute sm">not part of your grade</span></div><div class="stat" id="pt" hidden><b id="pc"></b><span class="mute" id="pl">Class participation</span><span class="mute sm" id="pci" hidden></span></div><div class="stat" id="atl" hidden><b id="ac"></b><span class="mute">Attendance</span><span class="mute sm" id="aci" hidden></span></div></div>
 <div id="hs"></div>
 <div id="ps"></div>
 <div id="as"></div>
@@ -800,7 +802,7 @@ function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/
 function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(v){return ('0'+v.toString(16)).slice(-2);}).join('');}
 function unb64(x){var r=atob(x),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
 function fail(m){var e=$('err');e.textContent=m;e.hidden=false;}
-function idle(){$('go').disabled=!data;$('go').textContent='Show my points';}
+function idle(){$('go').disabled=!data;$('go').textContent='Show my record';}
 /* From version 3 the slow step uses only the ID and the code; the name is mixed in afterwards.
    Older published data (version 1 and 2) still works, so a half-finished upload never locks anyone out. */
 function derive(id,cd,nn,v,it,salt){
@@ -815,12 +817,24 @@ function derive(id,cd,nn,v,it,salt){
   });
 }
 getJ('manifest','student-data.json')
-.then(function(d){data=d;idle();if(d.sch){var iq=document.querySelectorAll('.inst');for(var ii=0;ii<iq.length;ii++)iq[ii].textContent=d.sch;}if(Number(d.n)===0){data=null;$('go').disabled=true;$('go').textContent='Not available yet';fail('Your instructor has not published this semester\'s records yet. Check again later.');}var ue=$('upd'); if(ue&&d.at)ue.textContent='Last updated '+new Date(d.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});})
+.then(function(d){data=d;idle();if(d.sch){var iq=document.querySelectorAll('.inst');for(var ii=0;ii<iq.length;ii++)iq[ii].textContent=d.sch;}if(Number(d.n)===0){data=null;$('go').disabled=true;$('go').textContent='Not available yet';fail('Your instructor has not published this semester\'s records yet. Check again later.');}var ue=$('upd'); if(ue&&d.at){var du=new Date(d.at); ue.textContent='Last updated '+hDay(du.getFullYear()*10000+(du.getMonth()+1)*100+du.getDate())+', '+du.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}})
 .catch(function(){$('go').textContent='Unavailable';fail(window.__nolink?'This link is not complete. Ask your teacher for the full lookup link.':'Could not load the points data. Please try again later.');});
 var PN={p:'Prelim',m:'Midterm',s:'Semi-final',f:'Final'}, CN=[['q','Quizzes','Q'],['a','Activities','A'],['o','Class participation','O'],['j','Projects','P']];
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 function of(a,b){return b!=null?a+' / '+b:String(a);}
-function hDay(n){if(!n)return 'No date'; var y=Math.floor(n/10000),m=Math.floor(n/100)%100,d=n%100; return new Date(y,m-1,d).toLocaleDateString([], {weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+var WDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function hDay(n){if(!n)return 'No date'; var y=Math.floor(n/10000),m=Math.floor(n/100)%100,d=n%100, dt=new Date(y,m-1,d); return WDN[dt.getDay()]+' '+d+' '+MON[m-1]+' '+y;}
+function rr(x){return Math.round(x*100)/100;}
+/* totals brought in from a class record: [got, out of, replaces the app's own days] per term */
+function ciTot(c,skip){var g=0,m=0; Object.keys(c||{}).forEach(function(t){if(skip&&skip(t))return; g+=c[t][0]; m+=c[t][1];}); return [rr(g),rr(m)];}
+var TKL=['p','m','s','f'];
+function tmOf(n,ts){var k=0; if(ts)for(var i=1;i<4;i++){if(ts[i]&&n>=ts[i])k=i;} return TKL[k];}
+/* the term groups of a list, newest first, with any term that has only a class record total */
+function tmGroupsCi(rows,ts,c){
+  var g=tmGroups(rows,ts); if(!ts||!c)return g.map(function(x){return [x[0],x[1],x[0]?TKL[TMN.indexOf(x[0])]:null];});
+  var out=TKL.map(function(t,i){var f=g.filter(function(x){return x[0]===TMN[i];})[0]; return [TMN[i],f?f[1]:[],t];}).filter(function(x){return x[1].length||(c&&c[x[2]]);});
+  return out.reverse();
+}
 function renderHist(h,bo){
   var box=$('hs'); box.textContent=''; h=h||[];
   var st=h.filter(function(e){return e[1]>0;}), us=h.filter(function(e){return e[1]<0;});
@@ -862,39 +876,54 @@ function tmGroups(rows,ts){
   var g=[]; rows.forEach(function(r){var k=0,i; for(i=1;i<4;i++){if(ts[i]&&r[0]>=ts[i])k=i;} var last=g[g.length-1]; if(!last||last[0]!==TMN[k]){last=[TMN[k],[]];g.push(last);} last[1].push(r);});
   return g;
 }
-function hDayS(n){if(!n)return 'No date'; var y=Math.floor(n/10000),m=Math.floor(n/100)%100,d=n%100; return new Date(y,m-1,d).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});}
-function renderAtt(a,ts){
-  var box=$('as'), tile=$('atl'); if(!box)return; box.textContent=''; if(tile)tile.hidden=true;
-  if(!a||!a.d)return;
-  var att=(a.p||0)+(a.l||0);
-  if(tile){$('ac').textContent=att+' / '+a.d; tile.hidden=false;}
-  var d=el('details','per'), sm=el('summary',null,'Attendance');
-  sm.appendChild(el('span','chip',att+' of '+a.d+' day'+(a.d===1?'':'s')));
-  d.appendChild(sm);
+function hDayS(n){return hDay(n);}
+function ciRow(d,x,what,term){var row=el('div','crow cirow'); row.appendChild(el('span',null,'From the class record'+(term?' ('+term+')':''))); row.appendChild(el('span','mute',x[0]+' of '+x[1]+(what?' '+what:'')+(x[2]?' \u00b7 used instead of the days below':''))); d.appendChild(row);}
+function renderAtt(a,ts,ci){
+  var box=$('as'), tile=$('atl'); if(!box)return; box.textContent=''; if(tile)tile.hidden=true; $('aci').hidden=true;
+  var C=ci&&ci.at&&Object.keys(ci.at).length?ci.at:null;
+  if((!a||!a.d)&&!C)return; a=a||{d:0};
   var NM={p:'Present',l:'Late',x:'Excused',a:'Absent','-':'Not marked'}, rows=[];
   if(a.dd&&a.k)rows=a.dd.map(function(x,i){return [x,a.k.charAt(i)||'-'];}).sort(function(x,y){return y[0]-x[0];});
-  tmGroups(rows,ts).forEach(function(g){
+  /* a term whose class record total replaces the app's days: those days do not count */
+  var live=rows.filter(function(r){var t=tmOf(r[0],ts); return !(C&&C[t]&&C[t][2]);});
+  var att=live.filter(function(r){return r[1]==='p'||r[1]==='l';}).length, nd=live.length, ct=C?ciTot(C):null;
+  if(tile){tile.hidden=false;
+    if(nd){$('ac').textContent=att+' / '+nd; if(ct){$('aci').textContent='+ '+ct[0]+' / '+ct[1]+' class record'; $('aci').hidden=false;}}
+    else {$('ac').textContent=ct[0]+' / '+ct[1]; $('aci').textContent='class record'; $('aci').hidden=false;}}
+  var d=el('details','per'), sm=el('summary',null,'Attendance');
+  sm.appendChild(el('span','chip',(nd?att+' of '+nd+' day'+(nd===1?'':'s'):'')+(ct?(nd?' + ':'')+ct[0]+' of '+ct[1]+' from the class record':'')));
+  d.appendChild(sm);
+  tmGroupsCi(rows,ts,C).forEach(function(g){
     var c={a:0,l:0,x:0}; g[1].forEach(function(r){if(c[r[1]]!==undefined)c[r[1]]++;});
     var line=[g[0]].concat(c.a?[c.a+' absent']:[],c.l?[c.l+' late']:[],c.x?[c.x+' excused']:[]).filter(Boolean);
     if(line.length)d.appendChild(el('div','ahd',line.join(' \u00b7 ')));
+    if(C&&g[2]&&C[g[2]])ciRow(d,C[g[2]],'days');
     g[1].forEach(function(r){var row=el('div','crow'); row.appendChild(el('span',null,hDayS(r[0]))); row.appendChild(el('span','ast a'+(r[1]==='-'?'n':r[1]),NM[r[1]]||r[1])); d.appendChild(row);});
   });
+  if(C&&!ts){var first=d.querySelector('summary'); var tmp=el('div'); ciRow(tmp,ct,'days'); first.parentNode.insertBefore(tmp.firstChild,first.nextSibling);}
   box.appendChild(d);
 }
-function renderPart(pd,pb,ts){
-  var box=$('ps'), tile=$('pt'); box.textContent=''; tile.hidden=true;
-  if(!pd||!pd.length||!pb)return;
-  var rows=pd.map(function(d,i){return [d,pb.charAt(i)==='1'];}).sort(function(a,b){return b[0]-a[0];});
-  var got=rows.filter(function(r){return r[1];}).length;
-  $('pc').textContent=got+' / '+rows.length; $('pl').textContent='Class participation';
-  tile.hidden=false;
-  var d=el('details','per'), sm=el('summary',null,'Participation');
-  sm.appendChild(el('span','chip',got+' of '+rows.length+' day'+(rows.length===1?'':'s')));
+function renderPart(pd,pb,ts,ci,ps){
+  var box=$('ps'), tile=$('pt'); box.textContent=''; tile.hidden=true; $('pci').hidden=true;
+  var C=ci&&ci.o&&Object.keys(ci.o).length?ci.o:null;
+  if((!pd||!pd.length||!pb)&&!C)return;
+  var rows=(pd||[]).map(function(d,i){return [d,(pb||'').charAt(i)==='1'];}).sort(function(a,b){return b[0]-a[0];});
+  var live=rows.filter(function(r){var t=tmOf(r[0],ts); return !(C&&C[t]&&C[t][2]);});
+  var got=live.filter(function(r){return r[1];}).length, nd=live.length, ct=C?ciTot(C):null, roll=ps==='t';
+  var YES=roll?'Took part':'Active', NO=roll?'\u2013':'Inactive';
+  $('pl').textContent='Class participation'; tile.hidden=false;
+  if(nd){$('pc').textContent=got+' / '+nd; if(ct){$('pci').textContent='+ '+ct[0]+' / '+ct[1]+' class record'; $('pci').hidden=false;}}
+  else {$('pc').textContent=ct[0]+' / '+ct[1]; $('pci').textContent='class record'; $('pci').hidden=false;}
+  var d=el('details','per'), sm=el('summary',null,'Class participation');
+  sm.appendChild(el('span','chip',(nd?got+' of '+nd+' day'+(nd===1?'':'s'):'')+(ct?(nd?' + ':'')+ct[0]+' of '+ct[1]+' from the class record':'')));
   d.appendChild(sm);
-  tmGroups(rows,ts).forEach(function(g){
-    var n=g[1].filter(function(r){return !r[1];}).length, line=[g[0]].concat(n?[n+' inactive']:[]).filter(Boolean);
+  if(roll)d.appendChild(el('p','mute','From the \u2713 your instructor gives in roll call.'));
+  if(C&&!ts)ciRow(d,ct,'');
+  tmGroupsCi(rows,ts,C).forEach(function(g){
+    var n=g[1].filter(function(r){return !r[1];}).length, line=[g[0]].concat(n?[n+(roll?' without \u2713':' inactive')]:[]).filter(Boolean);
     if(line.length)d.appendChild(el('div','ahd',line.join(' \u00b7 ')));
-    g[1].forEach(function(r){var row=el('div','crow'); row.appendChild(el('span',null,hDayS(r[0]))); row.appendChild(el('span','ast '+(r[1]?'ap':'aa'),r[1]?'Active':'Inactive')); d.appendChild(row);});
+    if(C&&ts&&g[2]&&C[g[2]])ciRow(d,C[g[2]],'');
+    g[1].forEach(function(r){var row=el('div','crow'); row.appendChild(el('span',null,hDayS(r[0]))); row.appendChild(el('span','ast '+(r[1]?'ap':'aa'),r[1]?YES:NO)); d.appendChild(row);});
   });
   box.appendChild(d);
 }
@@ -916,7 +945,10 @@ function renderSc(list){
         var it=el('div','items'); x.i.forEach(function(q){it.appendChild(el('span','chip2',c[2]+q[0]+': '+q[1]+(q[2]!=null?'/'+q[2]:(x.m!=null?'/'+x.m:''))));});
         row.appendChild(it); d.appendChild(row);
       });
-      if(p.at){var ra=el('div','crow'); ra.appendChild(el('b',null,'Attendance')); ra.appendChild(el('span','mute',p.at.s+(p.at.m!=null?' of '+p.at.m+' days':''))); d.appendChild(ra);}
+      if(p.at){var ra=el('div','crow'), atx; ra.appendChild(el('b',null,'Attendance'));
+        if(p.at.ci){var cs=rr(p.at.s-p.at.ci[0]), cm=rr(p.at.m-p.at.ci[1]); atx=p.at.ci[0]+' of '+p.at.ci[1]+' (class record)'+(cm>0?' + '+cs+' of '+cm+' days':'');}
+        else atx=p.at.s+(p.at.m!=null?' of '+p.at.m+' days':'');
+        ra.appendChild(el('span','mute',atx)); d.appendChild(ra);}
       if(p.e){var re=el('div','crow'); re.appendChild(el('b',null,'Major exam')); re.appendChild(el('span','mute',of(p.e.s,p.e.m)+(p.e.b?' (includes +'+p.e.b+' from stamp points)':''))); d.appendChild(re);}
       box.appendChild(d);
     });
@@ -948,10 +980,11 @@ $('f').onsubmit=function(ev){
     });
   }).then(function(pt){
     var r=JSON.parse(new TextDecoder().decode(pt));
-    renderHist(r.h,r.bo); renderPart(r.pd,r.pb,r.ts); if(r.po){$('pc').textContent=r.po[0]+' / '+r.po[1]; $('pl').textContent='Class participation'; $('pt').hidden=false;} renderAtt(r.at,r.ts); renderAw(r.aw); renderMw(r.mw); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t==null?'':r.t; $('tt').hidden=r.t==null;
-    var d=new Date(data.at); $('up').textContent='Updated '+d.toLocaleDateString([], {year:'numeric',month:'short',day:'numeric'});
+    renderHist(r.h,r.bo); renderPart(r.pd,r.pb,r.ts,r.po?null:r.ci,r.ps); if(r.po){$('pc').textContent=r.po[0]+' / '+r.po[1]; $('pl').textContent='Class participation'; $('pci').textContent='your instructor\u2019s score'; $('pci').hidden=false; $('pt').hidden=false;} renderAtt(r.at,r.ts,r.ci); renderAw(r.aw); renderMw(r.mw); renderSc(r.sc); $('nm').textContent=r.name; $('t').textContent=r.t==null?'':r.t;
+    $('tt').hidden=r.t==null||(Number(r.t)===0&&!(r.h&&r.h.length)&&!r.bo);
+    $('up').textContent='';
     $('f').hidden=true; $('res').hidden=false;
-  }).catch(function(e){fail(e&&e.message==='http'?'Could not load the points data. Please try again later.':'Student ID, code or name not recognized. Check them and try again.');}).then(idle);
+  }).catch(function(e){fail(e&&e.message==='http'?'Could not load the records. Please try again later.':'Student ID, code or name not recognized. Check them and try again. If you lost your code, ask your instructor.');}).then(idle);
 };
 $('back').onclick=function(){$('sid').value='';$('cd').value='';$('nmi').value='';$('res').hidden=true;$('f').hidden=false;};
 })();
@@ -968,19 +1001,28 @@ var LIBP=(function(){
   return Promise.all([one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',function(){return typeof XLSX!=='undefined';}),
     one('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return typeof JSZip!=='undefined';})]);
 })();
-function needLibs(f){return function(){var a=arguments, t=this; return LIBP.then(function(){return f.apply(t,a);});};}
-importRecord=needLibs(importRecord); exportStudents=needLibs(exportStudents); importFiles=needLibs(importFiles); loadGrades=needLibs(loadGrades);
-tplCheck=needLibs(tplCheck); recExport=needLibs(recExport); recWriteFile=needLibs(recWriteFile); recVerify=needLibs(recVerify);
-recImport=needLibs(recImport); qzRead=needLibs(qzRead); qzKeysDoc=needLibs(qzKeysDoc); qzMake=needLibs(qzMake);
+var LIBMSG='The spreadsheet tools could not be downloaded, so this file cannot be read here yet. Check the internet connection, then try again.';
+function libsOk(need){return (need.indexOf('x')<0||typeof XLSX!=='undefined')&&(need.indexOf('z')<0||typeof JSZip!=='undefined');}
+function libsAgain(){
+  function one(src,ok){return new Promise(function(res){if(ok())return res(); var el=document.createElement('script'); el.src=src+'?r='+Date.now(); el.onload=el.onerror=function(){res();}; document.head.appendChild(el); setTimeout(res,20000);});}
+  return Promise.all([one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',function(){return typeof XLSX!=='undefined';}),
+    one('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',function(){return typeof JSZip!=='undefined';})]);
+}
+function needLibs(f,need){need=need||'xz'; return function(){var a=arguments, t=this; return LIBP.then(function(){return libsOk(need)?0:libsAgain();}).then(function(){
+  if(!libsOk(need)){var e=new Error(LIBMSG); e.code='nolibs'; try{toast(LIBMSG);}catch(x){} throw e;} return f.apply(t,a);});};}
+importRecord=needLibs(importRecord,'x'); exportStudents=(function(f){return function(){var a=arguments, t=this; return LIBP.then(function(){return f.apply(t,a);});};})(exportStudents); importFiles=needLibs(importFiles,'x'); loadGrades=needLibs(loadGrades,'x');
+tplCheck=needLibs(tplCheck,'z'); recExport=needLibs(recExport,'xz'); recWriteFile=needLibs(recWriteFile,'z'); recVerify=needLibs(recVerify,'x');
+recImport=needLibs(recImport,'x'); qzRead=needLibs(qzRead,'z'); qzKeysDoc=needLibs(qzKeysDoc,'z'); qzMake=needLibs(qzMake,'z');
 var db=null, dl=null;
 var roster={}, awards=[], imp={tot:{},cnt:0,pcnt:0,ucnt:0,at:0,un:[],part:{},stamps:{},used:{},uses:{},pdocs:[],stampsRaw:{},usesRaw:{},partRaw:{},hc:0,hstale:0,hdoc:{}}, config={cap:0,mode:'app',link:'',form:'',hi:0}, sc={at:0,n:0,rows:0,un:[],fz:[],docs:[],by:{}};
 
 /* ---------- camera scanner (participation only) ---------- */
 var scanDocs={}, scanPart={}, scanLoaded=false, scanPending=0, scanOld={}, scanNew={}, scanPendOld=0, scanPendNew=0;
+var scanSit={};
 function scanRebuild(){
-  var m={}; Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&o.sid&&o.day){(m[o.sid]=m[o.sid]||[]).push(Number(o.day));}});
+  var m={}, x={}; Object.keys(scanDocs).forEach(function(k){var o=scanDocs[k]; if(o&&o.sid&&o.day){(m[o.sid]=m[o.sid]||[]).push(Number(o.day)); if(o.x)(x[o.sid]=x[o.sid]||[]).push(Number(o.day));}});
   Object.keys(m).forEach(function(k){m[k]=m[k].filter(function(d,i,a){return a.indexOf(d)===i;}).sort(function(a,b){return a-b;});});
-  scanPart=m;
+  scanPart=m; scanSit=x;
 }
 /* Scans now live in one record per day and student group ("scansd"). Older per-scan records ("scans") are still read. */
 function scanMergeAll(){var m={},k; for(k in scanOld)m[k]=scanOld[k]; for(k in scanNew)m[k]=scanNew[k]; scanDocs=m; scanPending=scanPendOld+scanPendNew; scanLoaded=true; scanRebuild();}
@@ -1072,8 +1114,11 @@ function scHandle(text){
   var st=roster[id], day=scToday(), docId=day+'_'+id, use=scUse();
   if(blkOnId(id,st.blk,day)===null){scBeep(false); scShow('bad',st.name,'Marked as not enrolled today. If they are back, change it in Setup \u2192 Class list.'); return;}
   if(!db){scBeep(false); scShow('bad','Not saved','Saving is not available in this view'); return;}
+  var mn=new Date(now), mins=mn.getHours()*60+mn.getMinutes(), onNow=schToday().filter(function(x){return mins>=x.a-15&&mins<=x.z;}).map(function(x){return x.b;});
   var did=[], ent={id:null,sid:id,name:st.name,ts:now}, cb=(schToday().filter(function(x){return x.st==='now';})[0]||{}).b, sb=blkOnId(id,st.blk,day);
-  if(use!=='p'){
+  var other=onNow.length>0&&sb!==null&&onNow.indexOf(sb)<0; if(onNow.length&&!other)cb=sb;
+  if(other&&use==='a'){scBeep(false); scShow('dup',st.name,'From '+(sb||'no block')+', not this class ('+(cb||'no block')+') \u00b7 attendance not recorded: '+(sb||'their block')+' has no class now. If they do, take it in Roll call.'); return;}
+  if(use!=='p'&&!other){
     var am=scAttMark(id,st,day,now);
     if(am.dup){if(use==='a'){scBeep(false); scShow('dup',st.name,'Already marked '+(am.k==='l'?'late':'present')+' today'); return;}}
     else if(am.p){ent.att={slug:am.slug,D:am.D,id:id}; did.push(am.k==='l'?'marked late':'marked present');
@@ -1083,16 +1128,17 @@ function scHandle(text){
   if(use!=='a'){
     if(scanDocs[docId]){if(!did.length){scBeep(false); scShow('dup',st.name,'Already counted today'); return;}}
     else{
-      var rec={sid:id,day:day,ts:now};
-      scanDocs[docId]=rec; scanNew[docId]=rec; scanRebuild(); ent.id=docId; did.push('class participation counted');
-      db.dayScans.mark(day,id,now).catch(function(e){
+      var rec={sid:id,day:day,ts:now}; if(other)rec.x=1;
+      scanDocs[docId]=rec; scanNew[docId]=rec; scanRebuild(); ent.id=docId; did.push(other?'class participation counted as a sit-in':'class participation counted');
+      if(other&&use==='b')did.push('attendance not recorded');
+      /* a sit-in is kept with its time made negative: older copies of the app still read it as an ordinary scan */
+      db.dayScans.mark(day,id,other?-now:now).catch(function(e){
         delete scanDocs[docId]; delete scanNew[docId]; scanRebuild(); SC.log=SC.log.filter(function(x){return x.id!==docId;}); scList();
         scShow('bad','NOT saved: '+st.name,'Error: '+((e&&e.code)||'unknown')+(e&&e.code==='permission-denied'?' (add a rule for the "scansd" collection)':''));
       });
     }
   }
   SC.log.unshift(ent); scList();
-  var other=cb!==undefined&&sb!==null&&sb!==cb;
   SC.hold=performance.now()+900; scBeep(!other);
   scShow(other?'dup':'ok',st.name,(other?'From '+(sb||'no block')+', not this class ('+(cb||'no block')+') \u00b7 ':'')+(st.sch?st.sch+' \u00b7 ':'')+(sb&&!other?sb+' \u00b7 ':'')+did.join(' and '));
   if(other)logEv('scan','Scanned during '+(cb||'no block')+' but is in '+(sb||'no block')+': '+st.name,id);
@@ -1242,7 +1288,7 @@ var grpLast={totalsg:'totals',setup:'roster',care:'fix'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
-var APP_VER='2026-12-26 v69', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
+var APP_VER='2026-12-26 v73', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
 var draft={rjoin:'',roster:'',rblk:null,link:null,form:null,csv:'',period:'',subj:undefined};
 var busy=false, usedraft='', useBusy=false, lastAw={};
 
@@ -1279,7 +1325,8 @@ function partRawOf(s,t){var r=noSkip(unionDays((imp.partRaw&&imp.partRaw[s.id])|
 function blockDays(t){
   var m={};
   students().forEach(function(s){
-    var arr=partRawOf(s,t); if(!arr.length)return; var tl=hasTl(s.id);
+    var sit=scanSit[s.id]||[], kr=(imp.partRaw&&imp.partRaw[s.id])||[];
+    var arr=partRawOf(s,t).filter(function(d){return sit.indexOf(d)<0||kr.indexOf(d)>=0;}); if(!arr.length)return; var tl=hasTl(s.id);
     var fx=fxOf(s.id);
     arr.forEach(function(d){if(fx&&d<fx)return; var b=tl?blkOn(s,d):(s.blk||''); if(b===null)return; var o=m[b]||(m[b]={}); o[d]=1;});
   });
@@ -1758,6 +1805,11 @@ function lkBody(st,x){
     rec.at={p:ac.p,l:ac.l,x:ac.x,a:ac.a,d:al.length,s:attScore(st.id,st.blk),dd:al.map(function(q){return q[0];}),
       k:al.map(function(q){var S=attSum[slugOf(q[1])], v=S&&S.d&&(S.d[q[0]]||{})[st.id]; return v==='p'||v==='l'||v==='x'||v==='a'?v:'-';}).join('')};}
   if(termsReady())rec.ts=termStarts();
+  /* where class participation comes from, and totals brought in from a class record (no dates), per term */
+  rec.ps=cpSrc();
+  var ci={o:{},at:{}}, anyCi=false; subjects().forEach(function(sj){if(!sjTakes(sj.id,st.blk||''))return;
+    TK.forEach(function(t){['o','at'].forEach(function(k){var c=gbCarry(st,t,k,sj.id); if(!c)return; anyCi=true; var q=ci[k][t]||(ci[k][t]=[0,0,0]); q[0]=r2(q[0]+c.g); q[1]=r2(q[1]+c.m); if(c.rp)q[2]=1;});});});
+  if(anyCi)rec.ci=ci;
   var svv=config.sv||{}, mwl=missOf(st,null).filter(function(m){return svv[m.t];}); if(mwl.length)rec.mw=mwl.map(function(m){return [TN[m.t],m.it.n];});
   if(cpSrc()==='m'){rec.pd=[]; rec.pb=''; var pg=0,pmx=0; TK.forEach(function(t){var o=gradeOf(st,t).c.o; pg+=o.got; pmx+=o.max;}); if(pmx>0)rec.po=[r2(pg),r2(pmx)];}
   var aw=absWarn(st); if(aw.length)rec.aw=aw.map(function(w){return {k:w.k,t:absText(w),dd:w.dd};});
@@ -1899,7 +1951,7 @@ function lpCheck(){
   if(EDITION_SHARED)return;
   if(lpTried||!/^https?:/.test(location.protocol))return; lpTried=true;
   fetch(new URL('index.html',location.href).href,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.text();}).then(function(t){
-    LPS=/CLASS-STATUS-LOADER v2/.test(t)?'loader':(/CLASS-STATUS-LOADER/.test(t)?'loader1':(/function derive\(/.test(t)?'full':(/Show my points|Class Status/.test(t)?'old':'unknown'))); render();
+    LPS=/CLASS-STATUS-LOADER v2/.test(t)?'loader':(/CLASS-STATUS-LOADER/.test(t)?'loader1':(/function derive\(/.test(t)?'full':(/Show my points|Show my record|Class Status/.test(t)?'old':'unknown'))); render();
   }).catch(function(){});
 }
 function lpBanner(){
@@ -2200,7 +2252,7 @@ function dateText(v){
 }
 function matchStudent(text,ros){
   var s=String(text==null?'':text).trim(); if(!s)return null;
-  var m=/^s(\d{2,})(?![0-9A-Za-z])/i.exec(s);
+  var m=/^s(\d{2,})(?![0-9A-Za-z])/i.exec(s)||/#(s\d{2,})\s*$/i.exec(s)&&[0,/#s(\d{2,})\s*$/i.exec(s)[1]];
   if(m){var id='s'+m[1]; if(ros[id])return id;}
   var m2=/\d{2}-\d{4,7}/.exec(s), keys=Object.keys(ros), i;
   if(m2){for(i=0;i<keys.length;i++){if(ros[keys[i]].sch===m2[0])return keys[i];}}
@@ -2476,7 +2528,8 @@ function viewImport(){
     skipCard()+
     '<p class="mute">Imported stamps are added to the stamps you gave in this app, and both show in Totals. If an imported stamp, point use or date is wrong, open the student in Totals and tap Remove (or the \u00d7 on a date). Removals are remembered when you import again.</p>';
 }
-function pvMsg(t){var el=$('#pvmsg'); if(!el)return; el.style.display='block'; el.textContent=t;}
+var PVM='';
+function pvMsg(t){PVM=t||''; var el=$('#pvmsg'); if(!el)return; el.style.display=PVM?'block':'none'; el.textContent=PVM;}
 /* A grade sheet (the registrar's, or the GS tab of the class record) holds the class details above the
    student list: SUBJECT, DESCRIPTION, SEMESTER, ACADEMIC YEAR on the left, UNITS, DAYS, TIME, ROOM on the right. */
 function gsHead(aoa){
@@ -2545,7 +2598,7 @@ function loadGrades(files){
   chain.then(function(){
     list=list.filter(function(x){return x.studs.length;});
     if(!list.length){pvMsg('No students found. The file should be a grade sheet with school IDs like 25-012345.');return;}
-    pv=list; render();
+    pv=list; PVM=''; render();
   }).catch(function(){pvMsg('Could not read the file.');});
 }
 function addPreview(){
@@ -2584,19 +2637,23 @@ function addPreview2(n){
       return w.then(function(){done++; if(done%10===0||done===jobs.length)pvMsg('Saved '+done+' of '+jobs.length+'… keep this page open');});
     });
   });
-  chain.then(function(){return saveHi(hiN);}).then(function(){pv=null;logEv('roster','Saved '+jobs.length+' student change'+(jobs.length===1?'':'s')+' from the preview');toast('Done: '+jobs.length+' added'+(moves.length?', '+moves.length+' moved to their new block from today':'')+extra);render();})
+  chain.then(function(){return saveHi(hiN);}).then(function(){pv=null; PVM='';logEv('roster','Saved '+jobs.length+' student change'+(jobs.length===1?'':'s')+' from the preview');toast('Done: '+jobs.length+' added'+(moves.length?', '+moves.length+' moved to their new block from today':'')+extra);render();})
        .catch(function(e){pvMsg('Stopped after '+done+' ('+((e&&e.code)||'error')+'). You can run the import again; finished students are skipped.');});
 }
 function rosterImportCard(){
   var h=(students().length&&!tplMeta?'<div class="note" style="margin:0 0 12px">Next: store your official class record (TMC E-Class Record) in Setup \u2192 Classes. It is needed to download the class record and print grade sheets. <button class="btn ghost" style="padding:3px 10px;margin-top:6px" data-tab="classes">Open Classes</button></div>':'')+'<div class="card"><h2>Add students</h2><h3 class="h3">From grade sheet files</h3><p class="mute" style="margin-top:0">Choose one or more grade sheet files (.xlsx), one per block. Everything is read from them: school IDs, names, male/female, middle initials and course &amp; year, and each class\u2019s subject, units, days, time and room (filled into Setup \u2192 Classes). The block name comes from the file name; you can edit it. Students already in the list are matched by school ID, so nothing is duplicated.</p><input type="file" id="rgf" accept=".xlsx,.xls" multiple>';
   if(pv&&pv.length){
-    var total=0; pv.forEach(function(x){total+=x.studs.length;});
+    var total=0, bySch={}, nNew=0, mv=[], same=0, seenP={}; Object.keys(roster).forEach(function(k){if(roster[k].sch)bySch[roster[k].sch]=k;});
+    pv.forEach(function(x){total+=x.studs.length; x.studs.forEach(function(st){if(seenP[st.sch])return; seenP[st.sch]=1; var ex=bySch[st.sch];
+      if(!ex)nNew++; else if((roster[ex].blk||'')!==x.block)mv.push(roster[ex].name+' ('+(roster[ex].blk||'no block')+' \u2192 '+(x.block||'no block')+')'); else same++;});});
     h+=pv.map(function(x,i){var m=x.studs.filter(function(s){return s.sex==='M';}).length, f=x.studs.filter(function(s){return s.sex==='F';}).length, n=x.info||{};
       var det=[n.code,n.units?n.units+' units':'',[n.days,n.time].filter(Boolean).join(' '),n.room].filter(Boolean).join(' \u00b7 ');
       return '<div class="row" style="margin-top:8px"><div class="nm">'+esc(x.file)+'<div class="sub">'+(det?esc(det):'No class details found in this file')+'</div></div><span class="mute">'+x.studs.length+' students'+(m||f?' \u00b7 '+m+' male \u00b7 '+f+' female':'')+'</span></div><input type="text" data-pvb="'+i+'" value="'+esc(x.block)+'" placeholder="Block name">';}).join('')+
-      '<div class="flex" style="margin-top:10px"><button class="btn" id="pvadd">Add '+total+' students</button><button class="btn ghost" id="pvclr">Cancel</button></div>';
+      '<p class="mute" style="margin:10px 0 0">'+nNew+' new'+(same?' \u00b7 '+same+' already in the list':'')+'</p>'+
+      (mv.length?'<div class="note" style="margin-top:6px"><b>'+mv.length+' already in the list in another block, and will move from today:</b> '+esc(mv.slice(0,8).join('; '))+(mv.length>8?'\u2026':'')+'. Their records before today stay with their old block. Change the block name above if that is not right.</div>':'')+
+      '<div class="flex" style="margin-top:10px"><button class="btn" id="pvadd">'+(nNew?'Add '+nNew+' student'+(nNew===1?'':'s'):'Update the class list')+(mv.length?' and move '+mv.length:'')+'</button><button class="btn ghost" id="pvclr">Cancel</button></div>';
   }
-  return h+'<div id="pvmsg" class="note" style="display:none"></div>';
+  return h+'<div id="pvmsg" class="note" style="display:'+(PVM&&!pv?'block':'none')+'">'+esc(PVM)+'</div>';
 }
 function viewRoster(){
   var sts=students(), q=rosQ.trim().toLowerCase(), dr=sts.filter(function(s){return s.dr;}).length;
@@ -2853,7 +2910,7 @@ function mergeOut(nw){
 }
 /* deleted scans are kept for 30 days */
 function trashSave(ids,all){
-  var recs=ids.map(function(k){var o=scanDocs[k]; return [Number(o.day)||0,o.sid,Number(o.ts)||0];}), gid=Date.now(), parts=Math.ceil(recs.length/3000), jobs=[], i;
+  var recs=ids.map(function(k){var o=scanDocs[k]; return [Number(o.day)||0,o.sid,(Number(o.ts)||0)*(o.x?-1:1)];}), gid=Date.now(), parts=Math.ceil(recs.length/3000), jobs=[], i;
   for(i=0;i<recs.length;i+=3000)jobs.push(db.collection('scantrash').add({ts:gid,gid:gid,part:jobs.length,parts:parts,n:recs.length,all:!!all,recs:recs.slice(i,i+3000)}));
   return Promise.all(jobs);
 }
@@ -3038,11 +3095,17 @@ function rcDone(){return rc?rc.order.filter(function(id){return rc.marks[id];}).
 function rcSave(markRest){
   if(!rc||!db||rcBusy)return; rcBusy=true;
   var e={}, blk=rc.blk, day=rc.day, slug=slugOf(blk), D=String(day), cur=attSum[slug]||{};
-  rc.order.forEach(function(sid){var m=rc.marks[sid]; if(m)e[sid]=m; else if(markRest)e[sid]='a';});
-  var prev=(cur.d||{})[D]||{}, prevN=(cur.n||{})[D]||{}, de={}, dn={};
+  var prev=(cur.d||{})[D]||{}, prevN=(cur.n||{})[D]||{}, de={}, dn={}, kept={}, orig=rc.orig||{};
+  rc.order.forEach(function(sid){var m=rc.marks[sid], o=orig[sid], p=prev[sid];
+    /* not touched here, but changed or marked elsewhere since this roll call was opened: keep that */
+    if((m===o||(!m&&!o))&&p!==undefined&&p!==o){e[sid]=p; kept[sid]=1; return;}
+    if(m)e[sid]=m; else if(markRest)e[sid]='a';});
+  /* students who are not on this list (moved in later, marked by a scan) keep their marks */
+  Object.keys(prev).forEach(function(sid){if(rc.order.indexOf(sid)<0){e[sid]=prev[sid]; kept[sid]=1;}});
   Object.keys(e).forEach(function(sid){de[sid]=e[sid];});
   Object.keys(prev).forEach(function(sid){if(!(sid in e))de[sid]=db.del();});
-  Object.keys(rc.notes).forEach(function(k){if(e[k]==='x'&&rc.notes[k])dn[k]=String(rc.notes[k]).slice(0,120);});
+  Object.keys(rc.notes).forEach(function(k){if(!kept[k]&&e[k]==='x'&&rc.notes[k])dn[k]=String(rc.notes[k]).slice(0,120);});
+  Object.keys(kept).forEach(function(k){if(e[k]==='x'&&prevN[k])dn[k]=prevN[k];});
   Object.keys(prevN).forEach(function(k){if(!(k in dn))dn[k]=db.del();});
   var o={v:2,blk:blk,d:{},n:{}}; o.d[D]=de; o.n[D]=dn;
   if(!att2[slug]&&!attLegacy[slug])o.mig=1;   /* a block with no older roll calls has nothing to bring over */
@@ -3197,7 +3260,7 @@ function absDetail(s){
 }
 function absSettle(sid,T){
   var s=students().filter(function(x){return x.id===sid;})[0]; if(!s)return; var w=absWarn(s).filter(function(x){return x.T===T;})[0]; if(!w)return;
-  var v={at:Date.now(),n:w.n}, o={ab:{}}; o.ab[sid]={}; o.ab[sid][T]=v; (XT.ab[sid]=XT.ab[sid]||{})[T]=v; fresh();
+  var v={at:Date.now(),n:w.n}, o={ab:{}}; o.ab[sid]={}; o.ab[sid][T]={at:v.at,n:v.n,off:db?db.del():null}; (XT.ab[sid]=XT.ab[sid]||{})[T]=v; fresh();
   if(db)db.raw.merge('enrol','xt',o).catch(function(e){toast('Not saved ('+((e&&e.code)||'error')+')');}); logEv('attend','Absence warning settled for '+s.name+' ('+(T==='sem'?'semester':TN[T])+', '+w.n+' absences)'); render();
 }
 function absUndo(sid,k){
@@ -3362,7 +3425,7 @@ function useCardStamps(){
 function useCardPart(){
   var u=scUse();
   return cpCard()+
-    '<div class="usew"><div><b>Card scanning</b><div class="mute">Scan students\' ID cards for class participation or attendance. Off: attendance is taken in Roll call only, and the scanner and Kobo import are hidden. Scans already made are kept, just not counted while it is off.</div></div>'+
+    '<div class="usew"><div><b>Card scanning</b><div class="mute">Scan students\' ID cards for class participation or attendance. Off: attendance is taken in Roll call only, and the scanner and Kobo import are hidden. Scans already made are kept and still count as class participation days; a \u2713 in Roll call counts the same way.</div></div>'+
       '<button class="tgl'+(scanOn()?' on':'')+'" id="usesc" role="switch" aria-checked="'+scanOn()+'" aria-label="Card scanning"><span></span></button></div>'+
     (!scanOn()?'':'<div class="usew" style="display:block"><b>A card scan records</b><div class="mute" style="margin-bottom:6px">Used by the scanner in the Scan tab.</div>'+
       [['p','Class participation'],['a','Attendance (present, or late after the start)'],['b','Both']].map(function(o){return '<label class="opt"><input type="radio" name="scuse" value="'+o[0]+'"'+(u===o[0]?' checked':'')+'>'+o[1]+'</label>';}).join('')+
@@ -3388,7 +3451,7 @@ function scAttFinish(){
       var pr=st.filter(function(s){return m[s.id]==='p'||m[s.id]==='l';}).length, un=st.filter(function(s){return !m[s.id];}).length; return {b:b,pr:pr,un:un,n:st.length};}).filter(function(r){return r.pr>0;});
   if(!rows.length)return '<p class="mute" style="margin:8px 0 0">No attendance scanned today yet.</p>';
   return '<div style="margin-top:10px">'+rows.map(function(r){var k='scab'+r.b, on=armed===k;
-    return '<div class="row"><div class="nm"><b>'+esc(r.b||'No block')+'</b><div class="sub">'+r.pr+' of '+r.n+' present today'+(r.un?' \\u00b7 '+r.un+' not scanned':' \\u00b7 all marked')+'</div></div>'+
+    return '<div class="row"><div class="nm"><b>'+esc(r.b||'No block')+'</b><div class="sub">'+r.pr+' of '+r.n+' present today'+(r.un?' \u00b7 '+r.un+' not scanned':' \u00b7 all marked')+'</div></div>'+
       (r.un?'<button class="btn '+(on?'danger':'ghost')+'" style="padding:6px 12px" data-scab="'+esc(r.b)+'">'+(on?'Tap again: mark '+r.un+' absent':'Mark the rest absent')+'</button>':'')+'</div>';}).join('')+'</div>';
 }
 function scAttRestAbsent(b){
@@ -4934,12 +4997,14 @@ function recImport(file,pre){
       var mm=ecMatch(aoa); if(mm.rows.length)unm=unm.concat(mm.un); if(mm.rows.length||mm.un.length)nF++;
       var v0=function(r,c){return String(((aoa[r]||[])[c])||'').trim();};
       if(!mm.rows.length){if(mm.un.length)lost.push(nm+' ('+(v0(2,3)||'no subject')+(v0(3,4)?' '+v0(3,4):'')+(v0(4,4)?' '+v0(4,4):'')+')'); return;}
-      var cnt={}; mm.rows.forEach(function(x){
+      var cnt={}, pend=[]; mm.rows.forEach(function(x){
         var s=stu[x.id]; if(!s)return; var row=aoa[x.r-1]||[], sex=x.r>=REC_MALE&&x.r<REC_MALE+REC_MAX?'M':(x.r>=REC_FEMALE&&x.r<REC_FEMALE+REC_MAX?'F':'');
         var patch={}; if(sex&&s.sex!==sex)patch.sex=sex; var mi=String(row[4]||'').trim(); if(mi&&mi!==s.mi)patch.mi=mi.slice(0,4); var cy=String(row[5]||'').trim(); if(cy&&cy!==s.cy)patch.cy=cy.slice(0,30);
-        if(Object.keys(patch).length){setRoster(x.id,patch); nS++;}
-        var b=blkOn(s,today)||s.blk||''; cnt[b]=(cnt[b]||0)+1;});
+        var b=blkOn(s,today)||s.blk||''; cnt[b]=(cnt[b]||0)+1; pend.push([x.id,patch,b]);});
       var main=null, top=-1; Object.keys(cnt).forEach(function(k){if(cnt[k]>top){top=cnt[k];main=k;}});
+      var names=mm.rows.length+mm.un.length;
+      if(top<Math.min(3,names)&&top<names*0.5){lost.push(nm+' ('+(v0(2,3)||'no subject')+': only '+top+' of its '+names+' names are in your class list)'); return;}
+      pend.forEach(function(p){if(p[2]===main&&Object.keys(p[1]).length){setRoster(p[0],p[1]); nS++;}});
       var v=function(r,c){return String(((aoa[r]||[])[c])||'').trim();};
       var info={code:recBase(v(2,3)),desc:v(3,3),units:v(2,4),days:v(3,4),time:v(4,4),room:v(5,4)};
       if(main!==null&&(info.code||info.desc)){sjsFor(main).forEach(function(s2){ciPut(ci,s2,main,info);}); nC++;}
@@ -5027,6 +5092,7 @@ function bindRecs(app){
 function stOpen(){SC.mode='stamp'; SC.pts=SC.pts||1; SC.ask=null; SC.stlog=SC.stlog||[]; scOpen();}
 function stHit(id){
   var st=roster[id], day=scToday(), now=Date.now();
+  if(SC.ask){if(SC.ask.sid!==id){scBeep(false); scShow('dup','Answer first','Give another to '+((roster[SC.ask.sid]||{}).name||'')+'? Tap Yes or No.');} return;}
   if(blkOnId(id,st.blk,day)===null){scBeep(false); scShow('bad',st.name,'Marked as not enrolled today. If they are back, change it in Setup \u2192 Class list.'); return;}
   if(!db){scBeep(false); scShow('bad','Not saved','Saving is not available in this view'); return;}
   /* the same card again within a minute is most likely a double scan: ask instead of adding */
@@ -5055,7 +5121,10 @@ function stGive(id){
 }
 function stUndo(e){
   if(!db)return;
-  awDel(e.id).catch(function(){});
+  awDel(e.id).catch(function(err){
+    if(SC.stlog.indexOf(e)<0){SC.stlog.unshift(e); SC.stlog.sort(function(x,y){return y.ts-x.ts;});} stList();
+    scShow('bad','Undo NOT saved: '+e.name,'The +'+e.pts+' is still there. Error: '+((err&&err.code)||'unknown'));
+    toast('Undo not saved ('+((err&&err.code)||'error')+'): the +'+e.pts+' for '+e.name+' is still there');});
   if(e.part){scDelKeys([e.part]).catch(function(){}); scanMergeAll();}
   logEv('stamp','Undid stamp +'+e.pts+' to '+e.name+' (scanner)',e.sid);
   SC.stlog=SC.stlog.filter(function(x){return x!==e;}); stList(); scShow('','Removed','+'+e.pts+' for '+e.name+' taken back');
@@ -6628,7 +6697,7 @@ function gbPub(s){
       var o=g.c.o;
       if(o.max>0&&o.man){var oi=gbItemsS(s,t,'o',sj.id); p.o={i:oi.map(function(it,i){var v=gbScore(it.id,s.id); return [i+1,(v===null?'\u2013':v)+'/'+it.mx];}),m:null,t:o.got,tm:o.max};}
       else if(o.max>0){var bb=[]; if(o.ci)bb.push(o.ci.g+' of '+o.ci.m+' (class record)'); if(o.days!==null&&o.cd>0)bb.push(o.days+' of '+o.cd+' class days'); if(o.pts!==null&&o.pm>0)bb.push(o.pts+' of '+o.pm+' points'); p.o={i:[],t:bb.join(' + '),tm:null};}
-      if(g.c.at.max>0)p.at={s:g.c.at.got,m:g.c.at.max};
+      if(g.c.at.max>0){p.at={s:g.c.at.got,m:g.c.at.max}; if(g.c.at.ci)p.at.ci=[g.c.at.ci.g,g.c.at.ci.m,g.c.at.ci.rp?1:0];}
       var ex=gbItemsS(s,t,'e',sj.id)[0]; if(ex){var ev=gbScore(ex.id,s.id), eb=ev===null?0:stBonusItem(ex,s); p.e={s:ev===null?'\u2013':r2(ev+eb),m:ex.mx}; if(eb)p.e.b=eb;}
       if(g.pct!==null){if(g.full){p.g=g.pct+'%'; p.r=fmtR(g.r);} else p.g=g.pct+'% so far';}
       P[t]=p; any=true;
@@ -6645,15 +6714,17 @@ addEventListener('online',function(){render();}); addEventListener('offline',fun
 
 /* ---- publish by itself after changes, once this device is signed in to the public project ---- */
 var apT=null, apFail=0;
+/* publishing by itself is on unless the teacher turned it off */
+function apOn(){return config.autopub!==0&&config.autopub!==false;}
 function pubSilent(){
   if(pubApp||/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId)||typeof firebase==='undefined')return;
   try{var app; try{app=firebase.app('pub');}catch(e){app=firebase.initializeApp(PUB_CONFIG,'pub');}
     var un=app.auth().onAuthStateChanged(function(u){un(); if(u&&String(u.email||'').toLowerCase()===String(FB_EMAIL).toLowerCase()){pubApp=app; render();}});}catch(e){}
 }
 function autoPubTick(){
-  if(!config.autopub||!pubReady()||!pubApp||busy||navigator.onLine===false||apT)return;
+  if(!apOn()||!pubReady()||!pubApp||busy||navigator.onLine===false||apT)return;
   if(Date.now()-apFail<600000||!pubChanges())return;
-  apT=setTimeout(function(){apT=null; if(config.autopub&&pubApp&&!busy&&pubChanges()&&navigator.onLine!==false)exportStudents(true,true);},120000);
+  apT=setTimeout(function(){apT=null; if(apOn()&&pubApp&&!busy&&pubChanges()&&navigator.onLine!==false)exportStudents(true,true);},120000);
 }
 
 /* ---------- fix tab: data check and manual class participation ---------- */
@@ -6883,8 +6954,8 @@ function lkCard(){
   return '<div class="card"><h2>Student lookup page</h2><p class="mute" style="margin-top:0">Students sign in with their student ID, their code and their name (first, last or full) to see their own record, including their attendance: last day attended and every date present, late, excused or absent.</p>'+
     '<div class="mute" style="margin-top:8px">Show grades to students (off until you tick it):</div><div class="flex" style="margin:6px 0 10px">'+[['p','Prelim'],['m','Midterm'],['s','Semi-final'],['f','Final'],['x','Final rating']].map(function(o){return '<label class="opt" style="margin:0"><input type="checkbox" data-sv="'+o[0]+'"'+(sv[o[0]]?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</div>'+
     '<p class="mute" style="margin:0">Subject names come from Setup \u2192 Terms.</p>'+
-    '<label class="opt" style="margin-top:12px"><input type="checkbox" id="autopub"'+(config.autopub?' checked':'')+'>Publish by itself about 2 minutes after a change</label>'+
-    '<p class="mute" style="margin:0 0 8px">This works while this page is open on a device where you have published once.'+(config.autopub&&!pubApp?' <b>Tap Publish to students once on this device to start it.</b>':'')+'</p>'+
+    '<label class="opt" style="margin-top:12px"><input type="checkbox" id="autopub"'+(apOn()?' checked':'')+'>Publish by itself about 2 minutes after a change</label>'+
+    '<p class="mute" style="margin:0 0 8px">This works while this page is open on a device where you have published once.'+(apOn()&&!pubApp?' <b>Tap Publish to students once on this device to start it.</b>':'')+'</p>'+
     pubStatusLine()+'<div class="flex"><button class="btn" id="lkpub">Publish to students</button><button class="btn ghost" id="lkcodes">Download student codes</button>'+(EDITION_SHARED?'':'<button class="btn ghost" id="lkpage">Download lookup page</button>')+'</div>'+(EDITION_SHARED?lkLinkBox():'')+
     '<p class="mute">'+(EDITION_SHARED?'Give each student their own code from the codes file, and never share that file itself.</p></div>':'')+(EDITION_SHARED?'':(LPS==='loader'?'The lookup page on GitHub updates itself each time you publish.':'Upload the downloaded lookup page to GitHub as index.html once; after that it updates itself each time you publish.')+' Give each student their own code from the codes file, and never upload that file.</p></div>');
 }
@@ -7248,7 +7319,7 @@ function bind(){
   var rg=$('#rgf'); if(rg)rg.onchange=function(){loadGrades(rg.files);};
   Array.prototype.forEach.call(app.querySelectorAll('[data-pvb]'),function(el){el.oninput=function(){pv[parseInt(el.getAttribute('data-pvb'),10)].block=el.value.trim();};});
   var pa=$('#pvadd'); if(pa)pa.onclick=addPreview;
-  var pc=$('#pvclr'); if(pc)pc.onclick=function(){pv=null;render();};
+  var pc=$('#pvclr'); if(pc)pc.onclick=function(){pv=null; PVM=''; render();};
   var fi=$('#impf'); if(fi)fi.onchange=function(){importFiles(fi.files);};
   var sf=$('#scf'); if(sf)sf.onchange=function(){importRecord(sf.files);};
   Array.prototype.forEach.call(document.querySelectorAll('input[name=cimode]'),function(r){r.onchange=function(){if(r.checked)saveConfig({ciMode:r.value});};});
@@ -8001,7 +8072,7 @@ function init(){
     },function(){scanLoaded=true;});
     db.dayScans.listen(function(rows){
       var nd={}, pend=0;
-      rows.forEach(function(r){ if(r.pending)pend++; Object.keys(r.e).forEach(function(sid){nd[r.day+'_'+sid]={sid:sid,day:r.day,ts:Number(r.e[sid])||0};}); });
+      rows.forEach(function(r){ if(r.pending)pend++; Object.keys(r.e).forEach(function(sid){var v=Number(r.e[sid])||0, o={sid:sid,day:r.day,ts:Math.abs(v)}; if(v<0)o.x=1; nd[r.day+'_'+sid]=o;}); });
       scanNew=nd; scanPendNew=pend; scanMergeAll(); scList(); render();
     },function(){scanLoaded=true;});
     db.collection('imports').onSnapshot(function(sn){
@@ -8041,7 +8112,7 @@ function init(){
       cfgMain=mm; cfgF=ff; cfgApply(); PEND.cfg=!!(sn.metadata&&sn.metadata.hasPendingWrites);
       loaded.config=true;
       if(!curTinit){curTinit=true; curT=termNow();}
-      if(config.autopub)pubSilent();
+      if(apOn())pubSilent();
       if(impBase&&impKs!==(Number(config.kstop)||0))impReapply();
       render();
     },function(){render();},true);
